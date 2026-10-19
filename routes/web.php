@@ -9,3 +9,8 @@ Route::get('/', [HomeController::class, 'index'])->name('home');
 Route::get('/collections/{category?}', [ProductController::class, 'index'])->name('products.index');
 Route::get('/products/{slug}', [ProductController::class, 'show'])->name('products.show');
 Route::get('/cart', [CartController::class, 'index'])->name('cart.index');
+
+// Auth page (tampilan saja, belum terhubung backend)
+Route::get('/login', function () {
+    return view('auth.login');
+})->name('login');
