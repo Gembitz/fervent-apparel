@@ -20,8 +20,13 @@ class ProductController extends Controller
         ];
     }
 
-    public function index(Request $request)
+    public function index(Request $request, $category = null)
     {
+        $cat = strtolower($category ?? $request->query('category') ?? '');
+        if ($cat === 'men' || $request->segment(2) === 'men') {
+            return view('layout.age.men');
+        }
+
         $products = $this->getDummyProducts();
         
         $categories = [
