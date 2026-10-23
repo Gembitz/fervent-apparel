@@ -11,8 +11,13 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::create('laporans', function (Blueprint $table) {
-            $table->id();
+        Schema::create('laporan', function (Blueprint $table) {
+            $table->id('id_laporan');
+            $table->foreignId('user_id')->constrained('users')->onDelete('cascade'); // Admin yang me-generate[cite: 12]
+            $table->string('periode'); // Contoh: '2026-10' atau '2026-Q4'[cite: 12]
+            $table->decimal('total_pendapatan', 15, 2)->default(0);[cite: 12]
+            $table->integer('total_pesanan_selesai')->default(0);
+            $table->integer('total_produk_terjual')->default(0); // Total unit semua baju/aksesoris terjual
             $table->timestamps();
         });
     }
@@ -22,6 +27,6 @@ return new class extends Migration
      */
     public function down(): void
     {
-        Schema::dropIfExists('laporans');
+        Schema::dropIfExists('laporan');
     }
 };
