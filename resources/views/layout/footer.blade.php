@@ -48,6 +48,7 @@
             <h4 class="text-xs font-bold text-white tracking-widest uppercase mb-4">Koleksi</h4>
             <ul class="space-y-2 text-xs text-slate-400">
                 <li><a href="{{ route('products.index') }}" class="hover:text-white transition">Women's Collection</a></li>
+                <li><a href="{{ route('men.index') }}" class="hover:text-white transition">Men's Collection</a></li>
                 <li><a href="{{ route('products.index') }}" class="hover:text-white transition">Dresses & Wrap Blazers</a></li>
                 <li><a href="{{ route('products.index') }}" class="hover:text-white transition">Outerwear & Trenches</a></li>
                 <li><a href="{{ route('products.index') }}" class="hover:text-white transition">Tops & Blouses</a></li>
