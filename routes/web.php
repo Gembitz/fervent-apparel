@@ -15,6 +15,11 @@ Route::get('/men', function () {
     return view('layout.age.men');
 })->name('men.index');
 
+// Collections Page — tampilan saja, belum terhubung database
+Route::get('/collections-page', function () {
+    return view('layout.age.collections');
+})->name('collections.index');
+
 // Auth page (tampilan saja, belum terhubung backend)
 Route::get('/login', function () {
     return view('auth.login');
