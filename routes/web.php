@@ -20,7 +20,15 @@ Route::get('/collections-page', function () {
     return view('layout.age.collections');
 })->name('collections.index');
 
-// Auth page (tampilan saja, belum terhubung backend)
+// Auth pages (tampilan saja, belum terhubung database)
 Route::get('/login', function () {
     return view('auth.login');
 })->name('login');
+
+Route::get('/register', function () {
+    return view('auth.register');
+})->name('register');
+
+Route::get('/forgot-password', function () {
+    return view('auth.forgot-password');
+})->name('forgot-password');
