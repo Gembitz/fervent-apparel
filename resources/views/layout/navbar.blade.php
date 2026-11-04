@@ -31,12 +31,8 @@
                 <!-- Desktop Nav Links -->
                 <nav class="hidden lg:flex items-center space-x-8 text-[13px] font-semibold tracking-wider uppercase">
                     @php
-                        $category = request('category') ?? request()->segment(2);
-                        $isMenActive = request()->is('men*') || request()->is('collections/men*') || $category === 'men';
-                        $isNewReleaseActive = ($category === 'new-release');
-                        $isWomenActive = ($category === 'women' || (request()->is('collections') && empty($category)));
-                        $isCollectionsActive = request()->is('collections-page*');
-                        $isSaleActive = ($category === 'sale');
+                        $isMenActive = request()->is('men*') || request()->is('collections/men*');
+                        $isWomenActive = ((request()->is('collections*') || request()->is('/')) && !$isMenActive);
                     @endphp
                     <a href="{{ route('products.index', ['category' => 'women']) }}" class="transition py-1 relative after:absolute after:bottom-0 after:left-0 after:right-0 after:h-0.5 after:bg-[#1B2A4A] {{ $isWomenActive ? 'after:block text-[#2563EB] font-bold' : 'after:hidden text-slate-600 hover:text-[#1B2A4A]' }}">
                         Women
@@ -44,13 +40,13 @@
                     <a href="{{ route('men.index') }}" class="transition py-1 relative after:absolute after:bottom-0 after:left-0 after:right-0 after:h-0.5 after:bg-[#1B2A4A] {{ $isMenActive ? 'after:block text-[#2563EB] font-bold' : 'after:hidden text-slate-600 hover:text-[#1B2A4A]' }}">
                         Men
                     </a>
-                    <a href="{{ route('products.index', ['category' => 'new-release']) }}" class="transition py-1 relative after:absolute after:bottom-0 after:left-0 after:right-0 after:h-0.5 after:bg-[#1B2A4A] {{ $isNewReleaseActive ? 'after:block text-[#2563EB] font-bold' : 'after:hidden text-slate-600 hover:text-[#1B2A4A]' }}">
+                    <a href="{{ route('products.index', ['category' => 'new-release']) }}" class="text-slate-600 hover:text-[#1B2A4A] transition py-1">
                         New Release
                     </a>
-                    <a href="{{ route('collections.index') }}" class="transition py-1 relative after:absolute after:bottom-0 after:left-0 after:right-0 after:h-0.5 after:bg-[#1B2A4A] {{ $isCollectionsActive ? 'after:block text-[#2563EB] font-bold' : 'after:hidden text-slate-600 hover:text-[#1B2A4A]' }}">
+                    <a href="{{ route('collections.index') }}" class="text-slate-600 hover:text-[#1B2A4A] transition py-1">
                         Collections
                     </a>
-                    <a href="{{ route('products.index', ['category' => 'sale']) }}" class="text-[#DC2626] hover:text-red-700 font-bold transition py-1 relative after:absolute after:bottom-0 after:left-0 after:right-0 after:h-0.5 after:bg-[#DC2626] {{ $isSaleActive ? 'after:block' : 'after:hidden' }}">
+                    <a href="{{ route('products.index') }}" class="text-[#DC2626] hover:text-red-700 font-bold transition py-1">
                         Sale
                     </a>
                 </nav>
@@ -77,12 +73,50 @@
                     </svg>
                 </button>
 
-                <!-- Account -->
-                <a href="{{ route('login') }}" class="hidden sm:flex p-2 text-slate-700 hover:text-[#1B2A4A] transition rounded-full hover:bg-slate-100" title="Akun Saya">
-                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/>
-                    </svg>
-                </a>
+                <!-- Account Dropdown -->
+                <div class="relative hidden sm:block" x-data="{ accountMenu: false }" @click.outside="accountMenu = false">
+                    <button
+                        type="button"
+                        @click="accountMenu = !accountMenu"
+                        class="p-2 text-slate-700 hover:text-[#1B2A4A] transition rounded-full hover:bg-slate-100 flex items-center"
+                        title="Akun Saya"
+                    >
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/>
+                        </svg>
+                    </button>
+
+                    <!-- Dropdown Menu -->
+                    <div
+                        x-show="accountMenu"
+                        x-cloak
+                        x-transition:enter="transition ease-out duration-150"
+                        x-transition:enter-start="opacity-0 translate-y-1"
+                        x-transition:enter-end="opacity-100 translate-y-0"
+                        x-transition:leave="transition ease-in duration-100"
+                        x-transition:leave-start="opacity-100 translate-y-0"
+                        x-transition:leave-end="opacity-0 translate-y-1"
+                        class="absolute right-0 mt-2 w-48 bg-white rounded-2xl shadow-xl border border-slate-100 py-2 z-50 text-xs"
+                    >
+                        <div class="px-3 py-2 border-b border-slate-100">
+                            <p class="font-bold text-[#1B2A4A]">Akun FERVENT</p>
+                            <p class="text-[10px] text-slate-400">Akses koleksi & pesanan</p>
+                        </div>
+                        <a href="{{ route('login') }}" class="flex items-center gap-2.5 px-3 py-2 text-slate-700 hover:bg-slate-50 hover:text-[#1B2A4A] transition font-medium">
+                            <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M11 16l-4-4m0 0l4-4m-4 4h14m-5 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h7a3 3 0 013 3v1"/></svg>
+                            Masuk Akun
+                        </a>
+                        <a href="{{ route('register') }}" class="flex items-center gap-2.5 px-3 py-2 text-[#2563EB] hover:bg-blue-50/50 transition font-semibold">
+                            <svg class="w-4 h-4 text-[#2563EB]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z"/></svg>
+                            Daftar Akun Baru
+                        </a>
+                        <div class="border-t border-slate-100 my-1"></div>
+                        <a href="{{ route('forgot-password') }}" class="flex items-center gap-2.5 px-3 py-1.5 text-slate-500 hover:bg-slate-50 hover:text-slate-800 transition text-[11px]">
+                            <svg class="w-3.5 h-3.5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z"/></svg>
+                            Lupa Kata Sandi?
+                        </a>
+                    </div>
+                </div>
 
                 <!-- Wishlist -->
                 <a href="#" class="hidden sm:flex p-2 text-slate-700 hover:text-[#1B2A4A] transition rounded-full hover:bg-slate-100 relative" title="Favorit">
@@ -141,12 +175,12 @@
                     <span>Men's Collection</span>
                     <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
                 </a>
-                <a href="{{ route('products.index', ['category' => 'new-release']) }}" class="py-2 border-b border-slate-100 flex items-center justify-between {{ $isNewReleaseActive ? 'text-[#2563EB] font-bold' : 'text-slate-700 hover:text-[#1B2A4A]' }}">
-                    <span>New Release</span>
-                    <span class="text-[10px] bg-blue-100 text-[#2563EB] px-2 py-0.5 rounded-full font-bold">NEW</span>
+                <a href="{{ route('products.index', ['category' => 'dresses']) }}" class="text-slate-700 hover:text-[#1B2A4A] py-2 border-b border-slate-100 flex items-center justify-between">
+                    <span>Dresses & Gowns</span>
+                    <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
                 </a>
-                <a href="{{ route('collections.index') }}" class="py-2 border-b border-slate-100 flex items-center justify-between {{ $isCollectionsActive ? 'text-[#2563EB] font-bold' : 'text-slate-700 hover:text-[#1B2A4A]' }}">
-                    <span>Collections</span>
+                <a href="{{ route('collections.index') }}" class="text-slate-700 hover:text-[#1B2A4A] py-2 border-b border-slate-100 flex items-center justify-between">
+                    <span>Curated Lookbook</span>
                     <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
                 </a>
                 <a href="{{ route('products.index') }}" class="text-[#DC2626] hover:text-red-700 py-2 border-b border-slate-100 flex items-center justify-between">
@@ -156,7 +190,14 @@
                 <a href="{{ route('login') }}" class="text-slate-700 hover:text-[#1B2A4A] py-2 border-b border-slate-100 flex items-center justify-between">
                     <span class="flex items-center gap-2">
                         <svg class="w-4 h-4 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/></svg>
-                        Akun Saya / Masuk
+                        Masuk Akun
+                    </span>
+                    <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
+                </a>
+                <a href="{{ route('register') }}" class="text-[#2563EB] hover:text-[#1D4ED8] py-2 border-b border-slate-100 flex items-center justify-between font-semibold">
+                    <span class="flex items-center gap-2">
+                        <svg class="w-4 h-4 text-[#2563EB]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z"/></svg>
+                        Daftar Akun Baru
                     </span>
                     <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
                 </a>
