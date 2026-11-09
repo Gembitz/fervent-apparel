@@ -31,12 +31,8 @@
                 <!-- Desktop Nav Links -->
                 <nav class="hidden lg:flex items-center space-x-8 text-[13px] font-semibold tracking-wider uppercase">
                     @php
-                        $category = request('category') ?? request()->segment(2);
-                        $isMenActive = request()->is('men*') || request()->is('collections/men*') || $category === 'men';
-                        $isNewReleaseActive = ($category === 'new-release');
-                        $isWomenActive = ($category === 'women' || (request()->is('collections') && empty($category)));
-                        $isCollectionsActive = request()->is('collections-page*');
-                        $isSaleActive = ($category === 'sale');
+                        $isMenActive = request()->is('men*') || request()->is('collections/men*');
+                        $isWomenActive = ((request()->is('collections*') || request()->is('/')) && !$isMenActive);
                     @endphp
                     <a href="{{ route('products.index', ['category' => 'women']) }}" class="transition py-1 relative after:absolute after:bottom-0 after:left-0 after:right-0 after:h-0.5 after:bg-[#1B2A4A] {{ $isWomenActive ? 'after:block text-[#2563EB] font-bold' : 'after:hidden text-slate-600 hover:text-[#1B2A4A]' }}">
                         Women
@@ -44,13 +40,13 @@
                     <a href="{{ route('men.index') }}" class="transition py-1 relative after:absolute after:bottom-0 after:left-0 after:right-0 after:h-0.5 after:bg-[#1B2A4A] {{ $isMenActive ? 'after:block text-[#2563EB] font-bold' : 'after:hidden text-slate-600 hover:text-[#1B2A4A]' }}">
                         Men
                     </a>
-                    <a href="{{ route('products.index', ['category' => 'new-release']) }}" class="transition py-1 relative after:absolute after:bottom-0 after:left-0 after:right-0 after:h-0.5 after:bg-[#1B2A4A] {{ $isNewReleaseActive ? 'after:block text-[#2563EB] font-bold' : 'after:hidden text-slate-600 hover:text-[#1B2A4A]' }}">
+                    <a href="{{ route('products.index', ['category' => 'new-release']) }}" class="text-slate-600 hover:text-[#1B2A4A] transition py-1">
                         New Release
                     </a>
-                    <a href="{{ route('collections.index') }}" class="transition py-1 relative after:absolute after:bottom-0 after:left-0 after:right-0 after:h-0.5 after:bg-[#1B2A4A] {{ $isCollectionsActive ? 'after:block text-[#2563EB] font-bold' : 'after:hidden text-slate-600 hover:text-[#1B2A4A]' }}">
+                    <a href="{{ route('collections.index') }}" class="text-slate-600 hover:text-[#1B2A4A] transition py-1">
                         Collections
                     </a>
-                    <a href="{{ route('products.index', ['category' => 'sale']) }}" class="text-[#DC2626] hover:text-red-700 font-bold transition py-1 relative after:absolute after:bottom-0 after:left-0 after:right-0 after:h-0.5 after:bg-[#DC2626] {{ $isSaleActive ? 'after:block' : 'after:hidden' }}">
+                    <a href="{{ route('products.index') }}" class="text-[#DC2626] hover:text-red-700 font-bold transition py-1">
                         Sale
                     </a>
                 </nav>
@@ -191,12 +187,12 @@
                     <span>Men's Collection</span>
                     <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
                 </a>
-                <a href="{{ route('products.index', ['category' => 'new-release']) }}" class="py-2 border-b border-slate-100 flex items-center justify-between {{ $isNewReleaseActive ? 'text-[#2563EB] font-bold' : 'text-slate-700 hover:text-[#1B2A4A]' }}">
-                    <span>New Release</span>
-                    <span class="text-[10px] bg-blue-100 text-[#2563EB] px-2 py-0.5 rounded-full font-bold">NEW</span>
+                <a href="{{ route('products.index', ['category' => 'dresses']) }}" class="text-slate-700 hover:text-[#1B2A4A] py-2 border-b border-slate-100 flex items-center justify-between">
+                    <span>Dresses & Gowns</span>
+                    <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
                 </a>
-                <a href="{{ route('collections.index') }}" class="py-2 border-b border-slate-100 flex items-center justify-between {{ $isCollectionsActive ? 'text-[#2563EB] font-bold' : 'text-slate-700 hover:text-[#1B2A4A]' }}">
-                    <span>Collections</span>
+                <a href="{{ route('collections.index') }}" class="text-slate-700 hover:text-[#1B2A4A] py-2 border-b border-slate-100 flex items-center justify-between">
+                    <span>Curated Lookbook</span>
                     <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
                 </a>
                 <a href="{{ route('products.index') }}" class="text-[#DC2626] hover:text-red-700 py-2 border-b border-slate-100 flex items-center justify-between">

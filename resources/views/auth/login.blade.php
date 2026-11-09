@@ -63,6 +63,12 @@
                 </a>
             </div>
 
+            {{-- Notification Prototype Banner --}}
+            <div class="mb-4 inline-flex items-center gap-2 px-3 py-1.5 bg-slate-100 border border-slate-200/80 rounded-xl text-[11px] text-slate-600">
+                <span class="w-2 h-2 rounded-full bg-blue-500 animate-pulse"></span>
+                <span>Mode Tampilan Frontend &bull; Belum terhubung ke database</span>
+            </div>
+
             {{-- Heading --}}
             <div class="mb-6">
                 <h1 class="text-2xl lg:text-3xl font-bold text-[#1B2A4A] tracking-tight">
