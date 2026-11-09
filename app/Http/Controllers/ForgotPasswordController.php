@@ -217,3 +217,4 @@ class ForgotPasswordController extends Controller
             ->with('success', 'Kata sandi Anda berhasil diperbarui! Silakan masuk dengan kata sandi baru Anda.');
     }
 }
+

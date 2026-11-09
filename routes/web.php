@@ -2,6 +2,8 @@
 
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\CartController;
+use App\Http\Controllers\ForgotPasswordController;
+use App\Http\Controllers\GoogleAuthController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\ProductController;
 use Illuminate\Support\Facades\Route;
@@ -29,16 +31,16 @@ Route::middleware('guest')->group(function () {
     Route::post('/register', [AuthController::class, 'register'])->name('register.post');
 
     // Google OAuth Login
-    Route::get('/auth/google', [\App\Http\Controllers\GoogleAuthController::class, 'redirectToGoogle'])->name('auth.google');
-    Route::get('/auth/google/callback', [\App\Http\Controllers\GoogleAuthController::class, 'handleGoogleCallback'])->name('auth.google.callback');
+    Route::get('/auth/google', [GoogleAuthController::class, 'redirectToGoogle'])->name('auth.google');
+    Route::get('/auth/google/callback', [GoogleAuthController::class, 'handleGoogleCallback'])->name('auth.google.callback');
 
     // Alur Lupa & Reset Password Berbasis OTP
-    Route::get('/forgot-password', [\App\Http\Controllers\ForgotPasswordController::class, 'showLinkRequestForm'])->name('password.request');
-    Route::post('/forgot-password/otp', [\App\Http\Controllers\ForgotPasswordController::class, 'sendOtp'])->name('password.otp.send');
-    Route::get('/forgot-password/verify-otp', [\App\Http\Controllers\ForgotPasswordController::class, 'showOtpForm'])->name('password.otp.form');
-    Route::post('/forgot-password/verify-otp', [\App\Http\Controllers\ForgotPasswordController::class, 'verifyOtp'])->name('password.otp.verify');
-    Route::get('/reset-password', [\App\Http\Controllers\ForgotPasswordController::class, 'showResetForm'])->name('password.reset.form');
-    Route::post('/reset-password', [\App\Http\Controllers\ForgotPasswordController::class, 'resetPassword'])->name('password.update');
+    Route::get('/forgot-password', [ForgotPasswordController::class, 'showLinkRequestForm'])->name('password.request');
+    Route::post('/forgot-password/otp', [ForgotPasswordController::class, 'sendOtp'])->name('password.otp.send');
+    Route::get('/forgot-password/verify-otp', [ForgotPasswordController::class, 'showOtpForm'])->name('password.otp.form');
+    Route::post('/forgot-password/verify-otp', [ForgotPasswordController::class, 'verifyOtp'])->name('password.otp.verify');
+    Route::get('/reset-password', [ForgotPasswordController::class, 'showResetForm'])->name('password.reset.form');
+    Route::post('/reset-password', [ForgotPasswordController::class, 'resetPassword'])->name('password.update');
 });
 
 // Verifikasi Email
@@ -53,4 +55,13 @@ Route::middleware('auth')->group(function () {
         ->name('verification.send');
 
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
+});
+
+// ─── Admin Dashboard (frontend only, tanpa backend) ───
+Route::prefix('admin')->group(function () {
+    Route::get('/', function () { return redirect('/admin/products'); });
+    Route::get('/products', function () { return view('admin.products.index'); })->name('admin.products.index');
+    Route::get('/products/create', function () { return view('admin.products.create'); })->name('admin.products.create');
+    Route::get('/products/{id}', function () { return view('admin.products.show'); })->name('admin.products.show');
+    Route::get('/products/{id}/edit', function () { return view('admin.products.edit'); })->name('admin.products.edit');
 });

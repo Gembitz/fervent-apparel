@@ -98,8 +98,8 @@
                     </button>
                 </div>
 
-                {{-- Password Requirements --}}
-                <div class="mt-2 grid grid-cols-2 gap-1 text-[11px] text-slate-500 bg-slate-50 p-2.5 rounded-lg border border-slate-100">
+                {{-- Password Strength Checklist --}}
+                <div class="mt-2.5 p-3 bg-slate-50 border border-slate-100 rounded-xl grid grid-cols-2 gap-2 text-[11px]">
                     <div class="flex items-center gap-1.5" :class="hasLength ? 'text-emerald-600 font-medium' : 'text-slate-400'">
                         <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
                         <span>Min. 8 karakter</span>

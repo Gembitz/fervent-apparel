@@ -16,6 +16,12 @@ class GoogleAuthController extends Controller
      */
     public function redirectToGoogle(): RedirectResponse
     {
+        if (! class_exists(Socialite::class)) {
+            return redirect()->route('login')->withErrors([
+                'email' => 'Paket Laravel Socialite belum terpasang di server. Silakan hubungi admin atau jalankan "composer require laravel/socialite".',
+            ]);
+        }
+
         return Socialite::driver('google')->redirect();
     }
 
@@ -24,6 +30,12 @@ class GoogleAuthController extends Controller
      */
     public function handleGoogleCallback(): RedirectResponse
     {
+        if (! class_exists(Socialite::class)) {
+            return redirect()->route('login')->withErrors([
+                'email' => 'Paket Laravel Socialite belum terpasang di server.',
+            ]);
+        }
+
         try {
             $googleUser = Socialite::driver('google')->user();
         } catch (\Exception $e) {
@@ -71,3 +83,4 @@ class GoogleAuthController extends Controller
         return redirect()->intended(route('home'))->with('success', 'Selamat datang kembali, ' . $user->name . '!');
     }
 }
+
