@@ -73,50 +73,62 @@
                     </svg>
                 </button>
 
-                <!-- Account Dropdown -->
-                <div class="relative hidden sm:block" x-data="{ accountMenu: false }" @click.outside="accountMenu = false">
-                    <button
-                        type="button"
-                        @click="accountMenu = !accountMenu"
-                        class="p-2 text-slate-700 hover:text-[#1B2A4A] transition rounded-full hover:bg-slate-100 flex items-center"
-                        title="Akun Saya"
-                    >
+                <!-- Account -->
+                @auth
+                    <div class="relative" x-data="{ userMenuOpen: false }">
+                        <button 
+                            type="button" 
+                            @click="userMenuOpen = !userMenuOpen" 
+                            class="hidden sm:flex items-center gap-2 p-1.5 text-slate-700 hover:text-[#1B2A4A] transition rounded-full hover:bg-slate-100" 
+                            title="Akun Saya"
+                        >
+                            <div class="w-7 h-7 rounded-full bg-[#1B2A4A] text-white flex items-center justify-center text-xs font-bold uppercase">
+                                {{ substr(Auth::user()->name, 0, 1) }}
+                            </div>
+                            <span class="text-xs font-semibold max-w-[100px] truncate text-slate-700">{{ Auth::user()->name }}</span>
+                            <svg class="w-3.5 h-3.5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
+                            </svg>
+                        </button>
+
+                        <!-- Dropdown Menu -->
+                        <div 
+                            x-show="userMenuOpen" 
+                            x-cloak 
+                            @click.away="userMenuOpen = false" 
+                            x-transition:enter="transition ease-out duration-100"
+                            x-transition:enter-start="transform opacity-0 scale-95"
+                            x-transition:enter-end="transform opacity-100 scale-100"
+                            x-transition:leave="transition ease-in duration-75"
+                            x-transition:leave-start="transform opacity-100 scale-100"
+                            x-transition:leave-end="transform opacity-0 scale-95"
+                            class="absolute right-0 mt-2 w-48 bg-white rounded-xl shadow-lg border border-slate-100 py-1.5 z-50 text-xs"
+                        >
+                            <div class="px-4 py-2 border-b border-slate-100">
+                                <p class="font-semibold text-slate-800 truncate">{{ Auth::user()->name }}</p>
+                                <p class="text-[11px] text-slate-500 truncate">{{ Auth::user()->email }}</p>
+                                <span class="inline-block mt-1 px-2 py-0.5 bg-blue-50 text-[#2563EB] text-[10px] rounded-md font-medium uppercase">
+                                    {{ Auth::user()->role ?? 'Member' }}
+                                </span>
+                            </div>
+                            <form action="{{ route('logout') }}" method="POST" class="mt-1">
+                                @csrf
+                                <button type="submit" class="w-full text-left px-4 py-2 text-rose-600 hover:bg-rose-50 flex items-center gap-2 font-medium transition">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/>
+                                    </svg>
+                                    Keluar (Logout)
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                @else
+                    <a href="{{ route('login') }}" class="hidden sm:flex p-2 text-slate-700 hover:text-[#1B2A4A] transition rounded-full hover:bg-slate-100" title="Masuk ke Akun">
                         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/>
                         </svg>
-                    </button>
-
-                    <!-- Dropdown Menu -->
-                    <div
-                        x-show="accountMenu"
-                        x-cloak
-                        x-transition:enter="transition ease-out duration-150"
-                        x-transition:enter-start="opacity-0 translate-y-1"
-                        x-transition:enter-end="opacity-100 translate-y-0"
-                        x-transition:leave="transition ease-in duration-100"
-                        x-transition:leave-start="opacity-100 translate-y-0"
-                        x-transition:leave-end="opacity-0 translate-y-1"
-                        class="absolute right-0 mt-2 w-48 bg-white rounded-2xl shadow-xl border border-slate-100 py-2 z-50 text-xs"
-                    >
-                        <div class="px-3 py-2 border-b border-slate-100">
-                            <p class="font-bold text-[#1B2A4A]">Akun FERVENT</p>
-                            <p class="text-[10px] text-slate-400">Akses koleksi & pesanan</p>
-                        </div>
-                        <a href="{{ route('login') }}" class="flex items-center gap-2.5 px-3 py-2 text-slate-700 hover:bg-slate-50 hover:text-[#1B2A4A] transition font-medium">
-                            <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M11 16l-4-4m0 0l4-4m-4 4h14m-5 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h7a3 3 0 013 3v1"/></svg>
-                            Masuk Akun
-                        </a>
-                        <a href="{{ route('register') }}" class="flex items-center gap-2.5 px-3 py-2 text-[#2563EB] hover:bg-blue-50/50 transition font-semibold">
-                            <svg class="w-4 h-4 text-[#2563EB]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z"/></svg>
-                            Daftar Akun Baru
-                        </a>
-                        <div class="border-t border-slate-100 my-1"></div>
-                        <a href="{{ route('forgot-password') }}" class="flex items-center gap-2.5 px-3 py-1.5 text-slate-500 hover:bg-slate-50 hover:text-slate-800 transition text-[11px]">
-                            <svg class="w-3.5 h-3.5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z"/></svg>
-                            Lupa Kata Sandi?
-                        </a>
-                    </div>
-                </div>
+                    </a>
+                @endauth
 
                 <!-- Wishlist -->
                 <a href="#" class="hidden sm:flex p-2 text-slate-700 hover:text-[#1B2A4A] transition rounded-full hover:bg-slate-100 relative" title="Favorit">
@@ -187,20 +199,28 @@
                     <span>Sale / Clearance</span>
                     <span class="text-[10px] bg-red-100 text-[#DC2626] px-2 py-0.5 rounded-full font-bold">UP TO 50%</span>
                 </a>
-                <a href="{{ route('login') }}" class="text-slate-700 hover:text-[#1B2A4A] py-2 border-b border-slate-100 flex items-center justify-between">
-                    <span class="flex items-center gap-2">
-                        <svg class="w-4 h-4 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/></svg>
-                        Masuk Akun
-                    </span>
-                    <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
-                </a>
-                <a href="{{ route('register') }}" class="text-[#2563EB] hover:text-[#1D4ED8] py-2 border-b border-slate-100 flex items-center justify-between font-semibold">
-                    <span class="flex items-center gap-2">
-                        <svg class="w-4 h-4 text-[#2563EB]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z"/></svg>
-                        Daftar Akun Baru
-                    </span>
-                    <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
-                </a>
+                @auth
+                    <div class="py-2 border-b border-slate-100 flex items-center justify-between">
+                        <div>
+                            <p class="font-bold text-[#1B2A4A] text-xs">{{ Auth::user()->name }}</p>
+                            <p class="text-[11px] text-slate-500 lowercase font-normal">{{ Auth::user()->email }}</p>
+                        </div>
+                        <form action="{{ route('logout') }}" method="POST">
+                            @csrf
+                            <button type="submit" class="text-xs text-rose-600 font-semibold hover:underline">
+                                Keluar
+                            </button>
+                        </form>
+                    </div>
+                @else
+                    <a href="{{ route('login') }}" class="text-slate-700 hover:text-[#1B2A4A] py-2 border-b border-slate-100 flex items-center justify-between">
+                        <span class="flex items-center gap-2">
+                            <svg class="w-4 h-4 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/></svg>
+                            Akun Saya / Masuk
+                        </span>
+                        <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
+                    </a>
+                @endauth
             </div>
         </div>
 
