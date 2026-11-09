@@ -44,4 +44,4 @@ class VarianSku extends Model
         return $this->hasMany(DetailPesanan::class, 'varian_sku_id', 'id_varian');
     }
 }
->>>>>>> 04fea4413a363220b9a4b1339c3d3e3be8166490
+
