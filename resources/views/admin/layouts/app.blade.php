@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="id" class="h-full scroll-smooth">
 <head>
     @include('admin.layouts.head')
