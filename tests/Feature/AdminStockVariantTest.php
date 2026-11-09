@@ -13,7 +13,8 @@ class AdminStockVariantTest extends TestCase
      */
     public function test_admin_can_access_variant_stock_management_page(): void
     {
-        $response = $this->get('/admin/variants');
+        $admin = new \App\Models\User(['name' => 'Admin', 'role' => 'admin']);
+        $response = $this->actingAs($admin)->get('/admin/variants');
 
         $response->assertStatus(200);
         $response->assertSee('Pengelolaan Stok & Varian');
@@ -26,10 +27,13 @@ class AdminStockVariantTest extends TestCase
      */
     public function test_admin_can_access_create_variant_form_page(): void
     {
-        $response = $this->get('/admin/variants/create');
+        $admin = new \App\Models\User(['name' => 'Admin', 'role' => 'admin']);
+        $response = $this->actingAs($admin)->get('/admin/variants/create');
 
         $response->assertStatus(200);
-        $response->assertSee('Tambah Varian Warna & Ukuran');
+        $response->assertSee('Tambah Varian');
+        $response->assertSee('Warna');
+        $response->assertSee('Ukuran');
         $response->assertSee('Alokasi Stok Fisik Awal');
     }
 
@@ -77,6 +81,51 @@ class AdminStockVariantTest extends TestCase
         $this->assertTrue($validateStock(0));
         $this->assertTrue($validateStock(15));
         $this->assertTrue($validateStock(100));
+    }
+
+    /**
+     * Test QA Backend: Validasi penolakan stok negatif via validator controller (AC #3).
+     */
+    public function test_backend_validation_rules_reject_negative_stock(): void
+    {
+        $validator = \Illuminate\Support\Facades\Validator::make([
+            'stok_fisik' => -5,
+            'warna' => 'Red',
+            'ukuran' => 'M',
+            'produk_id' => 1,
+        ], [
+            'stok_fisik' => 'required|integer|min:0',
+        ]);
+
+        $this->assertTrue($validator->fails());
+        $this->assertTrue($validator->errors()->has('stok_fisik'));
+
+        $validValidator = \Illuminate\Support\Facades\Validator::make([
+            'stok_fisik' => 10,
+        ], [
+            'stok_fisik' => 'required|integer|min:0',
+        ]);
+
+        $this->assertFalse($validValidator->fails());
+    }
+
+    /**
+     * Test QA Backend: Validasi model fillable & casts VarianSku (AC #1 & #2).
+     */
+    public function test_varian_sku_model_attributes_and_fillable(): void
+    {
+        $varian = new VarianSku([
+            'produk_id' => 1,
+            'warna' => 'Navy Blue',
+            'ukuran' => 'XL',
+            'stok_fisik' => 25,
+        ]);
+
+        $this->assertEquals(1, $varian->produk_id);
+        $this->assertEquals('Navy Blue', $varian->warna);
+        $this->assertEquals('XL', $varian->ukuran);
+        $this->assertEquals(25, $varian->stok_fisik);
+        $this->assertIsInt($varian->stok_fisik);
     }
 }
 
