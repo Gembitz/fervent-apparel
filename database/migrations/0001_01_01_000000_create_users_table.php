@@ -17,10 +17,13 @@ return new class extends Migration
             $table->string('email')->unique();
             $table->timestamp('email_verified_at')->nullable();
             $table->string('password');
+            $table->string('role')->default('pelanggan'); // 'admin' atau 'pelanggan'
+            $table->integer('poin_reward')->default(0);  // Poin reward dipindahkan ke sini
             $table->rememberToken();
             $table->timestamps();
         });
 
+        // Tabel pendukung autentikasi bawaan Laravel (Password Reset & Sessions)
         Schema::create('password_reset_tokens', function (Blueprint $table) {
             $table->string('email')->primary();
             $table->string('token');
