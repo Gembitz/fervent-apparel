@@ -196,5 +196,110 @@ class VarianSkuController extends Controller
         $products = $this->getDummyProductsList();
         return view('admin.variants.create', compact('products'));
     }
+
+    // =========================================================================
+    // BACKEND LOGIC: CRUD & Validasi Stok Varian SKU (Database Oriented)
+    // Sesuai Task Teknis BE: Manajemen Stok Varian tanpa merubah Frontend
+    // =========================================================================
+
+    /**
+     * Menyimpan Varian SKU baru ke database.
+     * Acceptance Criteria:
+     * - Admin dapat menambah varian warna & ukuran per produk.
+     * - Sistem menolak input nilai stok berupa angka negatif (min:0).
+     */
+    public function store(\Illuminate\Http\Request $request)
+    {
+        $validated = $request->validate([
+            'produk_id'  => 'required|exists:produk,id_produk',
+            'warna'      => 'required|string|max:50',
+            'ukuran'     => 'required|string|max:20',
+            'stok_fisik' => 'required|integer|min:0',
+        ], [
+            'produk_id.required' => 'Produk induk wajib dipilih.',
+            'produk_id.exists'   => 'Produk induk tidak valid.',
+            'warna.required'     => 'Warna varian wajib diisi.',
+            'ukuran.required'    => 'Ukuran varian wajib diisi.',
+            'stok_fisik.required'=> 'Jumlah stok fisik wajib diisi.',
+            'stok_fisik.integer' => 'Jumlah stok fisik wajib berupa angka.',
+            'stok_fisik.min'     => 'Sistem menolak nilai stok berupa angka negatif! Stok fisik minimal bernilai 0.',
+        ]);
+
+        $varian = \App\Models\VarianSku::create([
+            'produk_id'  => $validated['produk_id'],
+            'warna'      => $validated['warna'],
+            'ukuran'     => $validated['ukuran'],
+            'stok_fisik' => $validated['stok_fisik'],
+        ]);
+
+        if ($request->wantsJson()) {
+            return response()->json([
+                'success' => true,
+                'message' => 'Varian SKU baru berhasil ditambahkan.',
+                'data'    => $varian->load('produk'),
+            ], 201);
+        }
+
+        return redirect()->back()->with('success', 'Varian SKU berhasil ditambahkan.');
+    }
+
+    /**
+     * Memperbarui jumlah stok fisik per varian SKU (atau warna & ukuran).
+     * Acceptance Criteria:
+     * - Admin dapat memperbarui jumlah stok_fisik per varian SKU.
+     * - Sistem menolak input nilai stok berupa angka negatif (min:0).
+     */
+    public function update(\Illuminate\Http\Request $request, $id)
+    {
+        $varian = \App\Models\VarianSku::findOrFail($id);
+
+        $validated = $request->validate([
+            'stok_fisik' => 'required|integer|min:0',
+            'warna'      => 'nullable|string|max:50',
+            'ukuran'     => 'nullable|string|max:20',
+        ], [
+            'stok_fisik.required' => 'Jumlah stok fisik wajib diisi.',
+            'stok_fisik.integer'  => 'Jumlah stok fisik wajib berupa angka.',
+            'stok_fisik.min'      => 'Sistem menolak nilai stok berupa angka negatif! Stok fisik minimal bernilai 0.',
+        ]);
+
+        $updateData = ['stok_fisik' => $validated['stok_fisik']];
+        if (!empty($validated['warna'])) {
+            $updateData['warna'] = $validated['warna'];
+        }
+        if (!empty($validated['ukuran'])) {
+            $updateData['ukuran'] = $validated['ukuran'];
+        }
+
+        $varian->update($updateData);
+
+        if ($request->wantsJson()) {
+            return response()->json([
+                'success' => true,
+                'message' => 'Stok fisik varian SKU berhasil diperbarui.',
+                'data'    => $varian->fresh('produk'),
+            ]);
+        }
+
+        return redirect()->back()->with('success', 'Stok fisik varian SKU berhasil diperbarui.');
+    }
+
+    /**
+     * Menghapus varian SKU.
+     */
+    public function destroy(\Illuminate\Http\Request $request, $id)
+    {
+        $varian = \App\Models\VarianSku::findOrFail($id);
+        $varian->delete();
+
+        if ($request->wantsJson()) {
+            return response()->json([
+                'success' => true,
+                'message' => 'Varian SKU berhasil dihapus.',
+            ]);
+        }
+
+        return redirect()->back()->with('success', 'Varian SKU berhasil dihapus.');
+    }
 }
 
