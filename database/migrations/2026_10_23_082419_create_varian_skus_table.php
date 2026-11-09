@@ -12,7 +12,11 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('varian_skus', function (Blueprint $table) {
-            $table->id();
+            $table->id('id_varian');
+            $table->foreignId('produk_id')->constrained('produk', 'id_produk')->onDelete('cascade');
+            $table->string('ukuran');
+            $table->string('warna');
+            $table->integer('stok_fisik')->default(0);
             $table->timestamps();
         });
     }

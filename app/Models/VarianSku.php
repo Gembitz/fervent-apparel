@@ -21,15 +21,27 @@ class VarianSku extends Model
         'stok_fisik',
     ];
 
-    // Relasi balik ke Produk
+    protected function casts(): array
+    {
+        return [
+            'stok_fisik' => 'integer',
+        ];
+    }
+
+    /**
+     * Relasi ke Produk
+     */
     public function produk(): BelongsTo
     {
         return $this->belongsTo(Produk::class, 'produk_id', 'id_produk');
     }
 
-    // Relasi ke Detail Pesanan
+    /**
+     * Relasi ke Detail Pesanan
+     */
     public function detailPesanan(): HasMany
     {
         return $this->hasMany(DetailPesanan::class, 'varian_sku_id', 'id_varian');
     }
 }
+

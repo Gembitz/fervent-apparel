@@ -1,4 +1,4 @@
-{{-- Mobile Sidebar Overlay --}}
+﻿{{-- Mobile Sidebar Overlay --}}
 <div
     x-show="mobileSidebarOpen"
     x-cloak

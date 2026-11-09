@@ -9,6 +9,24 @@
 @section('content')
 <div x-data="productManager()">
 
+    {{-- Flash Messages --}}
+    @if(session('success'))
+        <div class="mb-4 flex items-center gap-3 bg-emerald-50 border border-emerald-200 text-emerald-700 px-4 py-3 rounded-xl text-sm font-medium">
+            <svg class="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
+            </svg>
+            {{ session('success') }}
+        </div>
+    @endif
+    @if(session('error'))
+        <div class="mb-4 flex items-center gap-3 bg-rose-50 border border-rose-200 text-rose-700 px-4 py-3 rounded-xl text-sm font-medium">
+            <svg class="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+            </svg>
+            {{ session('error') }}
+        </div>
+    @endif
+
     {{-- Page Header --}}
     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
         <div>
@@ -16,7 +34,7 @@
             <p class="text-sm text-slate-500 mt-0.5">Kelola semua produk dalam katalog Fervent Apparel.</p>
         </div>
         <a
-            href="{{ url('/admin/products/create') }}"
+            href="{{ route('admin.products.create') }}"
             class="inline-flex items-center gap-2 bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-xs font-bold uppercase tracking-wider px-5 py-3 rounded-xl transition-all duration-200 shadow-md shadow-blue-500/20 hover:shadow-lg"
         >
             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -33,8 +51,8 @@
             <div class="flex items-start justify-between">
                 <div>
                     <p class="text-[11px] font-semibold tracking-wider uppercase text-slate-400">Total Produk</p>
-                    <p class="text-2xl font-bold text-[#1B2A4A] mt-1">128</p>
-                    <p class="text-[11px] font-medium mt-1 text-emerald-600">+12 bulan ini</p>
+                    <p class="text-2xl font-bold text-[#1B2A4A] mt-1">{{ $totalProduk }}</p>
+                    <p class="text-[11px] font-medium mt-1 text-slate-400">Semua produk</p>
                 </div>
                 <div class="w-10 h-10 rounded-xl bg-blue-50 flex items-center justify-center flex-shrink-0">
                     <svg class="w-5 h-5 text-blue-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -48,9 +66,9 @@
         <div class="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-sm hover:shadow-md transition-shadow">
             <div class="flex items-start justify-between">
                 <div>
-                    <p class="text-[11px] font-semibold tracking-wider uppercase text-slate-400">Stok Tersedia</p>
-                    <p class="text-2xl font-bold text-[#1B2A4A] mt-1">1.450</p>
-                    <p class="text-[11px] font-medium mt-1 text-emerald-600">+85 bulan ini</p>
+                    <p class="text-[11px] font-semibold tracking-wider uppercase text-slate-400">Total Stok</p>
+                    <p class="text-2xl font-bold text-[#1B2A4A] mt-1">{{ number_format($totalStok) }}</p>
+                    <p class="text-[11px] font-medium mt-1 text-slate-400">Semua varian</p>
                 </div>
                 <div class="w-10 h-10 rounded-xl bg-emerald-50 flex items-center justify-center flex-shrink-0">
                     <svg class="w-5 h-5 text-emerald-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -65,8 +83,8 @@
             <div class="flex items-start justify-between">
                 <div>
                     <p class="text-[11px] font-semibold tracking-wider uppercase text-slate-400">Produk Diskon</p>
-                    <p class="text-2xl font-bold text-[#1B2A4A] mt-1">24</p>
-                    <p class="text-[11px] font-medium mt-1 text-rose-500">-3 bulan ini</p>
+                    <p class="text-2xl font-bold text-[#1B2A4A] mt-1">{{ $produkDiskon }}</p>
+                    <p class="text-[11px] font-medium mt-1 text-amber-600">Ada harga coret/diskon</p>
                 </div>
                 <div class="w-10 h-10 rounded-xl bg-amber-50 flex items-center justify-center flex-shrink-0">
                     <svg class="w-5 h-5 text-amber-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -81,8 +99,8 @@
             <div class="flex items-start justify-between">
                 <div>
                     <p class="text-[11px] font-semibold tracking-wider uppercase text-slate-400">Stok Habis</p>
-                    <p class="text-2xl font-bold text-[#1B2A4A] mt-1">5</p>
-                    <p class="text-[11px] font-medium mt-1 text-rose-500">+2 bulan ini</p>
+                    <p class="text-2xl font-bold text-[#1B2A4A] mt-1">{{ $stokHabis }}</p>
+                    <p class="text-[11px] font-medium mt-1 text-rose-500">Tanpa stok aktif</p>
                 </div>
                 <div class="w-10 h-10 rounded-xl bg-rose-50 flex items-center justify-center flex-shrink-0">
                     <svg class="w-5 h-5 text-rose-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -94,7 +112,7 @@
     </div>
 
     {{-- Filter & Search Bar --}}
-    <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-4 mb-6">
+    <form method="GET" action="{{ route('admin.products.index') }}" class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-4 mb-6">
         <div class="flex flex-col sm:flex-row items-start sm:items-center gap-3">
             {{-- Search --}}
             <div class="flex items-center bg-slate-50 rounded-xl px-3 py-2.5 flex-1 min-w-0 w-full sm:w-auto border border-slate-100 focus-within:ring-2 focus-within:ring-[#2563EB]/20 focus-within:bg-white focus-within:border-[#2563EB]/30 transition">
@@ -103,7 +121,8 @@
                 </svg>
                 <input
                     type="text"
-                    x-model="searchQuery"
+                    name="search"
+                    value="{{ request('search') }}"
                     placeholder="Cari nama produk, SKU, brand..."
                     class="bg-transparent text-sm text-slate-700 placeholder-slate-400 outline-none w-full"
                 >
@@ -111,29 +130,41 @@
 
             {{-- Category Filter --}}
             <select
-                x-model="filterCategory"
+                name="category"
                 class="text-sm text-slate-700 bg-slate-50 border border-slate-100 rounded-xl px-3 py-2.5 focus:ring-2 focus:ring-[#2563EB]/20 focus:border-[#2563EB]/30 focus:bg-white transition cursor-pointer w-full sm:w-auto"
+                onchange="this.form.submit()"
             >
                 <option value="">Semua Kategori</option>
-                <option value="Dresses">Dresses</option>
-                <option value="Tops & Blouses">Tops & Blouses</option>
-                <option value="Outerwear">Outerwear</option>
-                <option value="Pants & Trousers">Pants & Trousers</option>
-                <option value="Skirts">Skirts</option>
+                @foreach($categories as $cat)
+                    <option value="{{ $cat->nama_kategori }}" {{ request('category') === $cat->nama_kategori ? 'selected' : '' }}>
+                        {{ $cat->nama_kategori }}
+                    </option>
+                @endforeach
             </select>
 
             {{-- Status Filter --}}
             <select
-                x-model="filterStatus"
+                name="status"
                 class="text-sm text-slate-700 bg-slate-50 border border-slate-100 rounded-xl px-3 py-2.5 focus:ring-2 focus:ring-[#2563EB]/20 focus:border-[#2563EB]/30 focus:bg-white transition cursor-pointer w-full sm:w-auto"
+                onchange="this.form.submit()"
             >
                 <option value="">Semua Status</option>
-                <option value="active">Aktif</option>
-                <option value="draft">Draft</option>
-                <option value="out_of_stock">Stok Habis</option>
+                <option value="active" {{ request('status') === 'active' ? 'selected' : '' }}>Aktif</option>
+                <option value="draft" {{ request('status') === 'draft' ? 'selected' : '' }}>Draft</option>
+                <option value="archived" {{ request('status') === 'archived' ? 'selected' : '' }}>Diarsipkan</option>
             </select>
+
+            {{-- Search Button --}}
+            <button type="submit" class="inline-flex items-center gap-1.5 text-xs font-semibold text-white bg-[#1B2A4A] hover:bg-[#2563EB] px-4 py-2.5 rounded-xl transition w-full sm:w-auto justify-center">
+                Cari
+            </button>
+            @if(request()->hasAny(['search','category','status']))
+                <a href="{{ route('admin.products.index') }}" class="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 hover:text-rose-500 px-4 py-2.5 rounded-xl border border-slate-200 hover:border-rose-200 transition w-full sm:w-auto justify-center">
+                    Reset
+                </a>
+            @endif
         </div>
-    </div>
+    </form>
 
     {{-- Products Table --}}
     <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
@@ -141,9 +172,7 @@
             <table class="w-full text-left">
                 <thead>
                     <tr class="bg-slate-50/80 border-b border-slate-200/80">
-                        <th class="px-4 py-3.5 text-[10px] font-bold tracking-widest uppercase text-slate-500 w-10">
-                            <input type="checkbox" class="w-4 h-4 rounded border-slate-300 text-[#2563EB] focus:ring-[#2563EB]">
-                        </th>
+                        <th class="px-4 py-3.5 text-[10px] font-bold tracking-widest uppercase text-slate-500 w-10">#</th>
                         <th class="px-4 py-3.5 text-[10px] font-bold tracking-widest uppercase text-slate-500">Produk</th>
                         <th class="px-4 py-3.5 text-[10px] font-bold tracking-widest uppercase text-slate-500 hidden md:table-cell">Kategori</th>
                         <th class="px-4 py-3.5 text-[10px] font-bold tracking-widest uppercase text-slate-500">Harga</th>
@@ -153,46 +182,36 @@
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-100">
-                    @php
-                        $adminProducts = [
-                            ['id' => 1, 'name' => 'Structured Azure Wrap Blazer', 'sku' => 'FA-BLZ-001', 'brand' => 'FERVENT ATELIER', 'price' => 489000, 'originalPrice' => 699000, 'discount' => 30, 'category' => 'Dresses', 'stock' => 45, 'status' => 'active', 'badge' => 'TRENDING'],
-                            ['id' => 2, 'name' => 'Draped Poplin Midi Dress', 'sku' => 'ST-DRS-002', 'brand' => 'STUDIO 94', 'price' => 349000, 'originalPrice' => null, 'discount' => null, 'category' => 'Dresses', 'stock' => 78, 'status' => 'active', 'badge' => 'NEW'],
-                            ['id' => 3, 'name' => 'Bias-Cut Terracotta Silk Skirt', 'sku' => 'FA-SKR-003', 'brand' => 'FERVENT ATELIER', 'price' => 545000, 'originalPrice' => 780000, 'discount' => 30, 'category' => 'Skirts', 'stock' => 12, 'status' => 'active', 'badge' => 'SALE'],
-                            ['id' => 4, 'name' => 'Sage Relaxed Linen Jumpsuit', 'sku' => 'FB-TOP-004', 'brand' => 'FERVENT BASICS', 'price' => 299000, 'originalPrice' => null, 'discount' => null, 'category' => 'Tops & Blouses', 'stock' => 150, 'status' => 'active', 'badge' => null],
-                            ['id' => 5, 'name' => 'Midnight Velvet Evening Gown', 'sku' => 'FA-DRS-005', 'brand' => 'FERVENT ATELIER', 'price' => 1250000, 'originalPrice' => null, 'discount' => null, 'category' => 'Dresses', 'stock' => 0, 'status' => 'out_of_stock', 'badge' => 'NEW'],
-                            ['id' => 6, 'name' => 'Coastal Breeze Knit Top', 'sku' => 'FB-TOP-006', 'brand' => 'FERVENT BASICS', 'price' => 199000, 'originalPrice' => 299000, 'discount' => 33, 'category' => 'Tops & Blouses', 'stock' => 200, 'status' => 'active', 'badge' => 'SALE'],
-                            ['id' => 7, 'name' => 'Tailored Wool Trench Coat', 'sku' => 'ST-OUT-007', 'brand' => 'STUDIO 94', 'price' => 899000, 'originalPrice' => null, 'discount' => null, 'category' => 'Outerwear', 'stock' => 5, 'status' => 'draft', 'badge' => 'TRENDING'],
-                            ['id' => 8, 'name' => 'Wide Leg Palazzo Pants', 'sku' => 'FB-PNT-008', 'brand' => 'FERVENT BASICS', 'price' => 329000, 'originalPrice' => null, 'discount' => null, 'category' => 'Pants & Trousers', 'stock' => 92, 'status' => 'active', 'badge' => 'FAST DELIVERY'],
-                        ];
-                    @endphp
-
-                    @foreach($adminProducts as $product)
-                        <tr
-                            class="hover:bg-slate-50/50 transition group"
-                            x-show="matchesFilter('{{ addslashes($product['name']) }}', '{{ $product['sku'] }}', '{{ addslashes($product['brand']) }}', '{{ $product['category'] }}', '{{ $product['status'] }}')"
-                            x-transition
-                        >
-                            {{-- Checkbox --}}
-                            <td class="px-4 py-3.5">
-                                <input type="checkbox" class="w-4 h-4 rounded border-slate-300 text-[#2563EB] focus:ring-[#2563EB]">
+                    @forelse($produks as $produk)
+                        <tr class="hover:bg-slate-50/50 transition group">
+                            {{-- No --}}
+                            <td class="px-4 py-3.5 text-xs text-slate-400 font-mono">
+                                {{ $loop->iteration + ($produks->currentPage() - 1) * $produks->perPage() }}
                             </td>
 
                             {{-- Product Info --}}
                             <td class="px-4 py-3.5">
                                 <div class="flex items-center gap-3">
-                                    <div class="w-12 h-12 rounded-xl bg-slate-100 border border-slate-200/80 flex items-center justify-center flex-shrink-0 text-slate-400">
-                                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/>
-                                        </svg>
+                                    {{-- Gambar --}}
+                                    <div class="w-12 h-12 rounded-xl bg-slate-100 border border-slate-200/80 flex items-center justify-center flex-shrink-0 overflow-hidden">
+                                        @if($produk->gambar_url)
+                                            <img src="{{ $produk->gambar_url }}" alt="{{ $produk->nama_produk }}" class="w-full h-full object-cover">
+                                        @else
+                                            <svg class="w-6 h-6 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/>
+                                            </svg>
+                                        @endif
                                     </div>
                                     <div class="min-w-0">
-                                        <a href="{{ url('/admin/products/' . $product['id']) }}" class="text-sm font-semibold text-[#1B2A4A] hover:text-[#2563EB] transition truncate block">
-                                            {{ $product['name'] }}
+                                        <a href="{{ route('admin.products.show', $produk->id_produk) }}" class="text-sm font-semibold text-[#1B2A4A] hover:text-[#2563EB] transition truncate block">
+                                            {{ $produk->nama_produk }}
                                         </a>
                                         <div class="flex items-center gap-2 mt-0.5">
-                                            <span class="text-[11px] text-slate-400 font-mono">{{ $product['sku'] }}</span>
-                                            <span class="text-[10px] text-slate-300">•</span>
-                                            <span class="text-[11px] text-slate-400">{{ $product['brand'] }}</span>
+                                            <span class="text-[11px] text-slate-400 font-mono">{{ $produk->sku ?? '-' }}</span>
+                                            @if($produk->brand)
+                                                <span class="text-[10px] text-slate-300">•</span>
+                                                <span class="text-[11px] text-slate-400">{{ $produk->brand }}</span>
+                                            @endif
                                         </div>
                                     </div>
                                 </div>
@@ -201,18 +220,20 @@
                             {{-- Category --}}
                             <td class="px-4 py-3.5 hidden md:table-cell">
                                 <span class="inline-flex items-center text-[11px] font-medium text-slate-600 bg-slate-100 px-2.5 py-1 rounded-lg">
-                                    {{ $product['category'] }}
+                                    {{ $produk->kategori?->nama_kategori ?? 'Tanpa Kategori' }}
                                 </span>
                             </td>
 
                             {{-- Price --}}
                             <td class="px-4 py-3.5">
                                 <div>
-                                    <span class="text-sm font-bold text-[#1B2A4A]">Rp{{ number_format($product['price'], 0, ',', '.') }}</span>
-                                    @if($product['originalPrice'])
+                                    <span class="text-sm font-bold text-[#1B2A4A]">Rp{{ number_format($produk->harga_dasar, 0, ',', '.') }}</span>
+                                    @if($produk->harga_coret)
                                         <div class="flex items-center gap-1.5 mt-0.5">
-                                            <span class="text-[11px] text-slate-400 line-through">Rp{{ number_format($product['originalPrice'], 0, ',', '.') }}</span>
-                                            <span class="text-[10px] font-bold text-[#DC2626] bg-red-50 px-1.5 py-0.5 rounded">-{{ $product['discount'] }}%</span>
+                                            <span class="text-[11px] text-slate-400 line-through">Rp{{ number_format($produk->harga_coret, 0, ',', '.') }}</span>
+                                            @if($produk->diskon)
+                                                <span class="text-[10px] font-bold text-[#DC2626] bg-red-50 px-1.5 py-0.5 rounded">-{{ $produk->diskon }}%</span>
+                                            @endif
                                         </div>
                                     @endif
                                 </div>
@@ -220,23 +241,24 @@
 
                             {{-- Stock --}}
                             <td class="px-4 py-3.5 hidden lg:table-cell">
-                                @if($product['stock'] == 0)
+                                @php $stok = $produk->total_stok; @endphp
+                                @if($stok === 0)
                                     <span class="text-sm font-semibold text-rose-500">Habis</span>
-                                @elseif($product['stock'] <= 10)
-                                    <span class="text-sm font-semibold text-amber-500">{{ $product['stock'] }} pcs</span>
+                                @elseif($stok <= 10)
+                                    <span class="text-sm font-semibold text-amber-500">{{ $stok }} pcs</span>
                                 @else
-                                    <span class="text-sm font-semibold text-slate-700">{{ $product['stock'] }} pcs</span>
+                                    <span class="text-sm font-semibold text-slate-700">{{ $stok }} pcs</span>
                                 @endif
                             </td>
 
                             {{-- Status --}}
                             <td class="px-4 py-3.5 hidden lg:table-cell">
-                                @if($product['status'] === 'active')
+                                @if($produk->status === 'active')
                                     <span class="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-full">
                                         <span class="w-1.5 h-1.5 bg-emerald-500 rounded-full"></span>
                                         Aktif
                                     </span>
-                                @elseif($product['status'] === 'draft')
+                                @elseif($produk->status === 'draft')
                                     <span class="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-600 bg-slate-100 px-2.5 py-1 rounded-full">
                                         <span class="w-1.5 h-1.5 bg-slate-400 rounded-full"></span>
                                         Draft
@@ -244,7 +266,7 @@
                                 @else
                                     <span class="inline-flex items-center gap-1 text-[11px] font-semibold text-rose-700 bg-rose-50 px-2.5 py-1 rounded-full">
                                         <span class="w-1.5 h-1.5 bg-rose-500 rounded-full"></span>
-                                        Stok Habis
+                                        Diarsipkan
                                     </span>
                                 @endif
                             </td>
@@ -253,21 +275,21 @@
                             <td class="px-4 py-3.5">
                                 <div class="flex items-center justify-center gap-1">
                                     {{-- View --}}
-                                    <a href="{{ url('/admin/products/' . $product['id']) }}" class="p-2 text-slate-400 hover:text-[#2563EB] hover:bg-blue-50 rounded-lg transition" title="Lihat Detail">
+                                    <a href="{{ route('admin.products.show', $produk->id_produk) }}" class="p-2 text-slate-400 hover:text-[#2563EB] hover:bg-blue-50 rounded-lg transition" title="Lihat Detail">
                                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/>
                                         </svg>
                                     </a>
                                     {{-- Edit --}}
-                                    <a href="{{ url('/admin/products/' . $product['id'] . '/edit') }}" class="p-2 text-slate-400 hover:text-amber-600 hover:bg-amber-50 rounded-lg transition" title="Edit Produk">
+                                    <a href="{{ route('admin.products.edit', $produk->id_produk) }}" class="p-2 text-slate-400 hover:text-amber-600 hover:bg-amber-50 rounded-lg transition" title="Edit Produk">
                                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/>
                                         </svg>
                                     </a>
                                     {{-- Delete --}}
                                     <button
-                                        @click="confirmDelete({{ $product['id'] }}, '{{ $product['name'] }}')"
+                                        @click="confirmDelete({{ $produk->id_produk }}, '{{ addslashes($produk->nama_produk) }}')"
                                         class="p-2 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition"
                                         title="Hapus Produk"
                                     >
@@ -278,25 +300,42 @@
                                 </div>
                             </td>
                         </tr>
-                    @endforeach
+                    @empty
+                        <tr>
+                            <td colspan="7" class="px-4 py-16 text-center">
+                                <svg class="w-12 h-12 text-slate-200 mx-auto mb-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/>
+                                </svg>
+                                <p class="text-sm font-semibold text-slate-400">Belum ada produk</p>
+                                <p class="text-xs text-slate-300 mt-1">Tambahkan produk pertama Anda sekarang</p>
+                                <a href="{{ route('admin.products.create') }}" class="inline-flex items-center gap-2 mt-4 text-xs font-bold text-white bg-[#2563EB] px-4 py-2 rounded-xl hover:bg-[#1D4ED8] transition">
+                                    + Tambah Produk
+                                </a>
+                            </td>
+                        </tr>
+                    @endforelse
                 </tbody>
             </table>
         </div>
 
         {{-- Pagination --}}
-        <div class="flex flex-col sm:flex-row items-center justify-between px-4 py-4 border-t border-slate-100 gap-3">
-            <p class="text-xs text-slate-400">Menampilkan <span class="font-semibold text-slate-700">1-8</span> dari <span class="font-semibold text-slate-700">128</span> produk</p>
-            <div class="flex items-center gap-1">
-                <button class="w-8 h-8 rounded-lg bg-[#1B2A4A] text-white text-xs font-bold shadow-sm">1</button>
-                <button class="w-8 h-8 rounded-lg bg-white border border-slate-200 text-slate-600 text-xs font-medium hover:border-[#1B2A4A] hover:text-[#1B2A4A] transition">2</button>
-                <button class="w-8 h-8 rounded-lg bg-white border border-slate-200 text-slate-600 text-xs font-medium hover:border-[#1B2A4A] hover:text-[#1B2A4A] transition">3</button>
-                <span class="text-slate-300 px-1 text-xs">...</span>
-                <button class="w-8 h-8 rounded-lg bg-white border border-slate-200 text-slate-600 text-xs font-medium hover:border-[#1B2A4A] hover:text-[#1B2A4A] transition">16</button>
-                <button class="w-8 h-8 rounded-lg bg-white border border-slate-200 text-slate-500 text-xs hover:border-[#1B2A4A] hover:text-[#1B2A4A] transition flex items-center justify-center">
-                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
-                </button>
+        @if($produks->hasPages())
+            <div class="flex flex-col sm:flex-row items-center justify-between px-4 py-4 border-t border-slate-100 gap-3">
+                <p class="text-xs text-slate-400">
+                    Menampilkan <span class="font-semibold text-slate-700">{{ $produks->firstItem() }}–{{ $produks->lastItem() }}</span>
+                    dari <span class="font-semibold text-slate-700">{{ $produks->total() }}</span> produk
+                </p>
+                <div class="text-xs">
+                    {{ $produks->links() }}
+                </div>
             </div>
-        </div>
+        @else
+            <div class="px-4 py-4 border-t border-slate-100">
+                <p class="text-xs text-slate-400">
+                    Menampilkan <span class="font-semibold text-slate-700">{{ $produks->total() }}</span> produk
+                </p>
+            </div>
+        @endif
     </div>
 
     {{-- Delete Confirmation Modal --}}
@@ -332,12 +371,17 @@
                 >
                     Batal
                 </button>
-                <button
-                    @click="deleteProduct()"
-                    class="flex-1 px-4 py-2.5 text-sm font-bold text-white bg-rose-500 hover:bg-rose-600 rounded-xl transition shadow-md"
-                >
-                    Ya, Hapus
-                </button>
+                {{-- Form DELETE --}}
+                <form :action="deleteFormAction" method="POST" class="flex-1">
+                    @csrf
+                    @method('DELETE')
+                    <button
+                        type="submit"
+                        class="w-full px-4 py-2.5 text-sm font-bold text-white bg-rose-500 hover:bg-rose-600 rounded-xl transition shadow-md"
+                    >
+                        Ya, Hapus
+                    </button>
+                </form>
             </div>
         </div>
     </div>
@@ -349,39 +393,18 @@
 <script>
     function productManager() {
         return {
-            searchQuery: '',
-            filterCategory: '',
-            filterStatus: '',
             showDeleteModal: false,
             deleteProductId: null,
             deleteProductName: '',
-
-            matchesFilter(name, sku, brand, category, status) {
-                const q = (this.searchQuery || '').toLowerCase().trim();
-                const matchesSearch = !q || 
-                    name.toLowerCase().includes(q) || 
-                    sku.toLowerCase().includes(q) || 
-                    brand.toLowerCase().includes(q);
-
-                const matchesCategory = !this.filterCategory || category === this.filterCategory;
-                const matchesStatus = !this.filterStatus || status === this.filterStatus;
-
-                return matchesSearch && matchesCategory && matchesStatus;
-            },
+            deleteFormAction: '',
 
             confirmDelete(id, name) {
                 this.deleteProductId = id;
                 this.deleteProductName = name;
+                this.deleteFormAction = '/admin/products/' + id;
                 this.showDeleteModal = true;
             },
-
-            deleteProduct() {
-                // Placeholder — di sini nanti dipanggil backend untuk delete
-                alert('Produk "' + this.deleteProductName + '" berhasil dihapus! (demo)');
-                this.showDeleteModal = false;
-            }
         }
     }
 </script>
 @endpush
-

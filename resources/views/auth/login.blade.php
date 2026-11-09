@@ -138,7 +138,7 @@
                         <label for="password" class="block text-xs font-semibold text-slate-600 uppercase tracking-wider">
                             Kata Sandi
                         </label>
-                        <a href="{{ route('password.request') }}" class="text-xs text-[#2563EB] hover:text-[#1D4ED8] font-medium transition">
+                        <a href="{{ Route::has('password.request') ? route('password.request') : '#' }}" class="text-xs text-[#2563EB] hover:text-[#1D4ED8] font-medium transition">
                             Lupa Kata Sandi?
                         </a>
                     </div>
@@ -214,7 +214,7 @@
             <div class="grid grid-cols-2 gap-3">
                 {{-- Google Button --}}
                 <a
-                    href="{{ route('auth.google') }}"
+                    href="{{ Route::has('auth.google') ? route('auth.google') : '#' }}"
                     class="inline-flex items-center justify-center gap-2 py-2.5 px-3 bg-white border border-slate-200 hover:border-slate-300 rounded-xl text-xs font-semibold text-slate-700 hover:text-slate-900 hover:bg-slate-50 transition-all duration-200 shadow-xs group"
                     title="Masuk dengan Google"
                 >

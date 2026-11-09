@@ -1,0 +1,340 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Kategori;
+use App\Models\Produk;
+use App\Models\VarianSku;
+use App\Services\ImageService;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\View\View;
+
+class ProdukController extends Controller
+{
+    /**
+     * Menampilkan halaman dashboard list produk (Web) atau JSON (API).
+     */
+    public function index(Request $request): View|JsonResponse
+    {
+        $query = Produk::with(['kategori', 'varianSkus'])->latest('id_produk');
+
+        if ($request->filled('search')) {
+            $search = $request->query('search');
+            $query->where(function ($q) use ($search) {
+                $q->where('nama_produk', 'like', "%{$search}%")
+                    ->orWhere('sku', 'like', "%{$search}%")
+                    ->orWhere('brand', 'like', "%{$search}%");
+            });
+        }
+
+        if ($request->filled('category')) {
+            $categoryName = $request->query('category');
+            $query->whereHas('kategori', function ($q) use ($categoryName) {
+                $q->where('nama_kategori', $categoryName);
+            });
+        }
+
+        if ($request->filled('status')) {
+            $query->where('status', $request->query('status'));
+        }
+
+        $produks = $query->paginate(10)->withQueryString();
+        $categories = Kategori::all();
+
+        // Hitung statistik produk
+        $totalProduk = Produk::count();
+        $totalStok = VarianSku::sum('stok_fisik');
+        $produkDiskon = Produk::where(function ($q) {
+            $q->where('diskon', '>', 0)->orWhereNotNull('harga_coret');
+        })->count();
+        $stokHabis = Produk::whereDoesntHave('varianSkus', function ($q) {
+            $q->where('stok_fisik', '>', 0);
+        })->count();
+
+        if ($request->wantsJson()) {
+            return response()->json([
+                'success' => true,
+                'message' => 'Daftar produk berhasil diambil',
+                'data' => $produks,
+                'stats' => compact('totalProduk', 'totalStok', 'produkDiskon', 'stokHabis'),
+            ]);
+        }
+
+        return view('admin.products.index', compact('produks', 'categories', 'totalProduk', 'totalStok', 'produkDiskon', 'stokHabis'));
+    }
+
+    /**
+     * Tampilkan form pembuatan produk baru (Web).
+     */
+    public function create(): View
+    {
+        $categories = Kategori::all();
+
+        return view('admin.products.create', compact('categories'));
+    }
+
+    /**
+     * Menyimpan produk baru beserta upload gambar (WebP) & varian SKU.
+     */
+    public function store(Request $request): RedirectResponse|JsonResponse
+    {
+        // Jika admin menginput nama kategori baru secara langsung
+        if ($request->filled('new_kategori_nama')) {
+            $newKategori = Kategori::firstOrCreate(
+                ['nama_kategori' => trim($request->input('new_kategori_nama'))]
+            );
+            $request->merge(['kategori_id' => $newKategori->id_kategori]);
+        }
+
+        $validated = $request->validate([
+            'kategori_id' => 'required|exists:kategori,id_kategori',
+            'nama_produk' => 'required|string|max:255',
+            'brand' => 'nullable|string|max:100',
+            'sku' => 'nullable|string|max:100',
+            'deskripsi' => 'nullable|string',
+            'harga_dasar' => 'required|numeric|min:0',
+            'harga_coret' => 'nullable|numeric|min:0',
+            'diskon' => 'nullable|integer|min:0|max:100',
+            'rating' => 'nullable|numeric|min:0|max:5',
+            'badge' => 'nullable|string|max:50',
+            'status' => 'nullable|string|in:active,draft,archived',
+            'gambar' => 'nullable|image|mimes:jpeg,png,jpg,webp,gif|max:5120',
+            'sizes' => 'nullable|array',
+            'colors' => 'nullable|array',
+            'stock' => 'nullable|integer|min:0',
+            'varian' => 'nullable|array',
+            'varian.*.ukuran' => 'required_with:varian|string|max:50',
+            'varian.*.warna' => 'required_with:varian|string|max:50',
+            'varian.*.stok_fisik' => 'nullable|integer|min:0',
+        ]);
+
+        $gambarPath = null;
+        if ($request->hasFile('gambar')) {
+            $gambarPath = ImageService::convertAndStoreAsWebp($request->file('gambar'), 'products');
+        }
+
+        $produk = DB::transaction(function () use ($validated, $gambarPath) {
+            $produk = Produk::create([
+                'kategori_id' => $validated['kategori_id'],
+                'nama_produk' => $validated['nama_produk'],
+                'brand' => $validated['brand'] ?? 'FERVENT ATELIER',
+                'sku' => $validated['sku'] ?? null,
+                'deskripsi' => $validated['deskripsi'] ?? null,
+                'harga_dasar' => $validated['harga_dasar'],
+                'harga_coret' => $validated['harga_coret'] ?? null,
+                'diskon' => $validated['diskon'] ?? 0,
+                'rating' => $validated['rating'] ?? 0,
+                'badge' => $validated['badge'] ?? null,
+                'status' => $validated['status'] ?? 'active',
+                'gambar' => $gambarPath,
+            ]);
+
+            // Jika ada varian array eksplisit
+            if (! empty($validated['varian'])) {
+                foreach ($validated['varian'] as $item) {
+                    $produk->varianSkus()->create([
+                        'ukuran' => $item['ukuran'],
+                        'warna' => $item['warna'],
+                        'stok_fisik' => $item['stok_fisik'] ?? 0,
+                    ]);
+                }
+            } elseif (! empty($validated['sizes']) || ! empty($validated['colors'])) {
+                // Kombinasi sizes & colors dari form dashboard admin
+                $sizes = ! empty($validated['sizes']) ? $validated['sizes'] : ['ALL'];
+                $colors = ! empty($validated['colors']) ? $validated['colors'] : ['Default'];
+                $stokPerVarian = ! empty($validated['stock']) ? (int) floor($validated['stock'] / (count($sizes) * count($colors))) : 0;
+
+                foreach ($sizes as $size) {
+                    foreach ($colors as $color) {
+                        $produk->varianSkus()->create([
+                            'ukuran' => $size,
+                            'warna' => $color,
+                            'stok_fisik' => $stokPerVarian,
+                        ]);
+                    }
+                }
+            } else {
+                // Default varian minimal
+                $produk->varianSkus()->create([
+                    'ukuran' => 'ALL',
+                    'warna' => 'Default',
+                    'stok_fisik' => $validated['stock'] ?? 0,
+                ]);
+            }
+
+            return $produk->load(['kategori', 'varianSkus']);
+        });
+
+        if ($request->wantsJson()) {
+            return response()->json([
+                'success' => true,
+                'message' => 'Produk berhasil ditambahkan',
+                'data' => $produk,
+            ], 201);
+        }
+
+        return redirect()->route('admin.products.index')->with('success', 'Produk "' . $produk->nama_produk . '" berhasil ditambahkan!');
+    }
+
+    /**
+     * Menampilkan detail satu produk (Web & API).
+     */
+    public function show(Request $request, $id): View|JsonResponse
+    {
+        $product = Produk::with(['kategori', 'varianSkus'])->findOrFail($id);
+
+        if ($request->wantsJson()) {
+            return response()->json([
+                'success' => true,
+                'message' => 'Detail produk berhasil diambil',
+                'data' => $product,
+            ]);
+        }
+
+        return view('admin.products.show', compact('product'));
+    }
+
+    /**
+     * Tampilkan form edit produk (Web).
+     */
+    public function edit($id): View
+    {
+        $product = Produk::with(['kategori', 'varianSkus'])->findOrFail($id);
+        $categories = Kategori::all();
+
+        return view('admin.products.edit', compact('product', 'categories'));
+    }
+
+    /**
+     * Mengubah data produk & varian SKU, serta opsi upload gambar baru (format WebP).
+     */
+    public function update(Request $request, $id): RedirectResponse|JsonResponse
+    {
+        $produk = Produk::findOrFail($id);
+
+        // Jika admin menginput nama kategori baru secara langsung saat edit
+        if ($request->filled('new_kategori_nama')) {
+            $newKategori = Kategori::firstOrCreate(
+                ['nama_kategori' => trim($request->input('new_kategori_nama'))]
+            );
+            $request->merge(['kategori_id' => $newKategori->id_kategori]);
+        }
+
+        $validated = $request->validate([
+            'kategori_id' => 'sometimes|required|exists:kategori,id_kategori',
+            'nama_produk' => 'sometimes|required|string|max:255',
+            'brand' => 'nullable|string|max:100',
+            'sku' => 'nullable|string|max:100',
+            'deskripsi' => 'nullable|string',
+            'harga_dasar' => 'sometimes|required|numeric|min:0',
+            'harga_coret' => 'nullable|numeric|min:0',
+            'diskon' => 'nullable|integer|min:0|max:100',
+            'rating' => 'nullable|numeric|min:0|max:5',
+            'badge' => 'nullable|string|max:50',
+            'status' => 'nullable|string|in:active,draft,archived',
+            'gambar' => 'nullable|image|mimes:jpeg,png,jpg,webp,gif|max:5120',
+            'sizes' => 'nullable|array',
+            'colors' => 'nullable|array',
+            'stock' => 'nullable|integer|min:0',
+            'varian' => 'nullable|array',
+            'varian.*.id_varian' => 'nullable|integer|exists:varian_skus,id_varian',
+            'varian.*.ukuran' => 'required_with:varian|string|max:50',
+            'varian.*.warna' => 'required_with:varian|string|max:50',
+            'varian.*.stok_fisik' => 'nullable|integer|min:0',
+        ]);
+
+        if ($request->hasFile('gambar')) {
+            // Hapus gambar lama jika ada
+            if ($produk->gambar && Storage::disk('public')->exists($produk->gambar)) {
+                Storage::disk('public')->delete($produk->gambar);
+            }
+            $validated['gambar'] = ImageService::convertAndStoreAsWebp($request->file('gambar'), 'products');
+        }
+
+        $produk = DB::transaction(function () use ($produk, $validated) {
+            $produk->update(collect($validated)->only([
+                'kategori_id',
+                'nama_produk',
+                'brand',
+                'sku',
+                'deskripsi',
+                'harga_dasar',
+                'harga_coret',
+                'diskon',
+                'rating',
+                'badge',
+                'status',
+                'gambar',
+            ])->filter(fn ($val) => ! is_null($val))->all());
+
+            // Update varian jika dikirim
+            if (isset($validated['varian'])) {
+                $submittedIds = [];
+                foreach ($validated['varian'] as $item) {
+                    if (! empty($item['id_varian'])) {
+                        $varian = VarianSku::where('id_varian', $item['id_varian'])
+                            ->where('produk_id', $produk->id_produk)
+                            ->first();
+
+                        if ($varian) {
+                            $varian->update([
+                                'ukuran' => $item['ukuran'],
+                                'warna' => $item['warna'],
+                                'stok_fisik' => $item['stok_fisik'] ?? $varian->stok_fisik,
+                            ]);
+                            $submittedIds[] = $varian->id_varian;
+                        }
+                    } else {
+                        $newVarian = $produk->varianSkus()->create([
+                            'ukuran' => $item['ukuran'],
+                            'warna' => $item['warna'],
+                            'stok_fisik' => $item['stok_fisik'] ?? 0,
+                        ]);
+                        $submittedIds[] = $newVarian->id_varian;
+                    }
+                }
+                $produk->varianSkus()->whereNotIn('id_varian', $submittedIds)->delete();
+            }
+
+            return $produk->fresh(['kategori', 'varianSkus']);
+        });
+
+        if ($request->wantsJson()) {
+            return response()->json([
+                'success' => true,
+                'message' => 'Produk berhasil diperbarui',
+                'data' => $produk,
+            ]);
+        }
+
+        return redirect()->route('admin.products.index')->with('success', 'Produk "' . $produk->nama_produk . '" berhasil diperbarui!');
+    }
+
+    /**
+     * Menghapus produk (otomatis cascade ke varian SKU).
+     */
+    public function destroy(Request $request, $id): RedirectResponse|JsonResponse
+    {
+        $produk = Produk::findOrFail($id);
+
+        if ($produk->gambar && Storage::disk('public')->exists($produk->gambar)) {
+            Storage::disk('public')->delete($produk->gambar);
+        }
+
+        $namaProduk = $produk->nama_produk;
+        $produk->delete();
+
+        if ($request->wantsJson()) {
+            return response()->json([
+                'success' => true,
+                'message' => 'Produk berhasil dihapus beserta semua varian SKU terkait',
+            ]);
+        }
+
+        return redirect()->route('admin.products.index')->with('success', 'Produk "' . $namaProduk . '" berhasil dihapus!');
+    }
+}

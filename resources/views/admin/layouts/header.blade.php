@@ -1,4 +1,4 @@
-{{-- Top Header Bar --}}
+﻿{{-- Top Header Bar --}}
 <header class="bg-white/80 backdrop-blur-md sticky top-0 z-30 border-b border-slate-200/80 shadow-xs">
     <div class="flex items-center justify-between h-16 px-4 sm:px-6 lg:px-8">
 

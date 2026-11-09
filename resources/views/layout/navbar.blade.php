@@ -111,13 +111,17 @@
                                     {{ Auth::user()->role ?? 'Member' }}
                                 </span>
                             </div>
-                            <a href="{{ url('/admin/products') }}" class="px-4 py-2 text-slate-700 hover:bg-slate-50 flex items-center gap-2 font-medium transition">
-                                <svg class="w-4 h-4 text-[#2563EB]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/>
-                                </svg>
-                                Dashboard Admin
-                            </a>
-                            <form action="{{ route('logout') }}" method="POST" class="mt-1 border-t border-slate-100">
+
+                            @if(Auth::user()->isAdmin())
+                                <a href="{{ route('admin.products.index') }}" class="w-full text-left px-4 py-2 text-slate-700 hover:text-[#2563EB] hover:bg-slate-50 flex items-center gap-2 font-medium transition border-b border-slate-100">
+                                    <svg class="w-4 h-4 text-[#2563EB]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"/>
+                                    </svg>
+                                    Dashboard Admin
+                                </a>
+                            @endif
+
+                            <form action="{{ route('logout') }}" method="POST" class="mt-1">
                                 @csrf
                                 <button type="submit" class="w-full text-left px-4 py-2 text-rose-600 hover:bg-rose-50 flex items-center gap-2 font-medium transition">
                                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -206,18 +210,28 @@
                     <span class="text-[10px] bg-red-100 text-[#DC2626] px-2 py-0.5 rounded-full font-bold">UP TO 50%</span>
                 </a>
                 @auth
-                    <div class="py-2 border-b border-slate-100 flex items-center justify-between">
-                        <div>
-                            <p class="font-bold text-[#1B2A4A] text-xs">{{ Auth::user()->name }}</p>
-                            <p class="text-[11px] text-slate-500 lowercase font-normal">{{ Auth::user()->email }}</p>
-                        </div>
-                        <form action="{{ route('logout') }}" method="POST">
-                            @csrf
-                            <button type="submit" class="text-xs text-rose-600 font-semibold hover:underline">
-                                Keluar
-                            </button>
-                        </form>
-                    </div>
+                    @if(Auth::user()->isAdmin())
+                        <a href="{{ route('admin.products.index') }}" class="text-[#2563EB] hover:text-[#1D4ED8] py-2 border-b border-slate-100 flex items-center justify-between font-bold">
+                            <span class="flex items-center gap-2">
+                                <svg class="w-4 h-4 text-[#2563EB]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"/>
+                                </svg>
+                                Dashboard Admin
+                            </span>
+                            <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
+                        </a>
+                    @endif
+                    <form action="{{ route('logout') }}" method="POST" class="py-2 border-b border-slate-100">
+                        @csrf
+                        <button type="submit" class="w-full text-left text-rose-600 hover:text-rose-700 flex items-center justify-between font-semibold uppercase tracking-wide">
+                            <span class="flex items-center gap-2">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/>
+                                </svg>
+                                Keluar (Logout)
+                            </span>
+                        </button>
+                    </form>
                 @else
                     <a href="{{ route('login') }}" class="text-slate-700 hover:text-[#1B2A4A] py-2 border-b border-slate-100 flex items-center justify-between">
                         <span class="flex items-center gap-2">

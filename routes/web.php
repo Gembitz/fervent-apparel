@@ -6,7 +6,9 @@ use App\Http\Controllers\ForgotPasswordController;
 use App\Http\Controllers\GoogleAuthController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\ProductController;
-use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\CartController;
+use App\Http\Controllers\ProdukController;
+use App\Http\Controllers\AuthController;
 
 Route::get('/', [HomeController::class, 'index'])->name('home');
 Route::get('/collections/{category?}', [ProductController::class, 'index'])->name('products.index');
@@ -18,50 +20,34 @@ Route::get('/men', function () {
     return view('layout.age.men');
 })->name('men.index');
 
-// Collections Page — tampilan saja, belum terhubung database
-Route::get('/collections-page', function () {
-    return view('layout.age.collections');
-})->name('collections.index');
-
-// Autentikasi Web
+// Autentikasi
 Route::middleware('guest')->group(function () {
     Route::get('/login', [AuthController::class, 'showLoginForm'])->name('login');
     Route::post('/login', [AuthController::class, 'login'])->name('login.post');
     Route::get('/register', [AuthController::class, 'showRegisterForm'])->name('register');
     Route::post('/register', [AuthController::class, 'register'])->name('register.post');
-
-    // Google OAuth Login
-    Route::get('/auth/google', [GoogleAuthController::class, 'redirectToGoogle'])->name('auth.google');
-    Route::get('/auth/google/callback', [GoogleAuthController::class, 'handleGoogleCallback'])->name('auth.google.callback');
-
-    // Alur Lupa & Reset Password Berbasis OTP
-    Route::get('/forgot-password', [ForgotPasswordController::class, 'showLinkRequestForm'])->name('password.request');
-    Route::post('/forgot-password/otp', [ForgotPasswordController::class, 'sendOtp'])->name('password.otp.send');
-    Route::get('/forgot-password/verify-otp', [ForgotPasswordController::class, 'showOtpForm'])->name('password.otp.form');
-    Route::post('/forgot-password/verify-otp', [ForgotPasswordController::class, 'verifyOtp'])->name('password.otp.verify');
-    Route::get('/reset-password', [ForgotPasswordController::class, 'showResetForm'])->name('password.reset.form');
-    Route::post('/reset-password', [ForgotPasswordController::class, 'resetPassword'])->name('password.update');
 });
 
-// Verifikasi Email
-Route::get('/email/verify/{id}/{hash}', [AuthController::class, 'verifyEmail'])
-    ->middleware(['signed', 'throttle:6,1'])
-    ->name('verification.verify');
-
 Route::middleware('auth')->group(function () {
-    Route::get('/email/verify', [AuthController::class, 'showVerificationNotice'])->name('verification.notice');
-    Route::post('/email/verification-notification', [AuthController::class, 'resendVerificationEmail'])
-        ->middleware('throttle:6,1')
-        ->name('verification.send');
-
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 });
 
-// ─── Admin Dashboard (frontend only, tanpa backend) ───
-Route::prefix('admin')->group(function () {
-    Route::get('/', function () { return redirect('/admin/products'); });
-    Route::get('/products', function () { return view('admin.products.index'); })->name('admin.products.index');
-    Route::get('/products/create', function () { return view('admin.products.create'); })->name('admin.products.create');
-    Route::get('/products/{id}', function () { return view('admin.products.show'); })->name('admin.products.show');
-    Route::get('/products/{id}/edit', function () { return view('admin.products.edit'); })->name('admin.products.edit');
+// Admin Dashboard & Produk Management
+Route::middleware(['auth', 'admin'])->prefix('admin')->group(function () {
+    Route::get('/', function () {
+        return redirect()->route('admin.products.index');
+    });
+
+    Route::resource('products', ProdukController::class)->names([
+        'index' => 'admin.products.index',
+        'create' => 'admin.products.create',
+        'store' => 'admin.products.store',
+        'show' => 'admin.products.show',
+        'edit' => 'admin.products.edit',
+        'update' => 'admin.products.update',
+        'destroy' => 'admin.products.destroy',
+    ]);
+
+    // Alias API admin.produk untuk kompatibilitas
+    Route::apiResource('produk', ProdukController::class)->names('admin.produk');
 });
