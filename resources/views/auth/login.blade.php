@@ -138,7 +138,7 @@
                         <label for="password" class="block text-xs font-semibold text-slate-600 uppercase tracking-wider">
                             Kata Sandi
                         </label>
-                        <a href="{{ route('forgot-password') }}" class="text-xs text-[#2563EB] hover:text-[#1D4ED8] font-medium transition">
+                        <a href="{{ route('password.request') }}" class="text-xs text-[#2563EB] hover:text-[#1D4ED8] font-medium transition">
                             Lupa Kata Sandi?
                         </a>
                     </div>
@@ -213,8 +213,8 @@
             {{-- Social Login Buttons (Revisi ukuran logo proporsional & rapi 16x16px) --}}
             <div class="grid grid-cols-2 gap-3">
                 {{-- Google Button --}}
-                <button
-                    type="button"
+                <a
+                    href="{{ route('auth.google') }}"
                     class="inline-flex items-center justify-center gap-2 py-2.5 px-3 bg-white border border-slate-200 hover:border-slate-300 rounded-xl text-xs font-semibold text-slate-700 hover:text-slate-900 hover:bg-slate-50 transition-all duration-200 shadow-xs group"
                     title="Masuk dengan Google"
                 >
@@ -225,7 +225,7 @@
                         <path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335"/>
                     </svg>
                     <span>Google</span>
-                </button>
+                </a>
 
                 {{-- Facebook Button --}}
                 <button
