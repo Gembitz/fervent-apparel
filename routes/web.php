@@ -6,6 +6,7 @@ use App\Http\Controllers\ForgotPasswordController;
 use App\Http\Controllers\GoogleAuthController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\ProductController;
+use App\Http\Controllers\VarianSkuController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', [HomeController::class, 'index'])->name('home');
@@ -64,4 +65,9 @@ Route::prefix('admin')->group(function () {
     Route::get('/products/create', function () { return view('admin.products.create'); })->name('admin.products.create');
     Route::get('/products/{id}', function () { return view('admin.products.show'); })->name('admin.products.show');
     Route::get('/products/{id}/edit', function () { return view('admin.products.edit'); })->name('admin.products.edit');
+
+    // Pengelolaan Stok & Varian
+    Route::get('/variants', [VarianSkuController::class, 'index'])->name('admin.variants.index');
+    Route::get('/variants/create', [VarianSkuController::class, 'create'])->name('admin.variants.create');
 });
+

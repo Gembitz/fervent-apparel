@@ -15,15 +15,26 @@
             <h1 class="text-xl sm:text-2xl font-bold text-[#1B2A4A] tracking-tight">Data Produk</h1>
             <p class="text-sm text-slate-500 mt-0.5">Kelola semua produk dalam katalog Fervent Apparel.</p>
         </div>
-        <a
-            href="{{ url('/admin/products/create') }}"
-            class="inline-flex items-center gap-2 bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-xs font-bold uppercase tracking-wider px-5 py-3 rounded-xl transition-all duration-200 shadow-md shadow-blue-500/20 hover:shadow-lg"
-        >
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
-            </svg>
-            Tambah Produk
-        </a>
+        <div class="flex items-center gap-2">
+            <a
+                href="{{ url('/admin/variants') }}"
+                class="inline-flex items-center gap-2 border border-slate-200 hover:border-slate-300 text-slate-700 hover:text-[#1B2A4A] text-xs font-bold uppercase tracking-wider px-4 py-3 rounded-xl bg-white transition shadow-xs"
+            >
+                <svg class="w-4 h-4 text-[#2563EB]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M7 21a4 4 0 01-4-4V5a2 2 0 012-2h4a2 2 0 012 2v12a4 4 0 01-4 4zm0 0h12a2 2 0 002-2v-4a2 2 0 00-2-2h-2.343M11 7.343l1.657-1.657a2 2 0 012.828 0l2.829 2.829a2 2 0 010 2.828l-8.486 8.485M7 17h.01"/>
+                </svg>
+                Kelola Stok & Varian
+            </a>
+            <a
+                href="{{ url('/admin/products/create') }}"
+                class="inline-flex items-center gap-2 bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-xs font-bold uppercase tracking-wider px-5 py-3 rounded-xl transition-all duration-200 shadow-md shadow-blue-500/20 hover:shadow-lg"
+            >
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
+                </svg>
+                Tambah Produk
+            </a>
+        </div>
     </div>
 
     {{-- Stats Cards --}}

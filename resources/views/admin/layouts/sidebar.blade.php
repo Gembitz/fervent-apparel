@@ -56,7 +56,7 @@
             <span x-show="sidebarOpen" x-cloak>Dashboard</span>
         </a>
 
-        {{-- Produk (Active) --}}
+        {{-- Produk --}}
         <a href="{{ url('/admin/products') }}"
            class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all duration-200
                   {{ request()->is('admin/products*') ? 'bg-[#2563EB] text-white shadow-md shadow-blue-500/25' : 'text-slate-300 hover:bg-white/8 hover:text-white' }}"
@@ -66,6 +66,18 @@
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/>
             </svg>
             <span x-show="sidebarOpen" x-cloak>Data Produk</span>
+        </a>
+
+        {{-- Stok & Varian --}}
+        <a href="{{ url('/admin/variants') }}"
+           class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all duration-200
+                  {{ request()->is('admin/variants*') ? 'bg-[#2563EB] text-white shadow-md shadow-blue-500/25' : 'text-slate-300 hover:bg-white/8 hover:text-white' }}"
+           :class="!sidebarOpen && 'justify-center'"
+        >
+            <svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M7 21a4 4 0 01-4-4V5a2 2 0 012-2h4a2 2 0 012 2v12a4 4 0 01-4 4zm0 0h12a2 2 0 002-2v-4a2 2 0 00-2-2h-2.343M11 7.343l1.657-1.657a2 2 0 012.828 0l2.829 2.829a2 2 0 010 2.828l-8.486 8.485M7 17h.01"/>
+            </svg>
+            <span x-show="sidebarOpen" x-cloak>Stok & Varian</span>
         </a>
 
         {{-- Kategori --}}
