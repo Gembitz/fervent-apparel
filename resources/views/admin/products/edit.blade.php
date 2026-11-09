@@ -1,0 +1,376 @@
+@extends('admin.layouts.app')
+
+@section('title', 'Edit Produk — Admin FERVENT APPAREL')
+
+@section('breadcrumb')
+    <a href="{{ route('admin.products.index') }}" class="hover:text-[#1B2A4A] transition">Data Produk</a>
+    <svg class="w-3.5 h-3.5 mx-2 text-slate-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
+    </svg>
+    <span class="text-[#1B2A4A] font-semibold">Edit Produk</span>
+@endsection
+
+@section('content')
+<div x-data="editProductForm()">
+
+    {{-- Page Header --}}
+    <div class="flex items-center justify-between mb-6">
+        <div>
+            <h1 class="text-xl sm:text-2xl font-bold text-[#1B2A4A] tracking-tight">Edit Produk</h1>
+            <p class="text-sm text-slate-500 mt-0.5">Ubah informasi produk <span class="font-semibold text-slate-700">{{ $product->nama_produk }}</span>.</p>
+        </div>
+        <a href="{{ route('admin.products.index') }}" class="inline-flex items-center gap-2 text-sm text-slate-500 hover:text-[#1B2A4A] font-medium transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"/>
+            </svg>
+            Kembali
+        </a>
+    </div>
+
+    {{-- Validation Errors --}}
+    @if($errors->any())
+        <div class="mb-5 bg-rose-50 border border-rose-200 rounded-xl p-4">
+            <p class="text-xs font-bold text-rose-700 uppercase tracking-wider mb-2">Terdapat kesalahan input:</p>
+            <ul class="list-disc list-inside space-y-1">
+                @foreach($errors->all() as $error)
+                    <li class="text-xs text-rose-600">{{ $error }}</li>
+                @endforeach
+            </ul>
+        </div>
+    @endif
+
+    <form
+        action="{{ route('admin.products.update', $product->id_produk) }}"
+        method="POST"
+        enctype="multipart/form-data"
+    >
+        @csrf
+        @method('PUT')
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+
+            {{-- ========== LEFT: Main Product Info ========== --}}
+            <div class="lg:col-span-2 space-y-6">
+
+                {{-- Informasi Dasar --}}
+                <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-6">
+                    <h2 class="text-sm font-bold text-[#1B2A4A] uppercase tracking-wider mb-5 flex items-center gap-2">
+                        <svg class="w-4 h-4 text-[#2563EB]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                        </svg>
+                        Informasi Dasar
+                    </h2>
+
+                    <div class="space-y-4">
+                        {{-- Nama Produk --}}
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1.5">Nama Produk <span class="text-rose-500">*</span></label>
+                            <input
+                                type="text"
+                                name="nama_produk"
+                                value="{{ old('nama_produk', $product->nama_produk) }}"
+                                class="w-full text-sm border border-slate-200 rounded-xl px-4 py-3 text-slate-700 focus:ring-2 focus:ring-[#2563EB]/20 focus:border-[#2563EB] transition @error('nama_produk') border-rose-400 @enderror"
+                                required
+                            >
+                            @error('nama_produk')
+                                <p class="text-xs text-rose-500 mt-1">{{ $message }}</p>
+                            @enderror
+                        </div>
+
+                        {{-- Brand & SKU --}}
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1.5">Brand <span class="text-rose-500">*</span></label>
+                                <select name="brand" class="w-full text-sm border border-slate-200 rounded-xl px-4 py-3 text-slate-700 focus:ring-2 focus:ring-[#2563EB]/20 focus:border-[#2563EB] transition cursor-pointer">
+                                    @foreach(['FERVENT ATELIER', 'FERVENT BASICS', 'STUDIO 94'] as $b)
+                                        <option value="{{ $b }}" {{ old('brand', $product->brand) === $b ? 'selected' : '' }}>{{ $b }}</option>
+                                    @endforeach
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1.5">SKU</label>
+                                <input
+                                    type="text"
+                                    name="sku"
+                                    value="{{ old('sku', $product->sku) }}"
+                                    class="w-full text-sm border border-slate-200 rounded-xl px-4 py-3 text-slate-700 focus:ring-2 focus:ring-[#2563EB]/20 focus:border-[#2563EB] transition font-mono"
+                                >
+                            </div>
+                        </div>
+
+                        {{-- Deskripsi --}}
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1.5">Deskripsi Produk</label>
+                            <textarea
+                                name="deskripsi"
+                                rows="4"
+                                class="w-full text-sm border border-slate-200 rounded-xl px-4 py-3 text-slate-700 focus:ring-2 focus:ring-[#2563EB]/20 focus:border-[#2563EB] transition resize-none"
+                            >{{ old('deskripsi', $product->deskripsi) }}</textarea>
+                        </div>
+                    </div>
+                </div>
+
+                {{-- Harga & Diskon --}}
+                <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-6">
+                    <h2 class="text-sm font-bold text-[#1B2A4A] uppercase tracking-wider mb-5 flex items-center gap-2">
+                        <svg class="w-4 h-4 text-[#2563EB]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                        </svg>
+                        Harga & Diskon
+                    </h2>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1.5">Harga Jual (Rp) <span class="text-rose-500">*</span></label>
+                            <input
+                                type="number"
+                                name="harga_dasar"
+                                value="{{ old('harga_dasar', $product->harga_dasar) }}"
+                                min="0"
+                                class="w-full text-sm border border-slate-200 rounded-xl px-4 py-3 text-slate-700 focus:ring-2 focus:ring-[#2563EB]/20 focus:border-[#2563EB] transition @error('harga_dasar') border-rose-400 @enderror"
+                                required
+                            >
+                            @error('harga_dasar')
+                                <p class="text-xs text-rose-500 mt-1">{{ $message }}</p>
+                            @enderror
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1.5">Harga Asli / Coret (Rp)</label>
+                            <input
+                                type="number"
+                                name="harga_coret"
+                                value="{{ old('harga_coret', $product->harga_coret) }}"
+                                min="0"
+                                class="w-full text-sm border border-slate-200 rounded-xl px-4 py-3 text-slate-700 focus:ring-2 focus:ring-[#2563EB]/20 focus:border-[#2563EB] transition"
+                            >
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1.5">Diskon (%)</label>
+                            <input
+                                type="number"
+                                name="diskon"
+                                value="{{ old('diskon', $product->diskon) }}"
+                                min="0" max="100"
+                                class="w-full text-sm border border-slate-200 rounded-xl px-4 py-3 text-slate-700 focus:ring-2 focus:ring-[#2563EB]/20 focus:border-[#2563EB] transition"
+                            >
+                        </div>
+                    </div>
+                </div>
+
+                {{-- Varian SKU yang ada --}}
+                @if($product->varianSkus->count())
+                    <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-6">
+                        <h2 class="text-sm font-bold text-[#1B2A4A] uppercase tracking-wider mb-5 flex items-center gap-2">
+                            <svg class="w-4 h-4 text-[#2563EB]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 21a4 4 0 01-4-4V5a2 2 0 012-2h4a2 2 0 012 2v12a4 4 0 01-4 4zm0 0h12a2 2 0 002-2v-4a2 2 0 00-2-2h-2.343M11 7.343l1.657-1.657a2 2 0 012.828 0l2.829 2.829a2 2 0 010 2.828l-8.486 8.485M7 17h.01"/>
+                            </svg>
+                            Varian SKU Saat Ini
+                        </h2>
+
+                        <div class="space-y-3">
+                            @foreach($product->varianSkus as $i => $varian)
+                                <div class="grid grid-cols-3 gap-3 p-3 bg-slate-50 rounded-xl">
+                                    <input type="hidden" name="varian[{{ $i }}][id_varian]" value="{{ $varian->id_varian }}">
+                                    <div>
+                                        <label class="block text-[10px] font-semibold text-slate-500 uppercase tracking-wider mb-1">Ukuran</label>
+                                        <input
+                                            type="text"
+                                            name="varian[{{ $i }}][ukuran]"
+                                            value="{{ old("varian.{$i}.ukuran", $varian->ukuran) }}"
+                                            class="w-full text-xs border border-slate-200 rounded-lg px-3 py-2 text-slate-700 focus:ring-2 focus:ring-[#2563EB]/20 focus:border-[#2563EB] transition font-mono"
+                                        >
+                                    </div>
+                                    <div>
+                                        <label class="block text-[10px] font-semibold text-slate-500 uppercase tracking-wider mb-1">Warna</label>
+                                        <input
+                                            type="text"
+                                            name="varian[{{ $i }}][warna]"
+                                            value="{{ old("varian.{$i}.warna", $varian->warna) }}"
+                                            class="w-full text-xs border border-slate-200 rounded-lg px-3 py-2 text-slate-700 focus:ring-2 focus:ring-[#2563EB]/20 focus:border-[#2563EB] transition"
+                                        >
+                                    </div>
+                                    <div>
+                                        <label class="block text-[10px] font-semibold text-slate-500 uppercase tracking-wider mb-1">Stok</label>
+                                        <input
+                                            type="number"
+                                            name="varian[{{ $i }}][stok_fisik]"
+                                            value="{{ old("varian.{$i}.stok_fisik", $varian->stok_fisik) }}"
+                                            min="0"
+                                            class="w-full text-xs border border-slate-200 rounded-lg px-3 py-2 text-slate-700 focus:ring-2 focus:ring-[#2563EB]/20 focus:border-[#2563EB] transition"
+                                        >
+                                    </div>
+                                </div>
+                            @endforeach
+                        </div>
+                    </div>
+                @endif
+            </div>
+
+            {{-- ========== RIGHT: Sidebar Settings ========== --}}
+            <div class="space-y-6">
+
+                {{-- Status & Kategori --}}
+                <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-6">
+                    <h2 class="text-sm font-bold text-[#1B2A4A] uppercase tracking-wider mb-5">Status & Kategori</h2>
+
+                    <div class="mb-4">
+                        <label class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1.5">Status Produk</label>
+                        <select name="status" class="w-full text-sm border border-slate-200 rounded-xl px-4 py-3 text-slate-700 focus:ring-2 focus:ring-[#2563EB]/20 focus:border-[#2563EB] transition cursor-pointer">
+                            <option value="active" {{ old('status', $product->status) === 'active' ? 'selected' : '' }}>Aktif (Tampil di Toko)</option>
+                            <option value="draft" {{ old('status', $product->status) === 'draft' ? 'selected' : '' }}>Draft (Tersembunyi)</option>
+                            <option value="archived" {{ old('status', $product->status) === 'archived' ? 'selected' : '' }}>Diarsipkan</option>
+                        </select>
+                    </div>
+
+                    {{-- Kategori --}}
+                    <div class="mb-4" x-data="{ isNewCategory: false }">
+                        <div class="flex items-center justify-between mb-1.5">
+                            <label class="block text-xs font-semibold text-slate-600 uppercase tracking-wider">Kategori <span class="text-rose-500">*</span></label>
+                            <button
+                                type="button"
+                                @click="isNewCategory = !isNewCategory"
+                                class="text-[11px] font-semibold text-[#2563EB] hover:underline"
+                                x-text="isNewCategory ? 'Pilih dari List' : '+ Kategori Baru'"
+                            ></button>
+                        </div>
+
+                        <div x-show="!isNewCategory">
+                            <select
+                                name="kategori_id"
+                                :disabled="isNewCategory"
+                                class="w-full text-sm border border-slate-200 rounded-xl px-4 py-3 text-slate-700 focus:ring-2 focus:ring-[#2563EB]/20 focus:border-[#2563EB] transition cursor-pointer @error('kategori_id') border-rose-400 @enderror"
+                            >
+                                <option value="">Pilih Kategori</option>
+                                @foreach($categories as $cat)
+                                    <option value="{{ $cat->id_kategori }}"
+                                        {{ old('kategori_id', $product->kategori_id) == $cat->id_kategori ? 'selected' : '' }}>
+                                        {{ $cat->nama_kategori }}
+                                    </option>
+                                @endforeach
+                            </select>
+                        </div>
+
+                        <div x-show="isNewCategory" x-cloak class="space-y-1">
+                            <input
+                                type="text"
+                                name="new_kategori_nama"
+                                :disabled="!isNewCategory"
+                                placeholder="Ketik nama kategori baru..."
+                                class="w-full text-sm border border-slate-200 rounded-xl px-4 py-3 text-slate-700 focus:ring-2 focus:ring-[#2563EB]/20 focus:border-[#2563EB] transition"
+                            >
+                            <p class="text-[10px] text-slate-400">Kategori baru akan otomatis ditambahkan ke database.</p>
+                        </div>
+
+                        @error('kategori_id')
+                            <p class="text-xs text-rose-500 mt-1">{{ $message }}</p>
+                        @enderror
+                    </div>
+                </div>
+
+                {{-- Badge --}}
+                <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-6">
+                    <h2 class="text-sm font-bold text-[#1B2A4A] uppercase tracking-wider mb-5">Label / Badge</h2>
+                    <div class="space-y-2">
+                        @foreach(['NEW', 'TRENDING', 'SALE', 'FAST DELIVERY', 'LIMITED EDITION'] as $badge)
+                            <label class="flex items-center gap-3 cursor-pointer group py-1">
+                                <input
+                                    type="radio"
+                                    name="badge"
+                                    value="{{ $badge }}"
+                                    {{ old('badge', $product->badge) === $badge ? 'checked' : '' }}
+                                    class="w-4 h-4 text-[#2563EB] border-slate-300 focus:ring-[#2563EB]"
+                                >
+                                <span class="text-sm text-slate-600 group-hover:text-[#1B2A4A] transition">{{ $badge }}</span>
+                            </label>
+                        @endforeach
+                        <label class="flex items-center gap-3 cursor-pointer group py-1">
+                            <input
+                                type="radio"
+                                name="badge"
+                                value=""
+                                {{ old('badge', $product->badge ?? '') === '' ? 'checked' : '' }}
+                                class="w-4 h-4 text-[#2563EB] border-slate-300 focus:ring-[#2563EB]"
+                            >
+                            <span class="text-sm text-slate-400 italic">Tanpa Badge</span>
+                        </label>
+                    </div>
+                </div>
+
+                {{-- Gambar Produk --}}
+                <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-6">
+                    <h2 class="text-sm font-bold text-[#1B2A4A] uppercase tracking-wider mb-5">Gambar Produk</h2>
+
+                    {{-- Gambar saat ini --}}
+                    @if($product->gambar_url)
+                        <div class="mb-3 rounded-xl overflow-hidden border border-slate-200 aspect-square" x-show="!imagePreview">
+                            <img src="{{ $product->gambar_url }}" alt="{{ $product->nama_produk }}" class="w-full h-full object-cover">
+                        </div>
+                        <p class="text-[10px] text-slate-400 mb-3" x-show="!imagePreview">Gambar saat ini — Unggah baru untuk mengganti</p>
+                    @endif
+
+                    {{-- Preview gambar baru --}}
+                    <div x-show="imagePreview" class="mb-3 rounded-xl overflow-hidden border border-slate-200 aspect-square">
+                        <img :src="imagePreview" alt="Preview baru" class="w-full h-full object-cover">
+                    </div>
+
+                    <label class="block border-2 border-dashed border-slate-200 rounded-xl p-5 text-center hover:border-[#2563EB]/40 transition cursor-pointer group">
+                        <svg class="w-8 h-8 text-slate-300 mx-auto mb-2 group-hover:text-[#2563EB]/60 transition" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+                        </svg>
+                        <p class="text-xs font-semibold text-slate-500 group-hover:text-[#2563EB] transition">Klik untuk ganti gambar</p>
+                        <p class="text-[10px] text-slate-400 mt-1">JPG, PNG, WebP — Dikonversi otomatis ke WebP · Maks 5MB</p>
+                        <input
+                            type="file"
+                            name="gambar"
+                            accept="image/*"
+                            class="sr-only"
+                            @change="previewImage($event)"
+                        >
+                    </label>
+                    @error('gambar')
+                        <p class="text-xs text-rose-500 mt-1">{{ $message }}</p>
+                    @enderror
+                </div>
+
+                {{-- Action Buttons --}}
+                <div class="space-y-3">
+                    <button
+                        type="submit"
+                        class="w-full bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-xs font-bold uppercase tracking-widest py-3.5 rounded-xl transition-all duration-200 shadow-md shadow-blue-500/20 hover:shadow-lg flex items-center justify-center gap-2"
+                    >
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
+                        </svg>
+                        Simpan Perubahan
+                    </button>
+                    <a
+                        href="{{ route('admin.products.show', $product->id_produk) }}"
+                        class="w-full block text-center text-xs font-semibold text-slate-500 hover:text-slate-700 uppercase tracking-wider py-3 rounded-xl border border-slate-200 hover:bg-slate-50 transition"
+                    >
+                        Batal
+                    </a>
+                </div>
+            </div>
+
+        </div>
+    </form>
+</div>
+@endsection
+
+@push('scripts')
+<script>
+    function editProductForm() {
+        return {
+            imagePreview: null,
+
+            previewImage(event) {
+                const file = event.target.files[0];
+                if (file) {
+                    const reader = new FileReader();
+                    reader.onload = (e) => { this.imagePreview = e.target.result; };
+                    reader.readAsDataURL(file);
+                }
+            },
+        }
+    }
+</script>
+@endpush

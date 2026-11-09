@@ -198,6 +198,9 @@
                         <strong class="font-bold block">Peringatan:</strong>
                         <span x-text="errorMessage"></span>
                     </div>
+                    @error('email')
+                        <p class="mt-1 text-xs text-rose-600">{{ $message }}</p>
+                    @enderror
                 </div>
 
                 {{-- Form Login --}}
