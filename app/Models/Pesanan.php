@@ -16,15 +16,15 @@ class Pesanan extends Model
     protected $primaryKey = 'id_pesanan';
 
     protected $fillable = [
-        'user_id',
+        'pelanggan_id',
         'tanggal_pesan',
         'status_pesanan',
         'total_tagihan',
     ];
 
-    public function user(): BelongsTo
+    public function pelanggan(): BelongsTo
     {
-        return $this->belongsTo(User::class, 'user_id');
+        return $this->belongsTo(Pelanggan::class, 'pelanggan_id', 'id_pelanggan');
     }
 
     public function detailPesanan(): HasMany
