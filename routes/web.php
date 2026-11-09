@@ -67,3 +67,11 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->group(function () {
     Route::delete('/variants/{id}', [VarianSkuController::class, 'destroy'])->name('admin.variants.destroy');
 });
 
+Route::get('/forgot-password', function () {
+    return view('auth.forgot-password');
+})->name('forgot-password');
+
+// Profile & Order/Location Management (tampilan saja, belum terhubung database)
+Route::get('/profile', function () {
+    return view('auth.profile');
+})->name('profile');

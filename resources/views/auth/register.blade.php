@@ -4,7 +4,76 @@
 
 @section('content')
 <div class="min-h-[calc(100vh-140px)] flex items-center justify-center py-8 sm:py-12 px-4 sm:px-6 lg:px-8 bg-[#FBFBFB]">
-    <div class="w-full max-w-5xl bg-white rounded-3xl shadow-xl overflow-hidden flex flex-col lg:flex-row border border-slate-200/70">
+    <div class="w-full max-w-5xl bg-white rounded-3xl shadow-xl overflow-hidden flex flex-col lg:flex-row border border-slate-200/70"
+         x-data="{
+             showPassword: false,
+             showConfirmPassword: false,
+             agreeTerms: false,
+             promoNewsletter: true,
+             submitted: false,
+             fullName: '',
+             email: '',
+             phone: '',
+             password: '',
+             passwordConfirmation: '',
+             errorMessage: '',
+
+             handleRegister() {
+                 this.errorMessage = '';
+                 if (!this.fullName.trim()) {
+                     this.errorMessage = 'Silakan masukkan nama lengkap Anda.';
+                     return;
+                 }
+                 const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+                 if (!this.email.trim()) {
+                     this.errorMessage = 'Silakan masukkan alamat email Anda.';
+                     return;
+                 }
+                 if (!emailRegex.test(this.email.trim())) {
+                     this.errorMessage = 'Format alamat email tidak valid (contoh: nama@email.com).';
+                     return;
+                 }
+                 if (!this.password || this.password.length < 8) {
+                     this.errorMessage = 'Kata sandi minimal harus terdiri dari 8 karakter.';
+                     return;
+                 }
+                 if (this.password !== this.passwordConfirmation) {
+                     this.errorMessage = 'Konfirmasi kata sandi tidak cocok dengan kata sandi.';
+                     return;
+                 }
+                 if (!this.agreeTerms) {
+                     this.errorMessage = 'Anda harus menyetujui Syarat & Ketentuan serta Kebijakan Privasi.';
+                     return;
+                 }
+
+                 // Simpan akun ke localStorage (simulasi penyimpanan frontend tanpa database)
+                 try {
+                     let users = JSON.parse(localStorage.getItem('fervent_users') || '[]');
+                     const cleanEmail = this.email.trim().toLowerCase();
+
+                     // Cek jika email sudah terdaftar
+                     const existingUser = users.find(u => u.email === cleanEmail);
+                     if (existingUser) {
+                         this.errorMessage = 'Alamat email ini sudah terdaftar. Silakan gunakan alamat email lain atau masuk ke akun Anda.';
+                         return;
+                     }
+
+                     users.push({
+                         fullName: this.fullName.trim(),
+                         email: cleanEmail,
+                         phone: this.phone.trim(),
+                         password: this.password,
+                         registeredAt: new Date().toISOString()
+                     });
+                     localStorage.setItem('fervent_users', JSON.stringify(users));
+                 } catch (e) {
+                     console.error('Penyimpanan lokal error:', e);
+                 }
+
+                 // Tampilkan layar pendaftaran berhasil
+                 this.submitted = true;
+             }
+         }">
 
         {{-- Panel Kiri: Visual Branding Editorial --}}
         <div class="relative hidden lg:flex lg:w-1/2 items-center justify-center bg-gradient-to-br from-[#1B2A4A] via-[#243B66] to-[#101B30] overflow-hidden select-none">
@@ -87,17 +156,10 @@
                 </a>
             </div>
 
-            {{-- Heading --}}
-            <div class="mb-5">
-                <h1 class="text-2xl lg:text-3xl font-bold text-[#1B2A4A] tracking-tight">
-                    Buat Akun Baru
-                </h1>
-                <p class="mt-1.5 text-sm text-slate-500">
-                    Sudah punya akun?
-                    <a href="{{ route('login') }}" class="text-[#2563EB] hover:text-[#1D4ED8] font-semibold transition underline decoration-[#2563EB]/30 hover:decoration-[#2563EB]">
-                        Masuk di Sini
-                    </a>
-                </p>
+            {{-- Notification Prototype Banner --}}
+            <div class="mb-4 inline-flex items-center gap-2 px-3 py-1.5 bg-slate-100 border border-slate-200/80 rounded-xl text-[11px] text-slate-600">
+                <span class="w-2 h-2 rounded-full bg-blue-500 animate-pulse"></span>
+                <span>Selamat Berbelanja </span>
             </div>
 
             {{-- Alert Error Global --}}
