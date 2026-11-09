@@ -70,14 +70,35 @@
                 </h1>
                 <p class="mt-2 text-sm text-slate-500">
                     Belum punya akun?
-                    <a href="#" class="text-[#2563EB] hover:text-[#1D4ED8] font-semibold transition underline decoration-[#2563EB]/30 hover:decoration-[#2563EB]">
+                    <a href="{{ route('register') }}" class="text-[#2563EB] hover:text-[#1D4ED8] font-semibold transition underline decoration-[#2563EB]/30 hover:decoration-[#2563EB]">
                         Daftar Sekarang
                     </a>
                 </p>
             </div>
 
-            {{-- Form Login (Tampilan Saja) --}}
-            <form action="#" method="POST" class="space-y-4" onsubmit="event.preventDefault();">
+            {{-- Alert Notifikasi Sukses / Pesan Status --}}
+            @if (session('success'))
+                <div class="mb-4 p-3 bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs rounded-xl flex items-center gap-2">
+                    <svg class="w-4 h-4 shrink-0 text-emerald-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
+                    </svg>
+                    <span>{{ session('success') }}</span>
+                </div>
+            @endif
+
+            {{-- Alert Error Global --}}
+            @if ($errors->any())
+                <div class="mb-4 p-3 bg-rose-50 border border-rose-200 text-rose-700 text-xs rounded-xl flex items-center gap-2">
+                    <svg class="w-4 h-4 shrink-0 text-rose-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                    </svg>
+                    <span>{{ $errors->first() }}</span>
+                </div>
+            @endif
+
+            {{-- Form Login --}}
+            <form action="{{ route('login.post') }}" method="POST" class="space-y-4">
+                @csrf
                 {{-- Email --}}
                 <div>
                     <label for="email" class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1.5">
@@ -93,10 +114,16 @@
                             type="email"
                             id="email"
                             name="email"
+                            value="{{ old('email') }}"
+                            required
+                            autofocus
                             placeholder="nama@email.com"
-                            class="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-800 placeholder-slate-400 focus:outline-hidden focus:ring-2 focus:ring-[#2563EB]/25 focus:border-[#2563EB] transition duration-200"
+                            class="w-full pl-10 pr-4 py-2.5 bg-slate-50 border @error('email') border-rose-500 focus:ring-rose-500/25 focus:border-rose-500 @else border-slate-200 focus:ring-[#2563EB]/25 focus:border-[#2563EB] @enderror rounded-xl text-sm text-slate-800 placeholder-slate-400 focus:outline-hidden focus:ring-2 transition duration-200"
                         >
                     </div>
+                    @error('email')
+                        <p class="mt-1 text-xs text-rose-600">{{ $message }}</p>
+                    @enderror
                 </div>
 
                 {{-- Password --}}
@@ -119,8 +146,9 @@
                             :type="showPassword ? 'text' : 'password'"
                             id="password"
                             name="password"
+                            required
                             placeholder="Masukkan kata sandi"
-                            class="w-full pl-10 pr-11 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-800 placeholder-slate-400 focus:outline-hidden focus:ring-2 focus:ring-[#2563EB]/25 focus:border-[#2563EB] transition duration-200"
+                            class="w-full pl-10 pr-11 py-2.5 bg-slate-50 border @error('password') border-rose-500 focus:ring-rose-500/25 focus:border-rose-500 @else border-slate-200 focus:ring-[#2563EB]/25 focus:border-[#2563EB] @enderror rounded-xl text-sm text-slate-800 placeholder-slate-400 focus:outline-hidden focus:ring-2 transition duration-200"
                         >
                         {{-- Toggle Password Visibility --}}
                         <button
@@ -138,6 +166,9 @@
                             </svg>
                         </button>
                     </div>
+                    @error('password')
+                        <p class="mt-1 text-xs text-rose-600">{{ $message }}</p>
+                    @enderror
                 </div>
 
                 {{-- Remember Me --}}
@@ -146,6 +177,8 @@
                         type="checkbox"
                         id="remember"
                         name="remember"
+                        value="1"
+                        {{ old('remember') ? 'checked' : '' }}
                         class="w-4 h-4 rounded border-slate-300 text-[#1B2A4A] focus:ring-[#2563EB]/25 cursor-pointer"
                     >
                     <label for="remember" class="ml-2 text-xs font-medium text-slate-600 cursor-pointer select-none">

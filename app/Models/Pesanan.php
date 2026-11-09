@@ -2,7 +2,6 @@
 
 namespace App\Models;
 
-<<<<<<< HEAD
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -43,11 +42,3 @@ class Pesanan extends Model
         return $this->hasOne(Pengiriman::class, 'pesanan_id', 'id_pesanan');
     }
 }
-=======
-use Illuminate\Database\Eloquent\Model;
-
-class Pesanan extends Model
-{
-    //
-}
->>>>>>> 04fea4413a363220b9a4b1339c3d3e3be8166490

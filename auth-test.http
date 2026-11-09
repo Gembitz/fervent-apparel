@@ -1,0 +1,71 @@
+### Variabel Global
+@baseUrl = http://127.0.0.1:8000/api
+
+### 1. Registrasi Akun Baru (Pelanggan)
+# @name register
+POST {{baseUrl}}/auth/register
+Content-Type: application/json
+Accept: application/json
+
+{
+    "name": "John Doe",
+    "email": "johndoe@example.com",
+    "password": "Password123!",
+    "password_confirmation": "Password123!"
+}
+
+### Simpan token dari respons registrasi ke variabel
+@authToken = {{register.response.body.data.token}}
+
+### 2. Login
+# @name login
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+Accept: application/json
+
+{
+    "email": "johndoe@example.com",
+    "password": "Password123!"
+}
+
+### Simpan token dari respons login ke variabel
+@loginToken = {{login.response.body.data.token}}
+
+### 3. Cek Profil Pengguna (Endpoint Terproteksi / auth:sanctum)
+GET {{baseUrl}}/auth/me
+Accept: application/json
+Authorization: Bearer {{loginToken}}
+
+### 4. Logout (Cabut Token yang Aktif)
+POST {{baseUrl}}/auth/logout
+Accept: application/json
+Authorization: Bearer {{loginToken}}
+
+### 5. Cek Profil Setelah Logout (Harus Gagal: 401 Unauthorized)
+GET {{baseUrl}}/auth/me
+Accept: application/json
+Authorization: Bearer {{loginToken}}
+
+### 6. Tes Validasi Keamanan (Password Lemah)
+POST {{baseUrl}}/auth/register
+Content-Type: application/json
+Accept: application/json
+
+{
+    "name": "Hacker",
+    "email": "invalid-pass@example.com",
+    "password": "123",
+    "password_confirmation": "123"
+}
+
+### 7. Tes Validasi Keamanan (Password Konfirmasi Beda)
+POST {{baseUrl}}/auth/register
+Content-Type: application/json
+Accept: application/json
+
+{
+    "name": "Jane Doe",
+    "email": "janedoe@example.com",
+    "password": "Password123!",
+    "password_confirmation": "DifferentPass123!"
+}
