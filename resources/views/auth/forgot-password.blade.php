@@ -39,10 +39,32 @@
 
             sendOtp() {
                 this.errorMessage = '';
-                if (!this.contactInput.trim()) {
+                const cleanInput = this.contactInput.trim();
+                if (!cleanInput) {
                     this.errorMessage = this.otpMethod === 'whatsapp'
                         ? 'Harap masukkan nomor WhatsApp Anda.'
                         : 'Harap masukkan alamat email Anda.';
+                    return;
+                }
+
+                // Cek apakah akun terdaftar di localStorage
+                let users = [];
+                try {
+                    users = JSON.parse(localStorage.getItem('fervent_users') || '[]');
+                } catch (e) {
+                    users = [];
+                }
+
+                const lowerInput = cleanInput.toLowerCase();
+                const userFound = users.some(u =>
+                    (this.otpMethod === 'email' && u.email && u.email.toLowerCase() === lowerInput) ||
+                    (this.otpMethod === 'whatsapp' && u.phone && u.phone.replace(/[^0-9]/g, '') === cleanInput.replace(/[^0-9]/g, ''))
+                ) || (lowerInput === 'user@fervent.com' || cleanInput.replace(/[^0-9]/g, '') === '081234567890');
+
+                if (!userFound) {
+                    this.errorMessage = this.otpMethod === 'whatsapp'
+                        ? 'Nomor WhatsApp / telepon ini belum terdaftar.'
+                        : 'Alamat email ini belum terdaftar di sistem.';
                     return;
                 }
 
@@ -134,6 +156,24 @@
                 this.isLoading = true;
                 setTimeout(() => {
                     this.isLoading = false;
+
+                    // Perbarui kata sandi pengguna di localStorage
+                    try {
+                        let users = JSON.parse(localStorage.getItem('fervent_users') || '[]');
+                        const cleanInput = this.contactInput.trim();
+                        const lowerInput = cleanInput.toLowerCase();
+                        const idx = users.findIndex(u =>
+                            (u.email && u.email.toLowerCase() === lowerInput) ||
+                            (u.phone && u.phone.replace(/[^0-9]/g, '') === cleanInput.replace(/[^0-9]/g, ''))
+                        );
+                        if (idx !== -1) {
+                            users[idx].password = this.newPassword;
+                            localStorage.setItem('fervent_users', JSON.stringify(users));
+                        }
+                    } catch (e) {
+                        console.error('Gagal update sandi di localStorage:', e);
+                    }
+
                     this.step = 4;
                 }, 700);
             }
@@ -227,7 +267,7 @@
             {{-- Notification Prototype Banner --}}
             <div class="mb-4 inline-flex items-center gap-2 px-3 py-1.5 bg-slate-100 border border-slate-200/80 rounded-xl text-[11px] text-slate-600">
                 <span class="w-2 h-2 rounded-full bg-blue-500 animate-pulse"></span>
-                <span>Mode Tampilan Frontend &bull; Belum terhubung ke database</span>
+                <span>Selamat Berbelanja </span>
             </div>
 
             {{-- Alert Error Global --}}

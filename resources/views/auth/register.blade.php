@@ -24,8 +24,13 @@
                      this.errorMessage = 'Silakan masukkan nama lengkap Anda.';
                      return;
                  }
+                 const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
                  if (!this.email.trim()) {
-                     this.errorMessage = 'Silakan masukkan alamat email yang valid.';
+                     this.errorMessage = 'Silakan masukkan alamat email Anda.';
+                     return;
+                 }
+                 if (!emailRegex.test(this.email.trim())) {
+                     this.errorMessage = 'Format alamat email tidak valid (contoh: nama@email.com).';
                      return;
                  }
                  if (!this.password || this.password.length < 8) {
@@ -41,7 +46,31 @@
                      return;
                  }
 
-                 // Simulasi pendaftaran berhasil (frontend mockup, belum terhubung database)
+                 // Simpan akun ke localStorage (simulasi penyimpanan frontend tanpa database)
+                 try {
+                     let users = JSON.parse(localStorage.getItem('fervent_users') || '[]');
+                     const cleanEmail = this.email.trim().toLowerCase();
+
+                     // Cek jika email sudah terdaftar
+                     const existingUser = users.find(u => u.email === cleanEmail);
+                     if (existingUser) {
+                         this.errorMessage = 'Alamat email ini sudah terdaftar. Silakan gunakan alamat email lain atau masuk ke akun Anda.';
+                         return;
+                     }
+
+                     users.push({
+                         fullName: this.fullName.trim(),
+                         email: cleanEmail,
+                         phone: this.phone.trim(),
+                         password: this.password,
+                         registeredAt: new Date().toISOString()
+                     });
+                     localStorage.setItem('fervent_users', JSON.stringify(users));
+                 } catch (e) {
+                     console.error('Penyimpanan lokal error:', e);
+                 }
+
+                 // Tampilkan layar pendaftaran berhasil
                  this.submitted = true;
              }
          }">
@@ -134,7 +163,7 @@
             {{-- Notification Prototype Banner --}}
             <div class="mb-4 inline-flex items-center gap-2 px-3 py-1.5 bg-slate-100 border border-slate-200/80 rounded-xl text-[11px] text-slate-600">
                 <span class="w-2 h-2 rounded-full bg-blue-500 animate-pulse"></span>
-                <span>Mode Tampilan Frontend &bull; Belum terhubung ke database</span>
+                <span>Selamat Berbelanja </span>
             </div>
 
             {{-- State 1: Form Pendaftaran --}}

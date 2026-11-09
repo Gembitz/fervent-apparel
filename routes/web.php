@@ -32,3 +32,8 @@ Route::get('/register', function () {
 Route::get('/forgot-password', function () {
     return view('auth.forgot-password');
 })->name('forgot-password');
+
+// Profile & Order/Location Management (tampilan saja, belum terhubung database)
+Route::get('/profile', function () {
+    return view('auth.profile');
+})->name('profile');
