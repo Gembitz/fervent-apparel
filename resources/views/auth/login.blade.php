@@ -63,6 +63,12 @@
                 </a>
             </div>
 
+            {{-- Notification Prototype Banner --}}
+            <div class="mb-4 inline-flex items-center gap-2 px-3 py-1.5 bg-slate-100 border border-slate-200/80 rounded-xl text-[11px] text-slate-600">
+                <span class="w-2 h-2 rounded-full bg-blue-500 animate-pulse"></span>
+                <span>Mode Tampilan Frontend &bull; Belum terhubung ke database</span>
+            </div>
+
             {{-- Heading --}}
             <div class="mb-6">
                 <h1 class="text-2xl lg:text-3xl font-bold text-[#1B2A4A] tracking-tight">
@@ -70,14 +76,35 @@
                 </h1>
                 <p class="mt-2 text-sm text-slate-500">
                     Belum punya akun?
-                    <a href="#" class="text-[#2563EB] hover:text-[#1D4ED8] font-semibold transition underline decoration-[#2563EB]/30 hover:decoration-[#2563EB]">
+                    <a href="{{ route('register') }}" class="text-[#2563EB] hover:text-[#1D4ED8] font-semibold transition underline decoration-[#2563EB]/30 hover:decoration-[#2563EB]">
                         Daftar Sekarang
                     </a>
                 </p>
             </div>
 
-            {{-- Form Login (Tampilan Saja) --}}
-            <form action="#" method="POST" class="space-y-4" onsubmit="event.preventDefault();">
+            {{-- Alert Notifikasi Sukses / Pesan Status --}}
+            @if (session('success'))
+                <div class="mb-4 p-3 bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs rounded-xl flex items-center gap-2">
+                    <svg class="w-4 h-4 shrink-0 text-emerald-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
+                    </svg>
+                    <span>{{ session('success') }}</span>
+                </div>
+            @endif
+
+            {{-- Alert Error Global --}}
+            @if ($errors->any())
+                <div class="mb-4 p-3 bg-rose-50 border border-rose-200 text-rose-700 text-xs rounded-xl flex items-center gap-2">
+                    <svg class="w-4 h-4 shrink-0 text-rose-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                    </svg>
+                    <span>{{ $errors->first() }}</span>
+                </div>
+            @endif
+
+            {{-- Form Login --}}
+            <form action="{{ route('login.post') }}" method="POST" class="space-y-4">
+                @csrf
                 {{-- Email --}}
                 <div>
                     <label for="email" class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1.5">
@@ -93,10 +120,16 @@
                             type="email"
                             id="email"
                             name="email"
+                            value="{{ old('email') }}"
+                            required
+                            autofocus
                             placeholder="nama@email.com"
-                            class="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-800 placeholder-slate-400 focus:outline-hidden focus:ring-2 focus:ring-[#2563EB]/25 focus:border-[#2563EB] transition duration-200"
+                            class="w-full pl-10 pr-4 py-2.5 bg-slate-50 border @error('email') border-rose-500 focus:ring-rose-500/25 focus:border-rose-500 @else border-slate-200 focus:ring-[#2563EB]/25 focus:border-[#2563EB] @enderror rounded-xl text-sm text-slate-800 placeholder-slate-400 focus:outline-hidden focus:ring-2 transition duration-200"
                         >
                     </div>
+                    @error('email')
+                        <p class="mt-1 text-xs text-rose-600">{{ $message }}</p>
+                    @enderror
                 </div>
 
                 {{-- Password --}}
@@ -105,7 +138,7 @@
                         <label for="password" class="block text-xs font-semibold text-slate-600 uppercase tracking-wider">
                             Kata Sandi
                         </label>
-                        <a href="#" class="text-xs text-[#2563EB] hover:text-[#1D4ED8] font-medium transition">
+                        <a href="{{ Route::has('password.request') ? route('password.request') : '#' }}" class="text-xs text-[#2563EB] hover:text-[#1D4ED8] font-medium transition">
                             Lupa Kata Sandi?
                         </a>
                     </div>
@@ -119,8 +152,9 @@
                             :type="showPassword ? 'text' : 'password'"
                             id="password"
                             name="password"
+                            required
                             placeholder="Masukkan kata sandi"
-                            class="w-full pl-10 pr-11 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-800 placeholder-slate-400 focus:outline-hidden focus:ring-2 focus:ring-[#2563EB]/25 focus:border-[#2563EB] transition duration-200"
+                            class="w-full pl-10 pr-11 py-2.5 bg-slate-50 border @error('password') border-rose-500 focus:ring-rose-500/25 focus:border-rose-500 @else border-slate-200 focus:ring-[#2563EB]/25 focus:border-[#2563EB] @enderror rounded-xl text-sm text-slate-800 placeholder-slate-400 focus:outline-hidden focus:ring-2 transition duration-200"
                         >
                         {{-- Toggle Password Visibility --}}
                         <button
@@ -138,6 +172,9 @@
                             </svg>
                         </button>
                     </div>
+                    @error('password')
+                        <p class="mt-1 text-xs text-rose-600">{{ $message }}</p>
+                    @enderror
                 </div>
 
                 {{-- Remember Me --}}
@@ -146,6 +183,8 @@
                         type="checkbox"
                         id="remember"
                         name="remember"
+                        value="1"
+                        {{ old('remember') ? 'checked' : '' }}
                         class="w-4 h-4 rounded border-slate-300 text-[#1B2A4A] focus:ring-[#2563EB]/25 cursor-pointer"
                     >
                     <label for="remember" class="ml-2 text-xs font-medium text-slate-600 cursor-pointer select-none">
@@ -174,8 +213,8 @@
             {{-- Social Login Buttons (Revisi ukuran logo proporsional & rapi 16x16px) --}}
             <div class="grid grid-cols-2 gap-3">
                 {{-- Google Button --}}
-                <button
-                    type="button"
+                <a
+                    href="{{ Route::has('auth.google') ? route('auth.google') : '#' }}"
                     class="inline-flex items-center justify-center gap-2 py-2.5 px-3 bg-white border border-slate-200 hover:border-slate-300 rounded-xl text-xs font-semibold text-slate-700 hover:text-slate-900 hover:bg-slate-50 transition-all duration-200 shadow-xs group"
                     title="Masuk dengan Google"
                 >
@@ -186,7 +225,7 @@
                         <path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335"/>
                     </svg>
                     <span>Google</span>
-                </button>
+                </a>
 
                 {{-- Facebook Button --}}
                 <button

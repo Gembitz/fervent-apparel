@@ -11,8 +11,13 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::create('pembayarans', function (Blueprint $table) {
-            $table->id();
+        Schema::create('pembayaran', function (Blueprint $table) {
+            $table->id('id_pembayaran');
+            $table->foreignId('pesanan_id')->constrained('pesanan', 'id_pesanan')->onDelete('cascade');
+            $table->dateTime('tgl_bayar')->nullable();
+            $table->string('metode_bayar')->nullable();
+            $table->decimal('jumlah_bayar', 12, 2);
+            $table->string('status_bayar')->default('unpaid');
             $table->timestamps();
         });
     }
@@ -22,6 +27,6 @@ return new class extends Migration
      */
     public function down(): void
     {
-        Schema::dropIfExists('pembayarans');
+        Schema::dropIfExists('pembayaran');
     }
 };

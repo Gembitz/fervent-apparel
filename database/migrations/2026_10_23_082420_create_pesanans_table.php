@@ -11,8 +11,12 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::create('pesanans', function (Blueprint $table) {
-            $table->id();
+        Schema::create('pesanan', function (Blueprint $table) {
+            $table->id('id_pesanan');
+            $table->foreignId('user_id')->constrained('users')->onDelete('cascade');
+            $table->dateTime('tanggal_pesan')->useCurrent();
+            $table->string('status_pesanan')->default('pending'); // pending, diproses, dikirim, selesai, dibatalkan
+            $table->decimal('total_tagihan', 12, 2);
             $table->timestamps();
         });
     }
@@ -22,6 +26,6 @@ return new class extends Migration
      */
     public function down(): void
     {
-        Schema::dropIfExists('pesanans');
+        Schema::dropIfExists('pesanan');
     }
 };

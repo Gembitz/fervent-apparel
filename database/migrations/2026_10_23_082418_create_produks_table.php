@@ -11,8 +11,20 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::create('produks', function (Blueprint $table) {
-            $table->id();
+        Schema::create('produk', function (Blueprint $table) {
+            $table->id('id_produk');
+            $table->foreignId('kategori_id')->constrained('kategori', 'id_kategori')->onDelete('cascade');
+            $table->string('nama_produk');
+            $table->string('brand')->nullable()->default('FERVENT ATELIER');
+            $table->string('sku')->nullable();
+            $table->text('deskripsi')->nullable();
+            $table->decimal('harga_dasar', 12, 2);
+            $table->decimal('harga_coret', 12, 2)->nullable();
+            $table->integer('diskon')->nullable()->default(0);
+            $table->float('rating')->default(0);
+            $table->string('badge')->nullable(); // TRENDING, NEW, SALE, FAST DELIVERY, LIMITED EDITION
+            $table->string('status')->default('active'); // active, draft, archived
+            $table->string('gambar')->nullable(); // Path gambar WebP
             $table->timestamps();
         });
     }
@@ -22,6 +34,6 @@ return new class extends Migration
      */
     public function down(): void
     {
-        Schema::dropIfExists('produks');
+        Schema::dropIfExists('produk');
     }
 };
