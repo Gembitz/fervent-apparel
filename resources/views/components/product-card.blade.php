@@ -76,18 +76,7 @@
             class="absolute bottom-[calc(35%)] left-0 right-0 px-4 flex flex-col items-center gap-2 transition-all duration-500 z-10 pointer-events-none"
             :class="hovered ? 'opacity-100 translate-y-0 pointer-events-auto' : 'opacity-0 translate-y-4 pointer-events-none'"
         >
-            <a
-                href="{{ route('products.show', $product['slug']) }}"
-                class="w-full bg-white/95 backdrop-blur-sm text-[#1B2A4A] text-xs font-bold uppercase tracking-wider text-center py-2.5 rounded-lg hover:bg-[#1B2A4A] hover:text-white transition-all duration-300 shadow-lg"
-            >
-                Lihat Detail
-            </a>
-            <a
-                href="{{ route('cart.index') }}"
-                class="w-full bg-[#1B2A4A]/90 backdrop-blur-sm text-white text-xs font-bold uppercase tracking-wider text-center py-2.5 rounded-lg hover:bg-[#2563EB] transition-all duration-300 shadow-lg text-center"
-            >
-                + Tambah ke Keranjang
-            </a>
+            
         </div>
     </div>
 

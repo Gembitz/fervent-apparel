@@ -85,6 +85,10 @@ class AuthController extends Controller
             Auth::login($user, $remember);
             $request->session()->regenerate();
 
+            if ($user->isAdmin()) {
+                return redirect()->intended(route('admin.products.index'))->with('success', 'Selamat datang kembali, ' . $user->name . '!');
+            }
+
             return redirect()->intended(route('home'))->with('success', 'Selamat datang kembali, ' . $user->name . '!');
         }
 

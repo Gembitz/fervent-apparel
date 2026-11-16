@@ -3,6 +3,14 @@
 <head>
     @include('layout.head')
 </head>
+@php
+    $serverAuthUser = Auth::check() ? [
+        'fullName' => Auth::user()->name,
+        'email' => Auth::user()->email,
+        'role' => Auth::user()->role ?? 'pelanggan',
+        'isAdmin' => method_exists(Auth::user(), 'isAdmin') ? Auth::user()->isAdmin() : (Auth::user()->role === 'admin'),
+    ] : null;
+@endphp
 <body class="bg-[#FBFBFB] text-slate-800 min-h-screen flex flex-col font-sans antialiased"
       x-data="{
           mobileMenuOpen: false,
@@ -13,6 +21,7 @@
               'fullName' => auth()->user()->name,
               'email' => auth()->user()->email,
               'role' => auth()->user()->role,
+              'isAdmin' => auth()->user()->role === 'admin',
               'poin_reward' => auth()->user()->poin_reward ?? 0
           ] : null) }},
           init() {
