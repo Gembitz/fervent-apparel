@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AlamatPengirimanController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\CartController;
 use App\Http\Controllers\ForgotPasswordController;
@@ -60,6 +61,17 @@ Route::middleware('auth')->group(function () {
         ->name('verification.send');
 
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
+
+    // Buku Alamat Pengiriman Pelanggan (Backend CRUD)
+    Route::prefix('alamat-pengiriman')->name('alamat.')->group(function () {
+        Route::get('/', [AlamatPengirimanController::class, 'index'])->name('index');
+        Route::post('/', [AlamatPengirimanController::class, 'store'])->name('store');
+        Route::get('/{id}', [AlamatPengirimanController::class, 'show'])->name('show');
+        Route::put('/{id}', [AlamatPengirimanController::class, 'update'])->name('update');
+        Route::patch('/{id}', [AlamatPengirimanController::class, 'update'])->name('patch');
+        Route::delete('/{id}', [AlamatPengirimanController::class, 'destroy'])->name('destroy');
+        Route::post('/{id}/set-utama', [AlamatPengirimanController::class, 'setUtama'])->name('set-utama');
+    });
 });
 
 // ─── Owner & Admin: Laporan Keuangan & Statistik Penjualan (Frontend Views) ───
