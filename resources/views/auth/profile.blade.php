@@ -145,16 +145,25 @@
         ],
 
         init() {
-            // Muat data user dari localStorage jika ada
-            try {
-                const storedUser = localStorage.getItem('fervent_current_user');
-                if (storedUser) {
-                    const parsed = JSON.parse(storedUser);
-                    if (parsed.fullName) this.user.fullName = parsed.fullName;
-                    if (parsed.email) this.user.email = parsed.email;
-                    if (parsed.phone) this.user.phone = parsed.phone;
-                }
-            } catch (e) {}
+            // Prioritaskan data user dari sesi autentikasi server Laravel jika login via database
+            @auth
+                this.user.fullName = @js(Auth::user()->name);
+                this.user.email = @js(Auth::user()->email);
+                @if(Auth::user()->isAdmin())
+                    this.user.memberTier = 'FERVENT Administrator';
+                @endif
+            @else
+                // Muat data user dari localStorage jika menggunakan simulasi frontend
+                try {
+                    const storedUser = localStorage.getItem('fervent_current_user');
+                    if (storedUser) {
+                        const parsed = JSON.parse(storedUser);
+                        if (parsed.fullName) this.user.fullName = parsed.fullName;
+                        if (parsed.email) this.user.email = parsed.email;
+                        if (parsed.phone) this.user.phone = parsed.phone;
+                    }
+                } catch (e) {}
+            @endauth
 
             // Muat data alamat dari localStorage jika ada
             try {

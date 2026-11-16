@@ -14,6 +14,7 @@ use Illuminate\Support\Facades\Route;
 Route::get('/', [HomeController::class, 'index'])->name('home');
 Route::get('/collections/{category?}', [ProductController::class, 'index'])->name('products.index');
 Route::get('/products/{slug}', [ProductController::class, 'show'])->name('products.show');
+Route::get('/p/{slug}', [ProductController::class, 'show'])->name('products.short.show');
 Route::get('/cart', [CartController::class, 'index'])->name('cart.index');
 
 // Men's Collection — tampilan saja, belum terhubung database
