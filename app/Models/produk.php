@@ -17,9 +17,16 @@ class Produk extends Model
     protected $fillable = [
         'kategori_id',
         'nama_produk',
+        'brand',
+        'sku',
         'deskripsi',
         'harga_dasar',
+        'harga_coret',
+        'diskon',
         'rating',
+        'badge',
+        'status',
+        'gambar',
     ];
 
     /**

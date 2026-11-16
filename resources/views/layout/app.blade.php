@@ -7,18 +7,24 @@
       x-data="{
           mobileMenuOpen: false,
           searchOpen: false,
-          isLoggedIn: false,
-          currentUser: null,
+          isLoggedIn: {{ auth()->check() ? 'true' : 'false' }},
+          currentUser: {{ Js::from(auth()->check() ? [
+              'id' => auth()->user()->id,
+              'fullName' => auth()->user()->name,
+              'email' => auth()->user()->email,
+              'role' => auth()->user()->role,
+              'poin_reward' => auth()->user()->poin_reward ?? 0
+          ] : null) }},
           init() {
-              try {
-                  const raw = localStorage.getItem('fervent_current_user');
-                  if (raw) {
-                      this.currentUser = JSON.parse(raw);
-                      this.isLoggedIn = true;
-                  }
-              } catch(e) {
-                  this.isLoggedIn = false;
-              }
+              @if(auth()->check())
+                  try {
+                      localStorage.setItem('fervent_current_user', JSON.stringify(this.currentUser));
+                  } catch(e) {}
+              @else
+                  try {
+                      localStorage.removeItem('fervent_current_user');
+                  } catch(e) {}
+              @endif
           },
           logoutUser() {
               try {
@@ -26,9 +32,14 @@
               } catch(e) {}
               this.isLoggedIn = false;
               this.currentUser = null;
-              window.location.href = '{{ route('login') }}';
+              document.getElementById('logout-form').submit();
           }
       }">
+
+    {{-- Form Logout Laravel (POST + CSRF) --}}
+    <form id="logout-form" action="{{ route('logout') }}" method="POST" class="hidden">
+        @csrf
+    </form>
 
     {{-- Main Navbar & Announcement Bar --}}
     @include('layout.navbar')

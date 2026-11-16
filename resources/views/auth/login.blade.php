@@ -54,101 +54,7 @@
 
         {{-- Panel Kanan: Form Login --}}
         <div class="w-full lg:w-1/2 p-6 sm:p-10 lg:p-12 flex flex-col justify-center bg-white"
-             x-data="{
-                 email: '',
-                 password: '',
-                 remember: false,
-                 showPassword: false,
-                 errorMessage: '',
-                 emailError: false,
-                 passwordError: false,
-                 isLoading: false,
-                 isSuccess: false,
-
-                 handleLogin() {
-                     this.errorMessage = '';
-                     this.emailError = false;
-                     this.passwordError = false;
-
-                     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-                     const cleanEmail = this.email.trim();
-
-                     // 1. Validasi Alamat Email
-                     if (!cleanEmail) {
-                         this.errorMessage = 'Alamat email wajib diisi.';
-                         this.emailError = true;
-                         return;
-                     }
-                     if (!emailRegex.test(cleanEmail)) {
-                         this.errorMessage = 'Format alamat email tidak valid (contoh: nama@email.com).';
-                         this.emailError = true;
-                         return;
-                     }
-
-                     // 2. Validasi Kata Sandi
-                     if (!this.password) {
-                         this.errorMessage = 'Kata sandi wajib diisi.';
-                         this.passwordError = true;
-                         return;
-                     }
-                     if (this.password.length < 8) {
-                         this.errorMessage = 'Kata sandi minimal harus terdiri dari 8 karakter.';
-                         this.passwordError = true;
-                         return;
-                     }
-
-                     // 3. Verifikasi Akun dari Local Storage (Frontend Mockup)
-                     this.isLoading = true;
-                     setTimeout(() => {
-                         this.isLoading = false;
-
-                         // Ambil daftar akun terdaftar dari localStorage
-                         let users = [];
-                         try {
-                             users = JSON.parse(localStorage.getItem('fervent_users') || '[]');
-                         } catch (e) {
-                             users = [];
-                         }
-
-                         // Cari akun berdasarkan email (case-insensitive)
-                         let matchedUser = users.find(u => u.email && u.email.toLowerCase() === cleanEmail.toLowerCase());
-
-                         // Akun bawaan (fallback untuk pengujian)
-                         if (!matchedUser && cleanEmail.toLowerCase() === 'user@fervent.com') {
-                             matchedUser = { email: 'user@fervent.com', password: 'password123', fullName: 'Demo Member' };
-                         }
-
-                         if (!matchedUser) {
-                             // Peringatan jika email belum terdaftar
-                             this.errorMessage = 'Alamat email tidak ditemukan atau belum terdaftar.';
-                             this.emailError = true;
-                             return;
-                         }
-
-                         if (matchedUser.password !== this.password) {
-                             // Peringatan jika kata sandi salah
-                             this.errorMessage = 'Kata sandi yang Anda masukkan salah. Silakan periksa kembali atau gunakan fitur Lupa Kata Sandi.';
-                             this.passwordError = true;
-                             return;
-                         }
-
-                         // Simpan sesi login aktif di browser
-                         try {
-                             localStorage.setItem('fervent_current_user', JSON.stringify({
-                                 email: matchedUser.email,
-                                 fullName: matchedUser.fullName || 'Member FERVENT',
-                                 loggedInAt: new Date().toISOString()
-                             }));
-                         } catch (e) {}
-
-                         // Berhasil Masuk
-                         this.isSuccess = true;
-                         setTimeout(() => {
-                             window.location.href = '{{ route('profile') }}';
-                         }, 1500);
-                     }, 600);
-                 }
-             }">
+             x-data="{ showPassword: false }">
 
             {{-- Mobile Brand Header --}}
             <div class="lg:hidden text-center mb-6">
@@ -158,20 +64,8 @@
                 </a>
             </div>
 
-            {{-- State: Berhasil Masuk (Simulasi) --}}
-            <div x-show="isSuccess" x-cloak class="text-center py-8">
-                <div class="w-16 h-16 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center mx-auto mb-4 shadow-sm animate-bounce">
-                    <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/>
-                    </svg>
-                </div>
-                <h2 class="text-2xl font-bold text-[#1B2A4A] tracking-tight">Berhasil Masuk!</h2>
-                <p class="text-sm text-slate-500 mt-2">Selamat datang kembali di FERVENT APPAREL.</p>
-                <p class="text-xs text-blue-600 font-semibold mt-4">Mengalihkan ke profil Anda...</p>
-            </div>
-
             {{-- State: Form Login Normal --}}
-            <div x-show="!isSuccess">
+            <div>
                 {{-- Heading --}}
                 <div class="mb-6">
                     <h1 class="text-2xl lg:text-3xl font-bold text-[#1B2A4A] tracking-tight">
@@ -185,26 +79,31 @@
                     </p>
                 </div>
 
-                {{-- Box Peringatan Error (Jika Salah Password / Salah Format Email) --}}
-                <div
-                    x-show="errorMessage"
-                    x-cloak
-                    class="mb-4 p-3.5 bg-red-50 border border-red-200/90 text-red-700 text-xs rounded-xl flex items-start gap-2.5 shadow-xs"
-                >
-                    <svg class="w-4 h-4 text-red-500 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
-                    </svg>
-                    <div>
-                        <strong class="font-bold block">Peringatan:</strong>
-                        <span x-text="errorMessage"></span>
+                {{-- Pesan Error dari Laravel Backend --}}
+                @if ($errors->any())
+                    <div class="mb-4 p-3.5 bg-red-50 border border-red-200/90 text-red-700 text-xs rounded-xl flex items-start gap-2.5 shadow-xs">
+                        <svg class="w-4 h-4 text-red-500 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
+                        </svg>
+                        <div>
+                            <strong class="font-bold block">Peringatan:</strong>
+                            <span>{{ $errors->first() }}</span>
+                        </div>
                     </div>
-                    @error('email')
-                        <p class="mt-1 text-xs text-rose-600">{{ $message }}</p>
-                    @enderror
-                </div>
+                @endif
+
+                @if (session('success'))
+                    <div class="mb-4 p-3.5 bg-emerald-50 border border-emerald-200/90 text-emerald-700 text-xs rounded-xl flex items-start gap-2.5 shadow-xs">
+                        <svg class="w-4 h-4 text-emerald-500 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
+                        </svg>
+                        <span>{{ session('success') }}</span>
+                    </div>
+                @endif
 
                 {{-- Form Login --}}
-                <form @submit.prevent="handleLogin" class="space-y-4">
+                <form action="{{ route('login.post') }}" method="POST" class="space-y-4">
+                    @csrf
                     {{-- Email --}}
                     <div>
                         <label for="email" class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1.5">
@@ -217,18 +116,16 @@
                                 </svg>
                             </div>
                             <input
-                                type="text"
+                                type="email"
                                 id="email"
-                                x-model="email"
-                                @input="emailError = false; errorMessage = ''"
+                                name="email"
+                                value="{{ old('email') }}"
                                 placeholder="nama@email.com"
-                                class="w-full pl-10 pr-4 py-2.5 rounded-xl text-sm placeholder-slate-400 focus:outline-hidden transition duration-200 border"
-                                :class="emailError
-                                    ? 'bg-red-50/50 border-red-300 text-red-900 focus:ring-2 focus:ring-red-400/25 focus:border-red-500'
-                                    : 'bg-slate-50 border-slate-200 text-slate-800 focus:ring-2 focus:ring-[#2563EB]/25 focus:border-[#2563EB]'"
+                                autocomplete="email"
+                                class="w-full pl-10 pr-4 py-2.5 rounded-xl text-sm placeholder-slate-400 focus:outline-hidden transition duration-200 border {{ $errors->has('email') ? 'bg-red-50/50 border-red-300 text-red-900 focus:ring-2 focus:ring-red-400/25 focus:border-red-500' : 'bg-slate-50 border-slate-200 text-slate-800 focus:ring-2 focus:ring-[#2563EB]/25 focus:border-[#2563EB]' }}"
                             >
                         </div>
-                        <p x-show="emailError" x-cloak class="mt-1.5 text-xs text-red-600 font-medium flex items-center gap-1.5">
+                        <p x-show="false" class="mt-1.5 text-xs text-red-600 font-medium flex items-center gap-1.5">
                             <svg class="w-3.5 h-3.5 shrink-0" fill="currentColor" viewBox="0 0 20 20">
                                 <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clip-rule="evenodd"/>
                             </svg>
@@ -255,13 +152,10 @@
                             <input
                                 :type="showPassword ? 'text' : 'password'"
                                 id="password"
-                                x-model="password"
-                                @input="passwordError = false; errorMessage = ''"
+                                name="password"
                                 placeholder="Masukkan kata sandi"
-                                class="w-full pl-10 pr-11 py-2.5 rounded-xl text-sm placeholder-slate-400 focus:outline-hidden transition duration-200 border"
-                                :class="passwordError
-                                    ? 'bg-red-50/50 border-red-300 text-red-900 focus:ring-2 focus:ring-red-400/25 focus:border-red-500'
-                                    : 'bg-slate-50 border-slate-200 text-slate-800 focus:ring-2 focus:ring-[#2563EB]/25 focus:border-[#2563EB]'"
+                                autocomplete="current-password"
+                                class="w-full pl-10 pr-11 py-2.5 rounded-xl text-sm placeholder-slate-400 focus:outline-hidden transition duration-200 border {{ $errors->has('email') ? 'bg-red-50/50 border-red-300 text-red-900 focus:ring-2 focus:ring-red-400/25 focus:border-red-500' : 'bg-slate-50 border-slate-200 text-slate-800 focus:ring-2 focus:ring-[#2563EB]/25 focus:border-[#2563EB]' }}"
                             >
                             {{-- Toggle Password Visibility --}}
                             <button
@@ -279,7 +173,7 @@
                                 </svg>
                             </button>
                         </div>
-                        <p x-show="passwordError" x-cloak class="mt-1.5 text-xs text-red-600 font-medium flex items-center gap-1.5">
+                        <p x-show="false" class="mt-1.5 text-xs text-red-600 font-medium flex items-center gap-1.5">
                             <svg class="w-3.5 h-3.5 shrink-0" fill="currentColor" viewBox="0 0 20 20">
                                 <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clip-rule="evenodd"/>
                             </svg>
@@ -292,7 +186,9 @@
                         <input
                             type="checkbox"
                             id="remember"
-                            x-model="remember"
+                            name="remember"
+                            value="1"
+                            {{ old('remember') ? 'checked' : '' }}
                             class="w-4 h-4 rounded border-slate-300 text-[#1B2A4A] focus:ring-[#2563EB]/25 cursor-pointer"
                         >
                         <label for="remember" class="ml-2 text-xs font-medium text-slate-600 cursor-pointer select-none">
@@ -304,17 +200,9 @@
                     <div class="pt-2">
                         <button
                             type="submit"
-                            :disabled="isLoading"
                             class="w-full bg-[#1B2A4A] hover:bg-[#243B66] text-white font-semibold py-3 rounded-xl text-xs tracking-widest uppercase transition-all duration-300 shadow-md shadow-[#1B2A4A]/20 hover:shadow-lg hover:shadow-[#1B2A4A]/30 hover:-translate-y-0.5 active:translate-y-0 focus:outline-hidden focus:ring-2 focus:ring-[#1B2A4A]/40 flex items-center justify-center gap-2"
                         >
-                            <span x-show="!isLoading">Masuk</span>
-                            <span x-show="isLoading" x-cloak class="flex items-center gap-2">
-                                <svg class="animate-spin w-4 h-4 text-white" fill="none" viewBox="0 0 24 24">
-                                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-                                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path>
-                                </svg>
-                                Memverifikasi...
-                            </span>
+                            Masuk
                         </button>
                     </div>
                 </form>
@@ -329,8 +217,8 @@
                 {{-- Social Login Buttons --}}
                 <div class="grid grid-cols-2 gap-3">
                     {{-- Google Button --}}
-                    <button
-                        type="button"
+                    <a
+                        href="{{ route('auth.google') }}"
                         class="inline-flex items-center justify-center gap-2 py-2.5 px-3 bg-white border border-slate-200 hover:border-slate-300 rounded-xl text-xs font-semibold text-slate-700 hover:text-slate-900 hover:bg-slate-50 transition-all duration-200 shadow-xs group"
                         title="Masuk dengan Google"
                     >
@@ -341,7 +229,7 @@
                             <path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335"/>
                         </svg>
                         <span>Google</span>
-                    </button>
+                    </a>
 
                     {{-- Facebook Button --}}
                     <button

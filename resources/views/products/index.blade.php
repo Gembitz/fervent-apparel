@@ -1,54 +1,65 @@
 @extends('layout.app')
 
-@section('title', 'Koleksi Terbaru — FERVENT APPAREL')
+@section('title', 'Koleksi Busana — FERVENT APPAREL')
 
 @section('content')
 <div class="bg-[#FBFBFB]">
 
     {{-- ===== BREADCRUMB & HERO / COLLECTION HEADER ===== --}}
     <x-hero-section
-        title="Koleksi Terbaru Wanita"
-        subtitle="Busana kontemporer pilihan dengan siluet presisi, material premium, dan detail editorial yang dirancang untuk wanita urban modern."
-        tag="CURATED CAPSULE 2025: VOLUME 04"
+        title="Koleksi Katalog Busana"
+        subtitle="Busana kontemporer pilihan dengan siluet presisi, material premium, dan detail editorial yang dirancang untuk wanita dan pria modern."
+        tag="CURATED CAPSULE 2025"
         :count="count($products)"
         :breadcrumb="[
             ['label' => 'Beranda', 'url' => url('/')],
-            ['label' => 'Koleksi', 'url' => null]
+            ['label' => 'Katalog Produk', 'url' => null]
         ]"
     >
         {{-- Quick Filters --}}
-        <div class="flex flex-wrap items-center gap-2" x-data="{ active: null }">
-            @php
-                $quickFilters = [
-                    ['label' => 'In Stock', 'icon' => 'M5 13l4 4L19 7'],
-                    ['label' => 'On Sale', 'icon' => 'M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A2 2 0 013 12V7a4 4 0 014-4z'],
-                    ['label' => 'Fast Delivery', 'icon' => 'M13 10V3L4 14h7v7l9-11h-7z'],
-                    ['label' => 'Under Rp350k', 'icon' => 'M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z'],
-                ];
-            @endphp
-            @foreach($quickFilters as $idx => $filter)
-                <button
-                    type="button"
-                    @click="active = active === {{ $idx }} ? null : {{ $idx }}"
-                    class="inline-flex items-center gap-1.5 text-xs font-semibold tracking-wide uppercase px-4 py-2 rounded-full border transition-all duration-300"
-                    :class="active === {{ $idx }}
-                        ? 'bg-[#1B2A4A] text-white border-[#1B2A4A] shadow-md'
-                        : 'bg-white text-slate-600 border-slate-200 hover:border-[#1B2A4A] hover:text-[#1B2A4A]'"
-                >
-                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="{{ $filter['icon'] }}"/>
-                    </svg>
-                    {{ $filter['label'] }}
-                </button>
-            @endforeach
+        <div class="flex flex-wrap items-center gap-2">
+            <a
+                href="{{ route('products.index') }}"
+                class="inline-flex items-center gap-1.5 text-xs font-semibold tracking-wide uppercase px-4 py-2 rounded-full border transition-all duration-300 {{ !request('badge') && !request('q') && empty($selectedCategories) ? 'bg-[#1B2A4A] text-white border-[#1B2A4A] shadow-md' : 'bg-white text-slate-600 border-slate-200 hover:border-[#1B2A4A] hover:text-[#1B2A4A]' }}"
+            >
+                Semua Produk
+            </a>
+            <a
+                href="{{ route('products.index', array_merge(request()->query(), ['badge' => 'SALE'])) }}"
+                class="inline-flex items-center gap-1.5 text-xs font-semibold tracking-wide uppercase px-4 py-2 rounded-full border transition-all duration-300 {{ request('badge') === 'SALE' ? 'bg-[#1B2A4A] text-white border-[#1B2A4A] shadow-md' : 'bg-white text-slate-600 border-slate-200 hover:border-[#1B2A4A] hover:text-[#1B2A4A]' }}"
+            >
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A2 2 0 013 12V7a4 4 0 014-4z"/></svg>
+                On Sale
+            </a>
+            <a
+                href="{{ route('products.index', array_merge(request()->query(), ['badge' => 'NEW'])) }}"
+                class="inline-flex items-center gap-1.5 text-xs font-semibold tracking-wide uppercase px-4 py-2 rounded-full border transition-all duration-300 {{ request('badge') === 'NEW' ? 'bg-[#1B2A4A] text-white border-[#1B2A4A] shadow-md' : 'bg-white text-slate-600 border-slate-200 hover:border-[#1B2A4A] hover:text-[#1B2A4A]' }}"
+            >
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+                New Arrival
+            </a>
+            <a
+                href="{{ route('products.index', array_merge(request()->query(), ['badge' => 'TRENDING'])) }}"
+                class="inline-flex items-center gap-1.5 text-xs font-semibold tracking-wide uppercase px-4 py-2 rounded-full border transition-all duration-300 {{ request('badge') === 'TRENDING' ? 'bg-[#1B2A4A] text-white border-[#1B2A4A] shadow-md' : 'bg-white text-slate-600 border-slate-200 hover:border-[#1B2A4A] hover:text-[#1B2A4A]' }}"
+            >
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+                Trending
+            </a>
+            <a
+                href="{{ route('products.index', array_merge(request()->query(), ['price_max' => 350000])) }}"
+                class="inline-flex items-center gap-1.5 text-xs font-semibold tracking-wide uppercase px-4 py-2 rounded-full border transition-all duration-300 {{ request('price_max') == 350000 ? 'bg-[#1B2A4A] text-white border-[#1B2A4A] shadow-md' : 'bg-white text-slate-600 border-slate-200 hover:border-[#1B2A4A] hover:text-[#1B2A4A]' }}"
+            >
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                Under Rp350k
+            </a>
         </div>
     </x-hero-section>
 
     {{-- ===== MAIN CONTENT AREA (Sidebar + Product Grid) ===== --}}
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        <div class="flex flex-col lg:flex-row gap-8" x-data="catalogFilters()">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8" x-data="{ drawerOpen: false }">
+        <div class="flex flex-col lg:flex-row gap-8">
 
-            {{-- ===== SIDEBAR FILTER (Desktop: always visible, Mobile: drawer) ===== --}}
+            {{-- ===== SIDEBAR FILTER ===== --}}
             <aside class="w-full lg:w-72 flex-shrink-0">
                 {{-- Mobile Filter Toggle --}}
                 <button
@@ -63,43 +74,71 @@
                     <svg class="w-4 h-4 transition-transform" :class="drawerOpen ? 'rotate-180' : ''" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
                 </button>
 
-                {{-- Filter Panel --}}
-                <div
+                {{-- Filter Form --}}
+                <form
+                    id="filterForm"
+                    action="{{ route('products.index') }}"
+                    method="GET"
                     class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden transition-all duration-500"
-                    :class="drawerOpen ? 'max-h-[2000px] opacity-100' : 'max-h-0 opacity-0 lg:max-h-[2000px] lg:opacity-100'"
+                    :class="drawerOpen ? 'max-h-[3000px] opacity-100' : 'max-h-0 opacity-0 lg:max-h-[3000px] lg:opacity-100'"
                 >
+                    {{-- Pertahankan parameter badge jika ada --}}
+                    @if(request('badge'))
+                        <input type="hidden" name="badge" value="{{ request('badge') }}">
+                    @endif
+
                     <div class="p-5 space-y-6">
 
                         {{-- Filter Header --}}
                         <div class="flex items-center justify-between">
                             <h3 class="text-xs font-bold tracking-widest uppercase text-[#1B2A4A]">Filter Produk</h3>
-                            <button
-                                type="button"
-                                @click="resetAll()"
+                            <a
+                                href="{{ route('products.index') }}"
                                 class="text-[10px] text-[#2563EB] hover:text-blue-700 font-semibold uppercase tracking-wider transition"
                             >
                                 Reset Semua
-                            </button>
+                            </a>
+                        </div>
+
+                        {{-- ── Search Query Input ── --}}
+                        <div>
+                            <label class="text-[11px] font-bold tracking-wider uppercase text-slate-600 mb-2 block">Pencarian</label>
+                            <div class="relative">
+                                <input
+                                    type="text"
+                                    name="q"
+                                    value="{{ request('q') }}"
+                                    placeholder="Cari pakaian, blazer..."
+                                    class="w-full text-xs pl-8 pr-3 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-[#1B2A4A]/20 focus:outline-none"
+                                >
+                                <svg class="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-2.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+                                </svg>
+                            </div>
                         </div>
 
                         <hr class="border-slate-100">
 
-                        {{-- ── Category Filter ── --}}
+                        {{-- ── 1. Kategori Filter (Multi-checkbox) ── --}}
                         <div>
                             <h4 class="text-[11px] font-bold tracking-wider uppercase text-slate-600 mb-3">Kategori</h4>
-                            <div class="space-y-2">
-                                @foreach($categories as $category)
+                            <div class="space-y-2 max-h-48 overflow-y-auto pr-1">
+                                @foreach($categories as $cat)
+                                    @php
+                                        $isChecked = in_array($cat['name'], (array) $selectedCategories);
+                                    @endphp
                                     <label class="flex items-center justify-between cursor-pointer group py-0.5">
                                         <span class="flex items-center gap-2.5">
                                             <input
                                                 type="checkbox"
-                                                value="{{ $category['name'] }}"
-                                                x-model="selectedCategories"
+                                                name="categories[]"
+                                                value="{{ $cat['name'] }}"
+                                                {{ $isChecked ? 'checked' : '' }}
                                                 class="w-4 h-4 rounded border-slate-300 text-[#1B2A4A] focus:ring-[#2563EB] focus:ring-offset-0 transition"
                                             >
-                                            <span class="text-sm text-slate-700 group-hover:text-[#1B2A4A] transition">{{ $category['name'] }}</span>
+                                            <span class="text-xs text-slate-700 group-hover:text-[#1B2A4A] transition {{ $isChecked ? 'font-bold text-[#1B2A4A]' : '' }}">{{ $cat['name'] }}</span>
                                         </span>
-                                        <span class="text-[10px] text-slate-400 bg-slate-50 px-2 py-0.5 rounded-full font-medium">{{ $category['count'] }}</span>
+                                        <span class="text-[10px] text-slate-400 bg-slate-50 px-2 py-0.5 rounded-full font-medium">{{ $cat['count'] }}</span>
                                     </label>
                                 @endforeach
                             </div>
@@ -107,236 +146,174 @@
 
                         <hr class="border-slate-100">
 
-                        {{-- ── Price Range Slider ── --}}
+                        {{-- ── 2. Tren Gaya (Trend Style) Filter ── --}}
                         <div>
-                            <h4 class="text-[11px] font-bold tracking-wider uppercase text-slate-600 mb-3">Rentang Harga</h4>
-                            <div class="space-y-3">
-                                {{-- Min Slider --}}
-                                <div>
-                                    <label class="text-[10px] text-slate-400 uppercase tracking-wide">Minimum</label>
-                                    <input
-                                        type="range"
-                                        min="0" max="2000000" step="50000"
-                                        x-model.number="priceMin"
-                                        class="w-full h-1.5 bg-slate-200 rounded-full appearance-none cursor-pointer accent-[#1B2A4A]"
-                                    >
-                                </div>
-                                {{-- Max Slider --}}
-                                <div>
-                                    <label class="text-[10px] text-slate-400 uppercase tracking-wide">Maksimum</label>
-                                    <input
-                                        type="range"
-                                        min="0" max="2000000" step="50000"
-                                        x-model.number="priceMax"
-                                        class="w-full h-1.5 bg-slate-200 rounded-full appearance-none cursor-pointer accent-[#1B2A4A]"
-                                    >
-                                </div>
-                                {{-- Display --}}
-                                <div class="flex items-center justify-between text-xs font-semibold text-[#1B2A4A]">
-                                    <span class="bg-slate-50 px-3 py-1.5 rounded-lg border border-slate-100" x-text="'Rp' + priceMin.toLocaleString('id-ID')"></span>
-                                    <span class="text-slate-300 text-[10px]">—</span>
-                                    <span class="bg-slate-50 px-3 py-1.5 rounded-lg border border-slate-100" x-text="'Rp' + priceMax.toLocaleString('id-ID')"></span>
-                                </div>
-                            </div>
-                        </div>
-
-                        <hr class="border-slate-100">
-
-                        {{-- ── Size Filter ── --}}
-                        <div>
-                            <h4 class="text-[11px] font-bold tracking-wider uppercase text-slate-600 mb-3">Ukuran</h4>
-                            <div class="flex flex-wrap gap-2">
-                                @foreach($sizes as $size)
-                                    <button
-                                        type="button"
-                                        @click="toggleSize('{{ $size }}')"
-                                        class="min-w-[2.5rem] h-9 flex items-center justify-center text-xs font-semibold rounded-lg border transition-all duration-200"
-                                        :class="selectedSizes.includes('{{ $size }}')
-                                            ? 'bg-[#1B2A4A] text-white border-[#1B2A4A] shadow-md'
-                                            : 'bg-white text-slate-600 border-slate-200 hover:border-[#1B2A4A] hover:text-[#1B2A4A]'"
-                                    >
-                                        {{ $size }}
-                                    </button>
+                            <h4 class="text-[11px] font-bold tracking-wider uppercase text-slate-600 mb-3">Tren Gaya (Style)</h4>
+                            <div class="space-y-2 max-h-48 overflow-y-auto pr-1">
+                                @foreach($trendStyles as $trend)
+                                    @php
+                                        $isTrendChecked = in_array($trend, (array) $selectedTrends);
+                                    @endphp
+                                    <label class="flex items-center justify-between cursor-pointer group py-0.5">
+                                        <span class="flex items-center gap-2.5">
+                                            <input
+                                                type="checkbox"
+                                                name="trend_style[]"
+                                                value="{{ $trend }}"
+                                                {{ $isTrendChecked ? 'checked' : '' }}
+                                                class="w-4 h-4 rounded border-slate-300 text-[#1B2A4A] focus:ring-[#2563EB] focus:ring-offset-0 transition"
+                                            >
+                                            <span class="text-xs text-slate-700 group-hover:text-[#1B2A4A] transition {{ $isTrendChecked ? 'font-bold text-[#1B2A4A]' : '' }}">{{ $trend }}</span>
+                                        </span>
+                                    </label>
                                 @endforeach
                             </div>
                         </div>
 
                         <hr class="border-slate-100">
 
-                        {{-- ── Color Palette ── --}}
+                        {{-- ── 3. Bahan (Material) Filter ── --}}
                         <div>
-                            <h4 class="text-[11px] font-bold tracking-wider uppercase text-slate-600 mb-3">Warna</h4>
-                            <div class="flex flex-wrap gap-2.5">
-                                @foreach($colorPalette as $color)
-                                    <button
-                                        type="button"
-                                        @click="toggleColor('{{ $color['hex'] }}')"
-                                        class="w-8 h-8 rounded-full border-2 transition-all duration-200 relative flex items-center justify-center hover:scale-110"
-                                        :class="selectedColors.includes('{{ $color['hex'] }}')
-                                            ? 'ring-2 ring-offset-2 ring-[#2563EB] scale-110'
-                                            : ''"
-                                        style="background-color: {{ $color['hex'] }}; border-color: {{ $color['hex'] === '#F9FAFB' ? '#d1d5db' : $color['hex'] }};"
-                                        title="{{ $color['name'] }}"
-                                    >
-                                        {{-- Checkmark for selected --}}
-                                        <svg
-                                            x-show="selectedColors.includes('{{ $color['hex'] }}')"
-                                            x-cloak
-                                            class="w-4 h-4"
-                                            :class="'{{ $color['hex'] }}' === '#F9FAFB' || '{{ $color['hex'] }}' === '#FFFFFF' ? 'text-slate-700' : 'text-white'"
-                                            fill="none" stroke="currentColor" viewBox="0 0 24 24"
-                                        >
-                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"/>
-                                        </svg>
-                                    </button>
+                            <h4 class="text-[11px] font-bold tracking-wider uppercase text-slate-600 mb-3">Bahan Material</h4>
+                            <div class="space-y-2 max-h-48 overflow-y-auto pr-1">
+                                @foreach($materialList as $mat)
+                                    @php
+                                        $isMatChecked = in_array($mat, (array) $selectedBahan);
+                                    @endphp
+                                    <label class="flex items-center justify-between cursor-pointer group py-0.5">
+                                        <span class="flex items-center gap-2.5">
+                                            <input
+                                                type="checkbox"
+                                                name="bahan[]"
+                                                value="{{ $mat }}"
+                                                {{ $isMatChecked ? 'checked' : '' }}
+                                                class="w-4 h-4 rounded border-slate-300 text-[#1B2A4A] focus:ring-[#2563EB] focus:ring-offset-0 transition"
+                                            >
+                                            <span class="text-xs text-slate-700 group-hover:text-[#1B2A4A] transition {{ $isMatChecked ? 'font-bold text-[#1B2A4A]' : '' }}">{{ $mat }}</span>
+                                        </span>
+                                    </label>
                                 @endforeach
                             </div>
                         </div>
 
-                        {{-- Apply Button (mobile) --}}
+                        <hr class="border-slate-100">
+
+                        {{-- ── 4. Rentang Harga (Price Filter) ── --}}
+                        <div>
+                            <h4 class="text-[11px] font-bold tracking-wider uppercase text-slate-600 mb-3">Rentang Harga (Rp)</h4>
+                            <div class="grid grid-cols-2 gap-2">
+                                <div>
+                                    <label class="text-[10px] text-slate-400 uppercase tracking-wide block mb-1">Min (Rp)</label>
+                                    <input
+                                        type="number"
+                                        name="price_min"
+                                        value="{{ $priceMin ?? '' }}"
+                                        placeholder="0"
+                                        step="10000"
+                                        min="0"
+                                        class="w-full text-xs px-2.5 py-1.5 bg-slate-50 border border-slate-200 rounded-lg focus:ring-2 focus:ring-[#1B2A4A]/20 focus:outline-none"
+                                    >
+                                </div>
+                                <div>
+                                    <label class="text-[10px] text-slate-400 uppercase tracking-wide block mb-1">Maks (Rp)</label>
+                                    <input
+                                        type="number"
+                                        name="price_max"
+                                        value="{{ $priceMax ?? '' }}"
+                                        placeholder="2.000.000"
+                                        step="50000"
+                                        min="0"
+                                        class="w-full text-xs px-2.5 py-1.5 bg-slate-50 border border-slate-200 rounded-lg focus:ring-2 focus:ring-[#1B2A4A]/20 focus:outline-none"
+                                    >
+                                </div>
+                            </div>
+                        </div>
+
+                        <hr class="border-slate-100">
+
+                        {{-- Apply Button --}}
                         <button
-                            type="button"
-                            @click="drawerOpen = false"
-                            class="lg:hidden w-full bg-[#1B2A4A] text-white text-sm font-bold uppercase tracking-wider py-3 rounded-xl hover:bg-[#243B66] transition shadow-md"
+                            type="submit"
+                            class="w-full bg-[#1B2A4A] text-white text-xs font-bold uppercase tracking-wider py-3 rounded-xl hover:bg-[#243B66] transition shadow-md flex items-center justify-center gap-2"
                         >
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z"/></svg>
                             Terapkan Filter
                         </button>
                     </div>
-                </div>
+                </form>
             </aside>
 
-            {{-- ===== PRODUCT GRID ===== --}}
+            {{-- ===== PRODUCT GRID & RESULTS ===== --}}
             <div class="flex-1 min-w-0">
                 {{-- Sort Bar --}}
-                <div class="flex items-center justify-between mb-6 bg-white rounded-xl border border-slate-200/80 px-4 py-3 shadow-sm">
-                    <p class="text-sm text-slate-500 hidden sm:block">
-                        Menampilkan <span class="font-semibold text-[#1B2A4A]">{{ count($products) }}</span> produk
-                    </p>
-                    <div class="flex items-center gap-3 ml-auto">
-                        <label class="text-xs text-slate-400 uppercase tracking-wide font-medium">Urutkan:</label>
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6 bg-white rounded-xl border border-slate-200/80 px-4 py-3 shadow-sm">
+                    <div class="flex items-center gap-2">
+                        <p class="text-sm text-slate-600">
+                            Menampilkan <span class="font-bold text-[#1B2A4A]">{{ count($products) }}</span> produk pakaian
+                        </p>
+                        @if(request('q') || !empty($selectedCategories) || !empty($selectedTrends) || !empty($selectedBahan) || $priceMin || $priceMax)
+                            <span class="text-xs bg-blue-50 text-[#2563EB] px-2.5 py-0.5 rounded-full font-medium">Filter Aktif</span>
+                        @endif
+                    </div>
+                    
+                    <div class="flex items-center gap-2 self-end sm:self-auto">
+                        <label for="sortSelect" class="text-xs text-slate-400 uppercase tracking-wide font-medium">Urutkan:</label>
                         <select
-                            x-model="sortBy"
-                            class="text-sm text-[#1B2A4A] font-semibold bg-transparent border-none focus:ring-0 pr-8 cursor-pointer"
+                            id="sortSelect"
+                            onchange="updateSort(this.value)"
+                            class="text-xs text-[#1B2A4A] font-semibold bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 focus:ring-0 cursor-pointer"
                         >
-                            <option value="newest">Terbaru</option>
-                            <option value="price-low">Harga Terendah</option>
-                            <option value="price-high">Harga Tertinggi</option>
-                            <option value="popular">Terpopuler</option>
-                            <option value="rating">Rating Tertinggi</option>
+                            <option value="newest" {{ $sortBy === 'newest' ? 'selected' : '' }}>Terbaru</option>
+                            <option value="price-low" {{ $sortBy === 'price-low' ? 'selected' : '' }}>Harga Terendah</option>
+                            <option value="price-high" {{ $sortBy === 'price-high' ? 'selected' : '' }}>Harga Tertinggi</option>
+                            <option value="popular" {{ $sortBy === 'popular' ? 'selected' : '' }}>Terpopuler</option>
+                            <option value="rating" {{ $sortBy === 'rating' ? 'selected' : '' }}>Rating Tertinggi</option>
                         </select>
                     </div>
                 </div>
 
-                {{-- Grid --}}
-                <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-5">
-                    @foreach($products as $product)
-                        <x-product-card :product="$product" />
-                    @endforeach
-                </div>
+                {{-- Kriteria 3: Pesan Produk Tidak Ditemukan Jika Tidak Cocok --}}
+                @if(empty($products))
+                    <div class="bg-white rounded-2xl border border-slate-200/90 p-12 text-center shadow-xs">
+                        <div class="w-20 h-20 bg-slate-100 rounded-full flex items-center justify-center mx-auto mb-4 text-slate-400">
+                            <svg class="w-10 h-10" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9.172 16.172a4 4 0 015.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                            </svg>
+                        </div>
+                        <h3 class="text-lg font-bold text-[#1B2A4A] mb-1">Produk tidak ditemukan</h3>
+                        <p class="text-sm text-slate-500 max-w-md mx-auto mb-6">
+                            Maaf, tidak ada produk pakaian yang cocok dengan kriteria pencarian dan filter yang Anda pilih. Coba sesuaikan rentang harga, tren gaya, atau kata kunci Anda.
+                        </p>
+                        <a
+                            href="{{ route('products.index') }}"
+                            class="inline-flex items-center gap-2 bg-[#1B2A4A] text-white text-xs font-bold uppercase tracking-wider px-6 py-2.5 rounded-xl hover:bg-[#243B66] transition shadow-md"
+                        >
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+                            Reset Kriteria Filter
+                        </a>
+                    </div>
+                @else
+                    {{-- Kriteria 1: Menampilkan Grid Katalog Produk beserta Harga Dasarnya --}}
+                    <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-5">
+                        @foreach($products as $product)
+                            <x-product-card :product="$product" />
+                        @endforeach
+                    </div>
+                @endif
 
-                {{-- Pagination Placeholder --}}
-                <div class="mt-10 flex items-center justify-center gap-2">
-                    <button class="w-10 h-10 rounded-lg bg-[#1B2A4A] text-white text-sm font-bold shadow-md">1</button>
-                    <button class="w-10 h-10 rounded-lg bg-white border border-slate-200 text-slate-600 text-sm font-medium hover:border-[#1B2A4A] hover:text-[#1B2A4A] transition">2</button>
-                    <button class="w-10 h-10 rounded-lg bg-white border border-slate-200 text-slate-600 text-sm font-medium hover:border-[#1B2A4A] hover:text-[#1B2A4A] transition">3</button>
-                    <span class="text-slate-400 px-1">...</span>
-                    <button class="w-10 h-10 rounded-lg bg-white border border-slate-200 text-slate-600 text-sm font-medium hover:border-[#1B2A4A] hover:text-[#1B2A4A] transition">12</button>
-                    <button class="w-10 h-10 rounded-lg bg-white border border-slate-200 text-slate-500 text-sm hover:border-[#1B2A4A] hover:text-[#1B2A4A] transition flex items-center justify-center">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
-                    </button>
-                </div>
             </div>
         </div>
     </div>
 
-    {{-- ===== EDITORIAL PROMO BANNER ===== --}}
-    <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-16">
-        <div class="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#1B2A4A] via-[#243B66] to-[#101B30] text-white shadow-2xl">
-            {{-- Decorative Elements --}}
-            <div class="absolute top-0 right-0 w-80 h-80 bg-[#2563EB]/10 rounded-full blur-3xl -translate-y-1/2 translate-x-1/2"></div>
-            <div class="absolute bottom-0 left-0 w-64 h-64 bg-[#2563EB]/8 rounded-full blur-3xl translate-y-1/3 -translate-x-1/3"></div>
-            <div class="absolute top-1/2 left-1/2 w-96 h-96 bg-white/3 rounded-full blur-3xl -translate-x-1/2 -translate-y-1/2"></div>
-
-            <div class="relative flex flex-col md:flex-row items-center gap-8 p-8 md:p-12 lg:p-16">
-                {{-- Text Content --}}
-                <div class="flex-1 text-center md:text-left">
-                    <span class="inline-block text-[10px] font-bold tracking-[0.3em] uppercase text-[#93C5FD] bg-white/10 backdrop-blur-sm px-4 py-1.5 rounded-full mb-5">
-                        Capsule Eksklusif — Edisi Terbatas
-                    </span>
-                    <h2 class="font-serif text-3xl md:text-4xl lg:text-5xl font-bold leading-tight tracking-tight mb-4">
-                        Curated Capsule<br>
-                        <span class="text-[#93C5FD]">2025: Volume 04</span>
-                    </h2>
-                    <p class="text-sm md:text-base text-slate-300 leading-relaxed max-w-lg mb-8">
-                        12 silhouette istimewa yang didefinisikan melalui tailoring presisi dan palet warna yang tenang — dirancang untuk transisi mulus dari siang ke malam.
-                    </p>
-                    <div class="flex flex-col sm:flex-row items-center gap-3 justify-center md:justify-start">
-                        <a
-                            href="{{ route('products.index') }}"
-                            class="inline-flex items-center gap-2 bg-white text-[#1B2A4A] text-sm font-bold uppercase tracking-wider px-8 py-3.5 rounded-xl hover:bg-[#93C5FD] hover:text-[#1B2A4A] transition-all duration-300 shadow-lg hover:shadow-xl"
-                        >
-                            Jelajahi Koleksi
-                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 8l4 4m0 0l-4 4m4-4H3"/></svg>
-                        </a>
-                        <span class="text-xs text-slate-400 uppercase tracking-wider">Hanya 200 set tersedia</span>
-                    </div>
-                </div>
-
-                {{-- Promo Visual --}}
-                <div class="relative w-56 h-72 md:w-64 md:h-80 flex-shrink-0">
-                    <div class="absolute inset-0 bg-gradient-to-br from-[#2563EB]/30 to-transparent rounded-2xl"></div>
-                    <img
-                        src="https://images.unsplash.com/photo-1558171813-4c088753af8f?auto=format&fit=crop&w=600&q=80"
-                        alt="Curated Capsule 2025"
-                        class="w-full h-full object-cover rounded-2xl shadow-2xl"
-                    >
-                    <div class="absolute -bottom-3 -right-3 bg-[#DC2626] text-white text-xs font-extrabold px-4 py-2 rounded-xl shadow-lg uppercase tracking-wider">
-                        Diskon s.d 40%
-                    </div>
-                </div>
-            </div>
-        </div>
-    </section>
 </div>
 @endsection
 
 @push('scripts')
 <script>
-    function catalogFilters() {
-        return {
-            drawerOpen: false,
-            selectedCategories: [],
-            priceMin: 0,
-            priceMax: 2000000,
-            selectedSizes: [],
-            selectedColors: [],
-            sortBy: 'newest',
-
-            toggleSize(size) {
-                const idx = this.selectedSizes.indexOf(size);
-                if (idx > -1) {
-                    this.selectedSizes.splice(idx, 1);
-                } else {
-                    this.selectedSizes.push(size);
-                }
-            },
-            toggleColor(hex) {
-                const idx = this.selectedColors.indexOf(hex);
-                if (idx > -1) {
-                    this.selectedColors.splice(idx, 1);
-                } else {
-                    this.selectedColors.push(hex);
-                }
-            },
-            resetAll() {
-                this.selectedCategories = [];
-                this.priceMin = 0;
-                this.priceMax = 2000000;
-                this.selectedSizes = [];
-                this.selectedColors = [];
-                this.sortBy = 'newest';
-            },
-        }
+    function updateSort(val) {
+        const url = new URL(window.location.href);
+        url.searchParams.set('sort', val);
+        window.location.href = url.toString();
     }
 </script>
 @endpush

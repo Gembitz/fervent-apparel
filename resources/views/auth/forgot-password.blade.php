@@ -285,7 +285,7 @@
                 </svg>
                 <span>{{ session('status') }}</span>
             </div>
-        @endif
+        {{-- @endif --}}
 
         {{-- Alert Error --}}
         @if ($errors->any())
