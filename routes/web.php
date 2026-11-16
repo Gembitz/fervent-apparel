@@ -5,6 +5,7 @@ use App\Http\Controllers\CartController;
 use App\Http\Controllers\ForgotPasswordController;
 use App\Http\Controllers\GoogleAuthController;
 use App\Http\Controllers\HomeController;
+use App\Http\Controllers\LaporanController;
 use App\Http\Controllers\ProductController;
 use App\Http\Controllers\ProdukController;
 use App\Http\Controllers\VarianSkuController;
@@ -59,6 +60,12 @@ Route::middleware('auth')->group(function () {
 
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 });
+
+// ─── Owner & Admin: Laporan Keuangan & Statistik Penjualan (Frontend Views) ───
+Route::get('/admin/reports', [LaporanController::class, 'index'])->name('admin.reports.index');
+Route::get('/admin/reports/export/excel', [LaporanController::class, 'exportExcel'])->name('admin.reports.export.excel');
+Route::get('/admin/reports/export/pdf', [LaporanController::class, 'exportPdf'])->name('admin.reports.export.pdf');
+Route::get('/owner/reports', [LaporanController::class, 'index'])->name('owner.reports.index');
 
 // ─── Admin Dashboard & Manajemen Produk ───
 Route::middleware(['auth', 'admin'])->prefix('admin')->group(function () {
