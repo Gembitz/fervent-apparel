@@ -16,11 +16,11 @@
         showToast: false,
 
         user: {
-            fullName: 'Jessica Pratama',
-            email: 'jessica@fervent.com',
-            phone: '0812-3456-7890',
-            memberTier: 'FERVENT VIP Black Tier',
-            joinedDate: 'Januari 2025'
+            fullName: '{{ auth()->check() ? auth()->user()->name : 'Jessica Pratama' }}',
+            email: '{{ auth()->check() ? auth()->user()->email : 'jessica@fervent.com' }}',
+            phone: '{{ auth()->check() && !empty(auth()->user()->nomor_telepon) ? auth()->user()->nomor_telepon : '0812-3456-7890' }}',
+            memberTier: '{{ auth()->check() && auth()->user()->role === "admin" ? "FERVENT Administrator" : "FERVENT VIP Black Tier" }}',
+            joinedDate: '{{ auth()->check() && auth()->user()->created_at ? auth()->user()->created_at->translatedFormat("F Y") : "Januari 2025" }}'
         },
 
         address: {

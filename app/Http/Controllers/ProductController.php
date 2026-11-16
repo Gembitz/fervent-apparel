@@ -2,66 +2,280 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Kategori;
+use App\Models\Produk;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
 
 class ProductController extends Controller
 {
-    private function getDummyProducts()
-    {
-        return [
-            ['id' => 1, 'name' => 'Structured Azure Wrap Blazer', 'slug' => 'structured-azure-wrap-blazer', 'brand' => 'FERVENT ATELIER', 'price' => 489000, 'originalPrice' => 699000, 'discount' => 30, 'rating' => 4.9, 'reviews' => 128, 'colors' => ['#1B2A4A', '#2563EB'], 'badge' => 'TRENDING', 'category' => 'Dresses', 'sizes' => ['S', 'M', 'L'], 'image' => 'https://images.unsplash.com/photo-1584273143981-41c073dfe8f8?auto=format&fit=crop&w=800&q=80', 'description' => 'A beautifully structured blazer in azure blue with wrap-front detailing. Perfect for office-to-evening transitions.'],
-            ['id' => 2, 'name' => 'Draped Poplin Midi Dress', 'slug' => 'draped-poplin-midi-dress', 'brand' => 'STUDIO 94', 'price' => 349000, 'originalPrice' => null, 'discount' => null, 'rating' => 4.8, 'reviews' => 94, 'colors' => ['#1B2A4A'], 'badge' => 'NEW', 'category' => 'Dresses', 'sizes' => ['XS', 'S', 'M', 'L', 'XL'], 'image' => 'https://images.unsplash.com/photo-1595777457583-95e059d581b8?auto=format&fit=crop&w=800&q=80', 'description' => 'Effortlessly elegant midi dress in crisp poplin fabric with draped front detail.'],
-            ['id' => 3, 'name' => 'Bias-Cut Terracotta Silk Skirt', 'slug' => 'bias-cut-terracotta-silk-skirt', 'brand' => 'FERVENT ATELIER', 'price' => 545000, 'originalPrice' => 780000, 'discount' => 30, 'rating' => 5.0, 'reviews' => 62, 'colors' => ['#1B2A4A', '#DC2626'], 'badge' => 'SALE', 'category' => 'Skirts', 'sizes' => ['S', 'M'], 'image' => 'https://images.unsplash.com/photo-1583496661160-fb5886a0aaaa?auto=format&fit=crop&w=800&q=80', 'description' => 'Luxurious silk skirt with a flattering bias cut in warm terracotta.'],
-            ['id' => 4, 'name' => 'Sage Relaxed Linen Jumpsuit', 'slug' => 'sage-relaxed-linen-jumpsuit', 'brand' => 'FERVENT BASICS', 'price' => 299000, 'originalPrice' => null, 'discount' => null, 'rating' => 4.7, 'reviews' => 215, 'colors' => ['#1B2A4A', '#6B7280'], 'badge' => null, 'category' => 'Tops & Blouses', 'sizes' => ['M', 'L', 'XL'], 'image' => 'https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?auto=format&fit=crop&w=800&q=80', 'description' => 'Relaxed-fit linen jumpsuit in calming sage green. Weekend-ready comfort.'],
-            ['id' => 5, 'name' => 'Midnight Velvet Evening Gown', 'slug' => 'midnight-velvet-evening-gown', 'brand' => 'FERVENT ATELIER', 'price' => 1250000, 'originalPrice' => null, 'discount' => null, 'rating' => 4.9, 'reviews' => 43, 'colors' => ['#111827'], 'badge' => 'NEW', 'category' => 'Dresses', 'sizes' => ['XS', 'S', 'M'], 'image' => 'https://images.unsplash.com/photo-1566174053879-31528523f8ae?auto=format&fit=crop&w=800&q=80', 'description' => 'Show-stopping velvet gown in deepest midnight. Floor-length with subtle train.'],
-            ['id' => 6, 'name' => 'Coastal Breeze Knit Top', 'slug' => 'coastal-breeze-knit-top', 'brand' => 'FERVENT BASICS', 'price' => 199000, 'originalPrice' => 299000, 'discount' => 33, 'rating' => 4.5, 'reviews' => 189, 'colors' => ['#FFFFFF', '#F3F4F6', '#BFDBFE'], 'badge' => 'SALE', 'category' => 'Tops & Blouses', 'sizes' => ['S', 'M', 'L', 'XL'], 'image' => 'https://images.unsplash.com/photo-1434389677669-e08b4cac3105?auto=format&fit=crop&w=800&q=80', 'description' => 'Lightweight knit top in soft cotton blend. Perfect for coastal getaways.'],
-            ['id' => 7, 'name' => 'Tailored Wool Trench Coat', 'slug' => 'tailored-wool-trench-coat', 'brand' => 'STUDIO 94', 'price' => 899000, 'originalPrice' => null, 'discount' => null, 'rating' => 4.8, 'reviews' => 56, 'colors' => ['#78716C', '#1B2A4A'], 'badge' => 'TRENDING', 'category' => 'Outerwear', 'sizes' => ['S', 'M', 'L'], 'image' => 'https://images.unsplash.com/photo-1591047139829-d91aecb6caea?auto=format&fit=crop&w=800&q=80', 'description' => 'Impeccably tailored trench coat in premium wool blend.'],
-            ['id' => 8, 'name' => 'Wide Leg Palazzo Pants', 'slug' => 'wide-leg-palazzo-pants', 'brand' => 'FERVENT BASICS', 'price' => 329000, 'originalPrice' => null, 'discount' => null, 'rating' => 4.6, 'reviews' => 134, 'colors' => ['#1B2A4A', '#F5F5DC'], 'badge' => 'FAST DELIVERY', 'category' => 'Pants & Trousers', 'sizes' => ['XS', 'S', 'M', 'L', 'XL', 'XXL'], 'image' => 'https://images.unsplash.com/photo-1509631179647-0177331693ae?auto=format&fit=crop&w=800&q=80', 'description' => 'Flowy palazzo pants with a flattering wide-leg silhouette.'],
-        ];
-    }
-
+    /**
+     * Tampilkan katalog produk dengan multi-fitur filter dan pencarian.
+     * Filter yang didukung: Kategori, Trend Style, Bahan, dan Rentang Harga.
+     */
     public function index(Request $request, $category = null)
     {
-        $cat = strtolower($category ?? $request->query('category') ?? '');
-        if ($cat === 'men' || $request->segment(2) === 'men') {
+        // Redirect jika kategori men
+        $catParam = strtolower($category ?? $request->query('category') ?? '');
+        if ($catParam === 'men' || $request->segment(2) === 'men') {
             return view('layout.age.men');
         }
 
-        $products = $this->getDummyProducts();
-        
-        $categories = [
-            ['name' => 'Dresses', 'count' => 540],
-            ['name' => 'Tops & Blouses', 'count' => 420],
-            ['name' => 'Outerwear', 'count' => 112],
-            ['name' => 'Pants & Trousers', 'count' => 88],
-            ['name' => 'Skirts', 'count' => 64],
-            ['name' => 'Loungewear', 'count' => 24],
-        ];
+        // Query builder produk aktif
+        $query = Produk::with(['kategori', 'varianSkus'])
+            ->where('status', 'active');
+
+        // 1. Pencarian keyword (Nama produk, deskripsi, atau brand)
+        if ($request->filled('q')) {
+            $keyword = trim($request->query('q'));
+            $query->where(function (Builder $q) use ($keyword) {
+                $q->where('nama_produk', 'ILIKE', "%{$keyword}%")
+                  ->orWhere('deskripsi', 'ILIKE', "%{$keyword}%")
+                  ->orWhere('brand', 'ILIKE', "%{$keyword}%")
+                  ->orWhereHas('kategori', function (Builder $kq) use ($keyword) {
+                      $kq->where('nama_kategori', 'ILIKE', "%{$keyword}%")
+                         ->orWhere('trend_style', 'ILIKE', "%{$keyword}%")
+                         ->orWhere('bahan', 'ILIKE', "%{$keyword}%");
+                  });
+            });
+        }
+
+        // 2. Filter Kategori (Bisa berupa single slug/string atau array kategori)
+        $selectedCategories = [];
+        if ($request->has('categories')) {
+            $selectedCategories = (array) $request->query('categories');
+        } elseif ($category) {
+            $selectedCategories = [Str::title(str_replace('-', ' ', $category))];
+        } elseif ($request->filled('category')) {
+            $selectedCategories = [Str::title(str_replace('-', ' ', $request->query('category')))];
+        }
+
+        if (!empty($selectedCategories)) {
+            $query->whereHas('kategori', function (Builder $q) use ($selectedCategories) {
+                $q->where(function (Builder $subQ) use ($selectedCategories) {
+                    foreach ($selectedCategories as $cat) {
+                        $subQ->orWhere('nama_kategori', 'ILIKE', "%{$cat}%");
+                    }
+                });
+            });
+        }
+
+        // 3. Filter Trend Style
+        $selectedTrends = [];
+        if ($request->filled('trend_style')) {
+            $selectedTrends = (array) $request->query('trend_style');
+            $query->whereHas('kategori', function (Builder $q) use ($selectedTrends) {
+                $q->where(function (Builder $subQ) use ($selectedTrends) {
+                    foreach ($selectedTrends as $trend) {
+                        $subQ->orWhere('trend_style', 'ILIKE', "%{$trend}%");
+                    }
+                });
+            });
+        }
+
+        // 4. Filter Bahan
+        $selectedBahan = [];
+        if ($request->filled('bahan')) {
+            $selectedBahan = (array) $request->query('bahan');
+            $query->whereHas('kategori', function (Builder $q) use ($selectedBahan) {
+                $q->where(function (Builder $subQ) use ($selectedBahan) {
+                    foreach ($selectedBahan as $b) {
+                        $subQ->orWhere('bahan', 'ILIKE', "%{$b}%");
+                    }
+                });
+            });
+        }
+
+        // 5. Filter Rentang Harga (harga_dasar)
+        $priceMin = $request->query('price_min');
+        $priceMax = $request->query('price_max');
+
+        if (is_numeric($priceMin) && $priceMin > 0) {
+            $query->where('harga_dasar', '>=', (float) $priceMin);
+        }
+
+        if (is_numeric($priceMax) && $priceMax > 0) {
+            $query->where('harga_dasar', '<=', (float) $priceMax);
+        }
+
+        // 6. Filter Quick Filter (badge/status)
+        if ($request->filled('badge')) {
+            $badge = strtoupper($request->query('badge'));
+            $query->where('badge', $badge);
+        }
+
+        // 7. Pengurutan (Sorting)
+        $sortBy = $request->query('sort', 'newest');
+        switch ($sortBy) {
+            case 'price-low':
+                $query->orderBy('harga_dasar', 'asc');
+                break;
+            case 'price-high':
+                $query->orderBy('harga_dasar', 'desc');
+                break;
+            case 'rating':
+                $query->orderBy('rating', 'desc');
+                break;
+            case 'popular':
+                $query->orderBy('rating', 'desc')->orderBy('id_produk', 'desc');
+                break;
+            case 'newest':
+            default:
+                $query->orderBy('id_produk', 'desc');
+                break;
+        }
+
+        // Ambil hasil produk
+        $produkCollection = $query->get();
+
+        // Transformasikan model Produk ke format array yang diharapkan oleh view & komponen
+        $products = $produkCollection->map(function ($p) {
+            $colors = $p->varianSkus->pluck('warna')->filter()->unique()->values()->all();
+            $sizes = $p->varianSkus->pluck('ukuran')->filter()->unique()->values()->all();
+
+            return [
+                'id' => $p->id_produk,
+                'name' => $p->nama_produk,
+                'slug' => Str::slug($p->nama_produk) . '-' . $p->id_produk,
+                'brand' => $p->brand ?? 'FERVENT ATELIER',
+                'price' => (float) $p->harga_dasar,
+                'originalPrice' => $p->harga_coret ? (float) $p->harga_coret : null,
+                'discount' => $p->diskon ? (int) $p->diskon : null,
+                'rating' => (float) $p->rating,
+                'reviews' => rand(40, 250),
+                'colors' => !empty($colors) ? $colors : ['#1B2A4A'],
+                'badge' => $p->badge,
+                'category' => $p->kategori?->nama_kategori ?? 'Koleksi',
+                'sizes' => !empty($sizes) ? $sizes : ['S', 'M', 'L'],
+                'image' => $p->gambar ?: 'https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?auto=format&fit=crop&w=800&q=80',
+                'description' => $p->deskripsi,
+            ];
+        })->all();
+
+        // Dapatkan data Master Filter untuk Sidebar
+        $kategoriList = Kategori::withCount('produks')->get();
+
+        $categories = $kategoriList->map(function ($k) {
+            return [
+                'name' => $k->nama_kategori,
+                'count' => $k->produks_count,
+            ];
+        })->all();
+
+        // Trend Styles unik dari Kategori
+        $trendStyles = $kategoriList->pluck('trend_style')
+            ->filter()
+            ->flatMap(function ($item) {
+                return array_map('trim', explode('/', $item));
+            })
+            ->unique()
+            ->values()
+            ->all();
+
+        // Bahan / Material unik dari Kategori
+        $materialList = $kategoriList->pluck('bahan')
+            ->filter()
+            ->flatMap(function ($item) {
+                return array_map('trim', explode('/', $item));
+            })
+            ->unique()
+            ->values()
+            ->all();
 
         $sizes = ['XS', 'S', 'M', 'L', 'XL', 'XXL'];
-        
+
         $colorPalette = [
             ['name' => 'Black', 'hex' => '#111827'],
             ['name' => 'Navy', 'hex' => '#1B2A4A'],
             ['name' => 'Gray', 'hex' => '#6B7280'],
-            ['name' => 'White', 'hex' => '#F9FAFB'],
+            ['name' => 'White', 'hex' => '#FFFFFF'],
             ['name' => 'Red', 'hex' => '#DC2626'],
             ['name' => 'Pink', 'hex' => '#EC4899'],
             ['name' => 'Blue', 'hex' => '#2563EB'],
             ['name' => 'Teal', 'hex' => '#0D9488'],
         ];
 
-        return view('products.index', compact('products', 'categories', 'sizes', 'colorPalette'));
+        return view('products.index', compact(
+            'products',
+            'categories',
+            'trendStyles',
+            'materialList',
+            'sizes',
+            'colorPalette',
+            'selectedCategories',
+            'selectedTrends',
+            'selectedBahan',
+            'priceMin',
+            'priceMax',
+            'sortBy'
+        ));
     }
 
+    /**
+     * Tampilkan detail produk.
+     */
     public function show($slug)
     {
-        $products = $this->getDummyProducts();
-        $product = collect($products)->firstWhere('slug', $slug) ?? $products[0];
-        
-        // Related products (exclude current)
-        $relatedProducts = collect($products)->where('id', '!=', $product['id'])->take(4)->values()->all();
-        
+        // Ekstrak ID di akhir slug jika ada (format: nama-produk-ID)
+        $id = null;
+        if (preg_match('/-(\d+)$/', $slug, $matches)) {
+            $id = $matches[1];
+        }
+
+        $p = null;
+        if ($id) {
+            $p = Produk::with(['kategori', 'varianSkus'])->find($id);
+        }
+
+        if (!$p) {
+            $p = Produk::with(['kategori', 'varianSkus'])->first();
+        }
+
+        if (!$p) {
+            abort(404, 'Produk tidak ditemukan');
+        }
+
+        $colors = $p->varianSkus->pluck('warna')->filter()->unique()->values()->all();
+        $sizes = $p->varianSkus->pluck('ukuran')->filter()->unique()->values()->all();
+
+        $product = [
+            'id' => $p->id_produk,
+            'name' => $p->nama_produk,
+            'slug' => Str::slug($p->nama_produk) . '-' . $p->id_produk,
+            'brand' => $p->brand ?? 'FERVENT ATELIER',
+            'price' => (float) $p->harga_dasar,
+            'originalPrice' => $p->harga_coret ? (float) $p->harga_coret : null,
+            'discount' => $p->diskon ? (int) $p->diskon : null,
+            'rating' => (float) $p->rating,
+            'reviews' => 128,
+            'colors' => !empty($colors) ? $colors : ['#1B2A4A'],
+            'badge' => $p->badge,
+            'category' => $p->kategori?->nama_kategori ?? 'Dresses',
+            'sizes' => !empty($sizes) ? $sizes : ['S', 'M', 'L'],
+            'image' => $p->gambar ?: 'https://images.unsplash.com/photo-1584273143981-41c073dfe8f8?auto=format&fit=crop&w=800&q=80',
+            'description' => $p->deskripsi,
+        ];
+
+        // Related products
+        $relatedDb = Produk::where('id_produk', '!=', $p->id_produk)->take(4)->get();
+        $relatedProducts = $relatedDb->map(function ($rel) {
+            return [
+                'id' => $rel->id_produk,
+                'name' => $rel->nama_produk,
+                'slug' => Str::slug($rel->nama_produk) . '-' . $rel->id_produk,
+                'brand' => $rel->brand ?? 'FERVENT ATELIER',
+                'price' => (float) $rel->harga_dasar,
+                'originalPrice' => $rel->harga_coret ? (float) $rel->harga_coret : null,
+                'discount' => $rel->diskon ? (int) $rel->diskon : null,
+                'rating' => (float) $rel->rating,
+                'reviews' => 95,
+                'colors' => ['#1B2A4A'],
+                'badge' => $rel->badge,
+                'image' => $rel->gambar ?: 'https://images.unsplash.com/photo-1595777457583-95e059d581b8?auto=format&fit=crop&w=800&q=80',
+            ];
+        })->all();
+
         return view('products.show', compact('product', 'relatedProducts'));
     }
 }
