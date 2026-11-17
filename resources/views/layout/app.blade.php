@@ -16,6 +16,15 @@
           mobileMenuOpen: false,
           searchOpen: false,
           isLoggedIn: {{ auth()->check() ? 'true' : 'false' }},
+          cartCount: 0,
+          updateCartCount() {
+              try {
+                  const cart = JSON.parse(localStorage.getItem('fervent_cart') || '[]');
+                  this.cartCount = cart.reduce((sum, item) => sum + (parseInt(item.quantity) || 1), 0);
+              } catch(e) {
+                  this.cartCount = 0;
+              }
+          },
           currentUser: {{ Js::from(auth()->check() ? [
               'id' => auth()->user()->id,
               'fullName' => auth()->user()->name,
@@ -25,6 +34,10 @@
               'poin_reward' => auth()->user()->poin_reward ?? 0
           ] : null) }},
           init() {
+              this.updateCartCount();
+              window.addEventListener('cart-updated', () => this.updateCartCount());
+              window.addEventListener('storage', () => this.updateCartCount());
+
               @if(auth()->check())
                   try {
                       localStorage.setItem('fervent_current_user', JSON.stringify(this.currentUser));

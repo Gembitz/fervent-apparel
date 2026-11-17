@@ -3,6 +3,7 @@
 use App\Http\Controllers\AlamatPengirimanController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\CartController;
+use App\Http\Controllers\CheckoutController;
 use App\Http\Controllers\ForgotPasswordController;
 use App\Http\Controllers\GoogleAuthController;
 use App\Http\Controllers\HomeController;
@@ -17,6 +18,9 @@ Route::get('/collections/{category?}', [ProductController::class, 'index'])->nam
 Route::get('/products/{slug}', [ProductController::class, 'show'])->name('products.show');
 Route::get('/p/{slug}', [ProductController::class, 'show'])->name('products.short.show');
 Route::get('/cart', [CartController::class, 'index'])->name('cart.index');
+Route::get('/checkout', [CheckoutController::class, 'index'])->name('checkout.index');
+Route::post('/checkout', [CheckoutController::class, 'store'])->name('checkout.store');
+Route::get('/checkout/success/{id?}', [CheckoutController::class, 'success'])->name('checkout.success');
 
 // Men's Collection — tampilan saja, belum terhubung database
 Route::get('/men', function () {
