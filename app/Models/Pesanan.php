@@ -16,15 +16,20 @@ class Pesanan extends Model
     protected $primaryKey = 'id_pesanan';
 
     protected $fillable = [
-        'pelanggan_id',
+        'user_id',
         'tanggal_pesan',
         'status_pesanan',
         'total_tagihan',
     ];
 
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'user_id', 'id');
+    }
+
     public function pelanggan(): BelongsTo
     {
-        return $this->belongsTo(Pelanggan::class, 'pelanggan_id', 'id_pelanggan');
+        return $this->belongsTo(User::class, 'user_id', 'id');
     }
 
     public function detailPesanan(): HasMany
@@ -39,6 +44,6 @@ class Pesanan extends Model
 
     public function pengiriman(): HasOne
     {
-        return $this->hasOne(Pengiriman::class, 'pesanan_id', 'id_pesanan');
+        return $this->hasOne(Pengiriman::class, 'id_pesanan', 'id_pesanan');
     }
 }

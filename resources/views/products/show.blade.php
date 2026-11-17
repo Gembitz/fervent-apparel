@@ -104,8 +104,45 @@
             this.showToast = true;
             setTimeout(() => { this.showToast = false; }, 3500);
         },
-        addToBag() {
-            this.triggerToast('✓ Berhasil ditambahkan ke Keranjang Belanja!');
+        addToBag(redirect = false) {
+            const item = {
+                id: {{ $produk?->id_produk ?? $product['id'] ?? 1 }},
+                name: @js($produk?->nama_produk ?? $product['name'] ?? 'Koleksi Busana'),
+                brand: @js($produk?->brand ?? $product['brand'] ?? 'FERVENT ATELIER'),
+                sku: @js($produk?->sku ?? $product['sku'] ?? 'FA-PRD-001'),
+                price: {{ $produk ? (int) round($produk->harga_dasar) : ($product['price'] ?? 489000) }},
+                originalPrice: {{ ($produk?->harga_coret && $produk->harga_coret > 0) ? (int) round($produk->harga_coret) : ($product['originalPrice'] ?? 'null') }},
+                discount: {{ ($produk?->diskon && $produk->diskon > 0) ? (int) $produk->diskon : ($product['discount'] ?? 'null') }},
+                image: this.images[0] || '{{ $produk?->gambar_url ?? $product['image'] ?? '' }}',
+                size: this.selectedSize,
+                color: this.selectedColor,
+                colorName: this.getColorName(this.selectedColor),
+                quantity: this.quantity,
+                maxStock: this.currentStock
+            };
+
+            let cart = [];
+            try {
+                cart = JSON.parse(localStorage.getItem('fervent_cart') || '[]');
+            } catch(e) { cart = []; }
+
+            const existingIdx = cart.findIndex(c => c.id === item.id && c.size === item.size && c.color === item.color);
+            if (existingIdx > -1) {
+                cart[existingIdx].quantity = Math.min(cart[existingIdx].quantity + item.quantity, item.maxStock);
+            } else {
+                cart.push(item);
+            }
+
+            try {
+                localStorage.setItem('fervent_cart', JSON.stringify(cart));
+                window.dispatchEvent(new CustomEvent('cart-updated'));
+            } catch(e) {}
+
+            if (redirect) {
+                window.location.href = '{{ route('cart.index') }}';
+            } else {
+                this.triggerToast('✓ Berhasil ditambahkan ke Keranjang Belanja!');
+            }
         },
         shareProduct() {
             if (navigator.clipboard) {
@@ -536,7 +573,8 @@
                                 {{-- Secondary CTA: Beli Sekarang --}}
                                 <a
                                     href="{{ route('cart.index') }}"
-                                    class="w-full bg-slate-900 hover:bg-black text-white font-bold py-3.5 px-6 rounded-2xl text-xs tracking-widest uppercase transition-all duration-300 shadow-md flex items-center justify-center gap-2 text-center"
+                                    @click.prevent="addToBag(true)"
+                                    class="w-full bg-slate-900 hover:bg-black text-white font-bold py-3.5 px-6 rounded-2xl text-xs tracking-widest uppercase transition-all duration-300 shadow-md flex items-center justify-center gap-2 text-center cursor-pointer"
                                 >
                                     <span>Beli Sekarang</span>
                                 </a>
