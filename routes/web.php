@@ -10,17 +10,13 @@ use App\Http\Controllers\HomeController;
 use App\Http\Controllers\LaporanController;
 use App\Http\Controllers\ProductController;
 use App\Http\Controllers\ProdukController;
+use App\Http\Controllers\RajaOngkirController;
 use App\Http\Controllers\VarianSkuController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', [HomeController::class, 'index'])->name('home');
 Route::get('/collections/{category?}', [ProductController::class, 'index'])->name('products.index');
 Route::get('/products/{slug}', [ProductController::class, 'show'])->name('products.show');
-Route::get('/p/{slug}', [ProductController::class, 'show'])->name('products.short.show');
-Route::get('/cart', [CartController::class, 'index'])->name('cart.index');
-Route::get('/checkout', [CheckoutController::class, 'index'])->name('checkout.index');
-Route::post('/checkout', [CheckoutController::class, 'store'])->name('checkout.store');
-Route::get('/checkout/success/{id?}', [CheckoutController::class, 'success'])->name('checkout.success');
 
 // Men's Collection — tampilan saja, belum terhubung database
 Route::get('/men', function () {
@@ -114,7 +110,56 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->group(function () {
     Route::delete('/variants/{id}', [VarianSkuController::class, 'destroy'])->name('admin.variants.destroy');
 });
 
-// Profile & Order/Location Management (tampilan saja, belum terhubung database)
-Route::get('/profile', function () {
-    return view('auth.profile');
-})->name('profile');
+// Profile & Order/Location Management
+Route::middleware('auth')->group(function () {
+    Route::get('/profile', function () {
+        $user = Auth::user();
+        $userAddresses = \App\Models\AlamatPengiriman::where('user_id', $user->id)
+            ->orderByDesc('is_utama')
+            ->orderBy('id_alamat', 'asc')
+            ->get();
+
+        // Inisialisasi 1 alamat utama jika user belum punya alamat sama sekali
+        if ($userAddresses->isEmpty()) {
+            $default = \App\Models\AlamatPengiriman::create([
+                'user_id' => $user->id,
+                'label' => 'Rumah Utama',
+                'nama_penerima' => $user->name,
+                'nomor_telepon' => $user->nomor_telepon ?? '0812-3456-7890',
+                'provinsi' => 'Jawa Tengah',
+                'kota' => 'Semarang',
+                'kecamatan' => 'Semarang Tengah',
+                'kode_pos' => '50135',
+                'alamat_lengkap' => 'Jl. Pandanaran No. 58, RT 02 / RW 04',
+                'catatan_patokan' => 'Pagar putih dekat minimarket',
+                'koordinat_gps' => '-6.9904, 110.4229',
+                'is_utama' => true,
+            ]);
+            $userAddresses = collect([$default]);
+        }
+
+        return view('auth.profile', compact('userAddresses'));
+    })->name('profile');
+
+    // Web CRUD Buku Alamat Pengiriman Pelanggan
+    Route::post('/alamat-pengiriman', [\App\Http\Controllers\AlamatPengirimanController::class, 'store'])->name('alamat.store');
+    Route::put('/alamat-pengiriman/{id}', [\App\Http\Controllers\AlamatPengirimanController::class, 'update'])->name('alamat.update');
+    Route::delete('/alamat-pengiriman/{id}', [\App\Http\Controllers\AlamatPengirimanController::class, 'destroy'])->name('alamat.destroy');
+    Route::post('/alamat-pengiriman/{id}/utama', [\App\Http\Controllers\AlamatPengirimanController::class, 'setUtama'])->name('alamat.utama');
+
+    // Cart & Checkout Routes (Wajib Login)
+    Route::get('/checkout', [CartController::class, 'checkout'])->name('checkout');
+    Route::post('/cart/add', [CartController::class, 'addToCart'])->name('cart.add');
+    Route::post('/cart/update', [CartController::class, 'updateCart'])->name('cart.update');
+    Route::post('/cart/remove', [CartController::class, 'removeFromCart'])->name('cart.remove');
+});
+
+// Keranjang belanja - redirect ke login jika belum login
+Route::get('/cart', [CartController::class, 'index'])->name('cart.index');
+
+// RajaOngkir Web Routes
+Route::prefix('rajaongkir')->group(function () {
+    Route::get('/provinces', [RajaOngkirController::class, 'getProvinces'])->name('rajaongkir.provinces');
+    Route::get('/cities/{provinceId}', [RajaOngkirController::class, 'getCities'])->name('rajaongkir.cities');
+    Route::post('/check-cost', [RajaOngkirController::class, 'checkCost'])->name('rajaongkir.cost');
+});

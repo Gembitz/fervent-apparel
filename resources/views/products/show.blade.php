@@ -8,12 +8,12 @@
 {
   "@@context": "https://schema.org/",
   "@@type": "Product",
-  "name": "{{ $produk->nama_produk ?? $product['name'] }}",
-  "image": "{{ $produk->gambar_url ?? $product['image'] }}",
-  "description": "{{ strip_tags($produk->deskripsi ?? $product['description']) }}",
+  "name": "{{ $product['name'] }}",
+  "image": "{{ $product['image'] }}",
+  "description": "{{ $product['description'] }}",
   "brand": {
     "@@type": "Brand",
-    "name": "{{ $produk->brand ?? $product['brand'] }}"
+    "name": "{{ $product['brand'] }}"
   },
   "sku": "{{ $produk->sku ?? $product['sku'] }}",
   "offers": {
@@ -670,99 +670,20 @@
                 </button>
             </div>
 
-            {{-- Tab Contents --}}
-            <div class="p-6 lg:p-10">
-
-                {{-- Tab 1: Rincian Produk --}}
-                <div x-show="activeTab === 'details'" class="space-y-6">
-                    <div>
-                        <h3 class="text-base font-bold text-[#1B2A4A] uppercase tracking-wider mb-3">Deskripsi Lengkap</h3>
-                        <p class="text-sm text-slate-600 leading-relaxed max-w-4xl">
-                            {{ $produk->deskripsi ?? $product['description'] }}
-                        </p>
-                    </div>
-
-                    {{-- Feature Highlights --}}
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 pt-4 border-t border-slate-100">
-                        <div class="bg-slate-50 rounded-2xl p-4 border border-slate-100">
-                            <h4 class="text-xs font-bold text-[#1B2A4A] uppercase tracking-wider mb-2">Detail &amp; Fitur Utama</h4>
-                            <ul class="text-xs text-slate-600 space-y-1.5 list-disc list-inside">
-                                <li>Material autentik dengan ketahanan abrasi tinggi</li>
-                                <li>Hardware aksen bernuansa mewah presisi tinggi</li>
-                                <li>Kompartemen fungsional dengan bantalan pelindung perangkat</li>
-                                <li>Tali bahu ergonomis yang dapat disesuaikan untuk kenyamanan maksimal</li>
-                                <li>Disertai dustbag eksklusif dan kartu sertifikat autentikasi</li>
-                            </ul>
-                        </div>
-                        <div class="bg-slate-50 rounded-2xl p-4 border border-slate-100">
-                            <h4 class="text-xs font-bold text-[#1B2A4A] uppercase tracking-wider mb-2">Petunjuk Perawatan (Care Instructions)</h4>
-                            <ul class="text-xs text-slate-600 space-y-1.5 list-disc list-inside">
-                                <li>Bersihkan dengan kain lap katun lembut kering secara berkala</li>
-                                <li>Hindari paparan sinar matahari terik langsung dan cairan kimia keras</li>
-                                <li>Simpan dalam dustbag di tempat sejuk dengan sirkulasi udara baik</li>
-                                <li>Gunakan silica gel untuk menjaga kelembapan material kulit/kanvas</li>
-                            </ul>
-                        </div>
-                    </div>
-                </div>
-
-                {{-- Tab 2: Spesifikasi Teknis Tabel --}}
-                <div x-show="activeTab === 'specifications'" class="max-w-3xl">
-                    <h3 class="text-base font-bold text-[#1B2A4A] uppercase tracking-wider mb-4">Informasi Spesifikasi Teknis</h3>
-                    <div class="border border-slate-200 rounded-2xl overflow-hidden divide-y divide-slate-200 text-xs">
-                        <div class="grid grid-cols-3 p-3.5 bg-slate-50">
-                            <span class="font-bold text-slate-600">Merek (Brand)</span>
-                            <span class="col-span-2 text-slate-800 font-semibold">{{ $produk->brand ?? $product['brand'] }}</span>
-                        </div>
-                        <div class="grid grid-cols-3 p-3.5 bg-white">
-                            <span class="font-bold text-slate-600">Kategori</span>
-                            <span class="col-span-2 text-slate-800">{{ $produk->kategori?->nama_kategori ?? $product['category'] }}</span>
-                        </div>
-                        <div class="grid grid-cols-3 p-3.5 bg-slate-50">
-                            <span class="font-bold text-slate-600">Kode SKU Produk</span>
-                            <span class="col-span-2 text-slate-800 font-mono font-bold">{{ $produk->sku ?? $product['sku'] }}</span>
-                        </div>
-                        <div class="grid grid-cols-3 p-3.5 bg-white">
-                            <span class="font-bold text-slate-600">Bahan / Material</span>
-                            <span class="col-span-2 text-slate-800">{{ $produk->kategori?->bahan ?? 'Visetos Coated Canvas / Premium Italian Leather' }}</span>
-                        </div>
-                        <div class="grid grid-cols-3 p-3.5 bg-slate-50">
-                            <span class="font-bold text-slate-600">Siluet &amp; Style</span>
-                            <span class="col-span-2 text-slate-800">{{ $produk->kategori?->trend_style ?? 'Luxury Contemporary Silhouette' }}</span>
-                        </div>
-                        <div class="grid grid-cols-3 p-3.5 bg-white">
-                            <span class="font-bold text-slate-600">Total Stok Fisik</span>
-                            <span class="col-span-2 text-slate-800 font-semibold">{{ $produk->total_stok ?? 10 }} unit terdaftar di sistem</span>
-                        </div>
-                        <div class="grid grid-cols-3 p-3.5 bg-slate-50">
-                            <span class="font-bold text-slate-600">Negara Asal Desain</span>
-                            <span class="col-span-2 text-slate-800">Germany / Italy Designed</span>
-                        </div>
-                    </div>
-                </div>
-
-                {{-- Tab 3: Pengiriman & Pengembalian --}}
-                <div x-show="activeTab === 'shipping'" class="space-y-6 max-w-4xl">
-                    <div class="space-y-3">
-                        <h3 class="text-base font-bold text-[#1B2A4A] uppercase tracking-wider">Ketentuan Pengiriman &amp; Logistik</h3>
-                        <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
-                            Semua pesanan diproses dan dikirim dari fulfillment center Jakarta dalam kemasan box khusus bersegel antipencurian. Dapatkan <strong>GRATIS ONGKOS KIRIM</strong> ke seluruh wilayah Indonesia dengan pembelanjaan minimum Rp500.000.
-                        </p>
-                    </div>
-
-                    <div class="border-t border-slate-100 pt-5 space-y-3">
-                        <h3 class="text-base font-bold text-[#1B2A4A] uppercase tracking-wider">Garansi Retur 30 Hari FERVENT</h3>
-                        <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
-                            Jika produk yang Anda terima tidak sesuai ukuran, memiliki cacat produksi, atau Anda berubah pikiran, Anda dapat mengajukan pengembalian gratis dalam waktu 30 hari sejak barang diterima dengan syarat:
-                        </p>
-                        <ul class="text-xs text-slate-600 space-y-1.5 list-disc list-inside">
-                            <li>Produk belum pernah dipakai di luar ruangan atau dicuci</li>
-                            <li>Tag label merek dan barcode asli masih utuh terpasang</li>
-                            <li>Dust bag, sertifikat autentikasi, dan kotak asli dikembalikan dalam keadaan baik</li>
-                            <li>Pengembalian dapat dilakukan tanpa biaya di gerai Alfamart, Indomaret, atau kurir jemput ke rumah</li>
-                        </ul>
-                    </div>
-                </div>
+                        {{-- Add to Cart Form (Memerlukan Login) --}}
+                        <form action="{{ route('cart.add') }}" method="POST">
+                            @csrf
+                            <input type="hidden" name="produk_id" value="{{ $product['id'] }}">
+                            <button
+                                type="submit"
+                                class="w-full bg-[#2563EB] hover:bg-[#1D4ED8] text-white font-bold py-3.5 px-6 rounded-2xl text-xs tracking-widest uppercase transition-all duration-300 shadow-lg shadow-[#2563EB]/25 flex items-center justify-center gap-2 text-center"
+                            >
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"/>
+                                </svg>
+                                <span>Tambah ke Keranjang Belanja</span>
+                            </button>
+                        </form>
 
                 {{-- Tab 4: Ulasan & Penilaian Pembeli --}}
                 <div x-show="activeTab === 'reviews'" id="customer-reviews" class="space-y-8">
@@ -872,7 +793,6 @@
                 </div>
             </div>
         @endif
-
     </div>
 
     {{-- ================= MODAL: SIZE GUIDE ================= --}}

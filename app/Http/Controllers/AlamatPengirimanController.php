@@ -36,6 +36,19 @@ class AlamatPengirimanController extends Controller
     {
         $userId = Auth::id();
 
+        // Aturan Bisnis: Setiap pengguna dapat menyimpan maksimal 3 alamat
+        $count = AlamatPengiriman::where('user_id', $userId)->count();
+        if ($count >= 3) {
+            $msg = 'Batas maksimal alamat tercapai. Setiap pengguna hanya dapat menyimpan maksimal 3 alamat (1 alamat utama dan 2 alamat alternatif).';
+            if ($request->wantsJson()) {
+                return response()->json([
+                    'success' => false,
+                    'message' => $msg,
+                ], 422);
+            }
+            return redirect()->back()->with('error', $msg);
+        }
+
         $validated = $request->validate([
             'label'           => 'nullable|string|max:50',
             'nama_penerima'   => 'required|string|max:100',
@@ -166,6 +179,20 @@ class AlamatPengirimanController extends Controller
         $alamat = AlamatPengiriman::where('user_id', $userId)->findOrFail($id);
 
         $wasUtama = $alamat->is_utama;
+        $totalAlamat = AlamatPengiriman::where('user_id', $userId)->count();
+
+        // Aturan Bisnis: Pengguna wajib memiliki minimal 1 alamat jika sudah pernah menyimpan
+        if ($totalAlamat <= 1) {
+            $msg = 'Anda wajib memiliki minimal 1 alamat utama pengiriman. Alamat ini tidak dapat dihapus, namun Anda dapat mengubah informasinya.';
+            if ($request->wantsJson()) {
+                return response()->json([
+                    'success' => false,
+                    'message' => $msg,
+                ], 422);
+            }
+            return redirect()->back()->with('error', $msg);
+        }
+
         $alamat->delete();
 
         // Jika alamat yang dihapus adalah alamat utama, otomatis jadikan alamat pertama yang tersisa sebagai utama

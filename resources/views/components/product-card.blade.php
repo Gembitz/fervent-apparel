@@ -5,16 +5,6 @@
 --}}
 @props(['product'])
 
-@php
-    $badgeColors = [
-        'TRENDING'      => 'bg-[#1B2A4A] text-white',
-        'NEW'           => 'bg-[#2563EB] text-white',
-        'SALE'          => 'bg-[#DC2626] text-white',
-        'FAST DELIVERY' => 'bg-[#059669] text-white',
-    ];
-    $badgeClass = $badgeColors[$product['badge']] ?? 'bg-slate-700 text-white';
-@endphp
-
 <div
     x-data="{ hovered: false, wishlisted: false, quickView: false }"
     @mouseenter="hovered = true"
@@ -36,21 +26,14 @@
 
             {{-- Overlay gradient on hover --}}
             <div
-                class="absolute inset-0 bg-gradient-to-t from-black/30 via-transparent to-transparent transition-opacity duration-500"
+                class="absolute inset-0 bg-gradient-to-t from-black/20 via-transparent to-transparent transition-opacity duration-500"
                 :class="hovered ? 'opacity-100' : 'opacity-0'"
             ></div>
         </a>
 
-        {{-- Badge --}}
-        @if(!empty($product['badge']))
-            <span class="absolute top-3 left-3 {{ $badgeClass }} text-[10px] font-bold tracking-widest uppercase px-3 py-1 rounded-full shadow-md z-10">
-                {{ $product['badge'] }}
-            </span>
-        @endif
-
         {{-- Discount Percentage --}}
         @if(!empty($product['discount']))
-            <span class="absolute top-3 right-3 bg-[#DC2626] text-white text-[10px] font-extrabold w-10 h-10 rounded-full flex items-center justify-center shadow-lg z-10">
+            <span class="absolute top-3 right-3 bg-[#DC2626] text-white text-[10px] font-extrabold w-10 h-10 rounded-full flex items-center justify-center shadow-lg z-10 pointer-events-none">
                 -{{ $product['discount'] }}%
             </span>
         @endif
@@ -70,14 +53,6 @@
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"/>
             </svg>
         </button>
-
-        {{-- ===== Quick Actions Overlay (visible on hover) ===== --}}
-        <div
-            class="absolute bottom-[calc(35%)] left-0 right-0 px-4 flex flex-col items-center gap-2 transition-all duration-500 z-10 pointer-events-none"
-            :class="hovered ? 'opacity-100 translate-y-0 pointer-events-auto' : 'opacity-0 translate-y-4 pointer-events-none'"
-        >
-            
-        </div>
     </div>
 
     {{-- ===== Card Info Body ===== --}}
