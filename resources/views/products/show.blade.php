@@ -6,17 +6,17 @@
 {{-- Schema.org Product JSON-LD (SEO) --}}
 <script type="application/ld+json">
 {
-  "@context": "https://schema.org/",
-  "@type": "Product",
+  "@@context": "https://schema.org/",
+  "@@type": "Product",
   "name": "{{ $product['name'] }}",
   "image": "{{ $product['image'] }}",
   "description": "{{ $product['description'] }}",
   "brand": {
-    "@type": "Brand",
+    "@@type": "Brand",
     "name": "{{ $product['brand'] }}"
   },
   "offers": {
-    "@type": "Offer",
+    "@@type": "Offer",
     "priceCurrency": "IDR",
     "price": "{{ $product['price'] }}",
     "availability": "https://schema.org/InStock"
@@ -156,19 +156,20 @@
                     {{-- Action CTA Buttons --}}
                     <div class="pt-6 space-y-3">
 
-                        {{-- Add to Cart Button --}}
-                        <a
-                            href="{{ route('cart.index') }}"
-                            data-action="add-to-cart"
-                            data-add-to-cart
-                            name="add"
-                            class="w-full bg-[#2563EB] hover:bg-[#1D4ED8] text-white font-bold py-3.5 px-6 rounded-2xl text-xs tracking-widest uppercase transition-all duration-300 shadow-lg shadow-[#2563EB]/25 flex items-center justify-center gap-2 text-center"
-                        >
-                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"/>
-                            </svg>
-                            <span>Tambah ke Keranjang Belanja</span>
-                        </a>
+                        {{-- Add to Cart Form (Memerlukan Login) --}}
+                        <form action="{{ route('cart.add') }}" method="POST">
+                            @csrf
+                            <input type="hidden" name="produk_id" value="{{ $product['id'] }}">
+                            <button
+                                type="submit"
+                                class="w-full bg-[#2563EB] hover:bg-[#1D4ED8] text-white font-bold py-3.5 px-6 rounded-2xl text-xs tracking-widest uppercase transition-all duration-300 shadow-lg shadow-[#2563EB]/25 flex items-center justify-center gap-2 text-center"
+                            >
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"/>
+                                </svg>
+                                <span>Tambah ke Keranjang Belanja</span>
+                            </button>
+                        </form>
 
                         {{-- Guarantee Points --}}
                         <div class="grid grid-cols-3 gap-2 pt-4 text-center text-[10px] font-medium text-slate-500">
@@ -211,7 +212,6 @@
                 </div>
             </div>
         @endif
-
     </div>
 </div>
 @endsection
