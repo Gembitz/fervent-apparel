@@ -10,8 +10,14 @@
     <span class="text-[#1B2A4A] font-semibold">Edit Produk</span>
 @endsection
 
+@php
+    $initHargaDasar = old('harga_dasar', $product->harga_dasar !== null ? (int) round($product->harga_dasar) : '');
+    $initHargaCoret = old('harga_coret', ($product->harga_coret && (float) $product->harga_coret > 0) ? (int) round($product->harga_coret) : '');
+    $initDiskon     = old('diskon', (int) ($product->diskon ?? 0));
+@endphp
+
 @section('content')
-<div x-data="editProductForm()">
+<div x-data="buildProductForm(@js($initHargaDasar), @js($initHargaCoret), @js($initDiskon))">
 
     {{-- Page Header --}}
     <div class="flex items-center justify-between mb-6">
@@ -110,51 +116,7 @@
                 </div>
 
                 {{-- Harga & Diskon --}}
-                <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-6">
-                    <h2 class="text-sm font-bold text-[#1B2A4A] uppercase tracking-wider mb-5 flex items-center gap-2">
-                        <svg class="w-4 h-4 text-[#2563EB]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
-                        </svg>
-                        Harga & Diskon
-                    </h2>
-
-                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                        <div>
-                            <label class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1.5">Harga Jual (Rp) <span class="text-rose-500">*</span></label>
-                            <input
-                                type="number"
-                                name="harga_dasar"
-                                value="{{ old('harga_dasar', $product->harga_dasar) }}"
-                                min="0"
-                                class="w-full text-sm border border-slate-200 rounded-xl px-4 py-3 text-slate-700 focus:ring-2 focus:ring-[#2563EB]/20 focus:border-[#2563EB] transition @error('harga_dasar') border-rose-400 @enderror"
-                                required
-                            >
-                            @error('harga_dasar')
-                                <p class="text-xs text-rose-500 mt-1">{{ $message }}</p>
-                            @enderror
-                        </div>
-                        <div>
-                            <label class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1.5">Harga Asli / Coret (Rp)</label>
-                            <input
-                                type="number"
-                                name="harga_coret"
-                                value="{{ old('harga_coret', $product->harga_coret) }}"
-                                min="0"
-                                class="w-full text-sm border border-slate-200 rounded-xl px-4 py-3 text-slate-700 focus:ring-2 focus:ring-[#2563EB]/20 focus:border-[#2563EB] transition"
-                            >
-                        </div>
-                        <div>
-                            <label class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1.5">Diskon (%)</label>
-                            <input
-                                type="number"
-                                name="diskon"
-                                value="{{ old('diskon', $product->diskon) }}"
-                                min="0" max="100"
-                                class="w-full text-sm border border-slate-200 rounded-xl px-4 py-3 text-slate-700 focus:ring-2 focus:ring-[#2563EB]/20 focus:border-[#2563EB] transition"
-                            >
-                        </div>
-                    </div>
-                </div>
+                @include('admin.products._price_discount_card')
 
                 {{-- Varian SKU yang ada --}}
                 @if($product->varianSkus->count())
@@ -356,21 +318,4 @@
 </div>
 @endsection
 
-@push('scripts')
-<script>
-    function editProductForm() {
-        return {
-            imagePreview: null,
-
-            previewImage(event) {
-                const file = event.target.files[0];
-                if (file) {
-                    const reader = new FileReader();
-                    reader.onload = (e) => { this.imagePreview = e.target.result; };
-                    reader.readAsDataURL(file);
-                }
-            },
-        }
-    }
-</script>
-@endpush
+@include('admin.products._product_form_script')

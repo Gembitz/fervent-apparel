@@ -49,7 +49,7 @@ class ProdukController extends Controller
         $totalProduk = Produk::count();
         $totalStok = VarianSku::sum('stok_fisik');
         $produkDiskon = Produk::where(function ($q) {
-            $q->where('diskon', '>', 0)->orWhereNotNull('harga_coret');
+            $q->where('diskon', '>', 0)->orWhere('harga_coret', '>', 0);
         })->count();
         $stokHabis = Produk::whereDoesntHave('varianSkus', function ($q) {
             $q->where('stok_fisik', '>', 0);
@@ -118,6 +118,10 @@ class ProdukController extends Controller
         }
 
         $produk = DB::transaction(function () use ($validated, $gambarPath) {
+            $hargaCoret = (isset($validated['harga_coret']) && (float) $validated['harga_coret'] > 0)
+                ? $validated['harga_coret']
+                : null;
+
             $produk = Produk::create([
                 'kategori_id' => $validated['kategori_id'],
                 'nama_produk' => $validated['nama_produk'],
@@ -125,7 +129,7 @@ class ProdukController extends Controller
                 'sku' => $validated['sku'] ?? null,
                 'deskripsi' => $validated['deskripsi'] ?? null,
                 'harga_dasar' => $validated['harga_dasar'],
-                'harga_coret' => $validated['harga_coret'] ?? null,
+                'harga_coret' => $hargaCoret,
                 'diskon' => $validated['diskon'] ?? 0,
                 'rating' => $validated['rating'] ?? 0,
                 'badge' => $validated['badge'] ?? null,
@@ -256,7 +260,7 @@ class ProdukController extends Controller
         }
 
         $produk = DB::transaction(function () use ($produk, $validated) {
-            $produk->update(collect($validated)->only([
+            $updatable = collect($validated)->only([
                 'kategori_id',
                 'nama_produk',
                 'brand',
@@ -269,7 +273,29 @@ class ProdukController extends Controller
                 'badge',
                 'status',
                 'gambar',
-            ])->filter(fn ($val) => ! is_null($val))->all());
+            ])->all();
+
+            // Pastikan field nullable tetap dapat dikosongkan admin saat edit (mis. menghapus harga coret / diskon / badge)
+            if (array_key_exists('harga_coret', $updatable)) {
+                $updatable['harga_coret'] = (! is_null($updatable['harga_coret']) && (float) $updatable['harga_coret'] > 0)
+                    ? $updatable['harga_coret']
+                    : null;
+            }
+            if (array_key_exists('diskon', $updatable)) {
+                $updatable['diskon'] = is_null($updatable['diskon']) ? 0 : (int) $updatable['diskon'];
+            }
+            if (array_key_exists('badge', $updatable) && empty($updatable['badge'])) {
+                $updatable['badge'] = null;
+            }
+
+            // Jangan timpa field non-nullable ber-default dengan null apabila dikirim kosong
+            foreach (['brand', 'rating', 'status'] as $nonNullable) {
+                if (array_key_exists($nonNullable, $updatable) && is_null($updatable[$nonNullable])) {
+                    unset($updatable[$nonNullable]);
+                }
+            }
+
+            $produk->update($updatable);
 
             // Update varian jika dikirim
             if (isset($validated['varian'])) {
