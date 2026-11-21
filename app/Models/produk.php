@@ -6,6 +6,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Facades\Storage;
 
 class Produk extends Model
 {
@@ -29,19 +30,53 @@ class Produk extends Model
         'gambar',
     ];
 
-    /**
-     * Relasi ke Varian SKU (1 Produk memiliki banyak Varian Warna & Ukuran).
-     */
-    public function varianSkus(): HasMany
+    protected function casts(): array
     {
-        return $this->hasMany(VarianSku::class, 'produk_id', 'id_produk');
+        return [
+            'harga_dasar' => 'decimal:2',
+            'harga_coret' => 'decimal:2',
+            'diskon' => 'integer',
+            'rating' => 'float',
+        ];
     }
 
     /**
-     * Relasi ke Kategori Produk.
+     * Accessor URL Gambar
+     */
+    public function getGambarUrlAttribute(): ?string
+    {
+        if (! $this->gambar) {
+            return null;
+        }
+
+        if (str_starts_with($this->gambar, 'http://') || str_starts_with($this->gambar, 'https://')) {
+            return $this->gambar;
+        }
+
+        return Storage::url($this->gambar);
+    }
+
+    /**
+     * Hitung total stok fisik dari seluruh varian SKU
+     */
+    public function getTotalStokAttribute(): int
+    {
+        return (int) $this->varianSkus()->sum('stok_fisik');
+    }
+
+    /**
+     * Relasi ke Kategori
      */
     public function kategori(): BelongsTo
     {
         return $this->belongsTo(Kategori::class, 'kategori_id', 'id_kategori');
+    }
+
+    /**
+     * Relasi ke Varian SKU
+     */
+    public function varianSkus(): HasMany
+    {
+        return $this->hasMany(VarianSku::class, 'produk_id', 'id_produk');
     }
 }
