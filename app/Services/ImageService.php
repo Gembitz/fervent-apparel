@@ -41,7 +41,7 @@ class ImageService
             mkdir($destinationDir, 0755, true);
         }
 
-        if ($image !== false && $image !== null) {
+        if ($image !== false && $image !== null && function_exists('imagewebp')) {
             // Pertahankan transparansi bila PNG / WebP
             imagepalettetotruecolor($image);
             imagealphablending($image, true);
@@ -50,12 +50,15 @@ class ImageService
             // Simpan gambar langsung dalam format WebP
             imagewebp($image, $absoluteDestinationPath, $quality);
             imagedestroy($image);
-        } else {
-            // Fallback jika bukan resource GD valid
-            $file->storeAs('public/' . trim($directory, '/'), $filename);
+
+            return $relativeStoragePath;
         }
 
-        return $relativeStoragePath;
+        // Fallback jika bukan resource GD valid atau WebP tidak tersedia
+        $fallbackExt = $extension ?: 'jpg';
+        $fallbackFilename = Str::uuid() . '.' . $fallbackExt;
+
+        return $file->storeAs(trim($directory, '/'), $fallbackFilename, 'public');
     }
 }
 
