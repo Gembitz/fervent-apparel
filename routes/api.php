@@ -60,3 +60,13 @@ Route::prefix('wilayah')->group(function () {
     Route::get('/districts', [WilayahController::class, 'districts']);
     Route::get('/postal-code', [WilayahController::class, 'postalCode']);
 });
+
+/*
+|--------------------------------------------------------------------------
+| Payment Gateway & Webhook Callback (Midtrans)
+|--------------------------------------------------------------------------
+*/
+use App\Http\Controllers\MidtransWebhookController;
+
+Route::post('/payment/webhook', [MidtransWebhookController::class, 'handle']);
+

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\AlamatPengiriman;
+use App\Models\Keranjang;
 use App\Models\Produk;
 use App\Models\VarianSku;
 use App\Services\RajaOngkirService;
@@ -14,39 +15,51 @@ use Illuminate\Support\Facades\Auth;
 class CartController extends Controller
 {
     /**
-     * Helper untuk mendapatkan keranjang belanja dari session.
+     * Helper untuk mengambil data keranjang belanja milik pengguna yang sedang login dari Database.
+     * Mengembalikan array dengan key 'produk_id_varian_id' agar kompatibel penuh dengan view dan alpine.
      */
-    protected function getSessionCart(): array
+    protected function getUserCart(): array
     {
-        $cart = session()->get('cart', null);
+        $user = Auth::user();
+        if (!$user) {
+            return [];
+        }
 
-        // Jika keranjang di session masih kosong, inisialisasi dengan 2 item default dari database
-        if ($cart === null) {
-            $products = Produk::with('varianSkus')->where('status', 'active')->take(2)->get();
-            $cart = [];
+        $cartRecords = Keranjang::with(['produk.varianSkus', 'varianSku'])
+            ->where('user_id', $user->id)
+            ->get();
 
-            foreach ($products as $idx => $p) {
-                $variant = $p->varianSkus->first();
-                $cartKey = $p->id_produk . '_' . ($variant ? $variant->id_varian : 'default');
-
-                $cart[$cartKey] = [
-                    'id' => $p->id_produk,
-                    'variant_id' => $variant ? $variant->id_varian : null,
-                    'name' => $p->nama_produk,
-                    'sku' => $p->sku,
-                    'price' => (float) $p->harga_dasar,
-                    'formatted_price' => 'Rp' . number_format($p->harga_dasar, 0, ',', '.'),
-                    'image' => $p->gambar ?: 'https://images.unsplash.com/photo-1584273143981-41c073dfe8f8?auto=format&fit=crop&w=600&q=80',
-                    'size' => $variant ? $variant->ukuran : ($idx === 0 ? 'M' : 'L'),
-                    'color' => $variant ? $variant->warna : '#1B2A4A',
-                    'quantity' => 1,
-                    'stock' => $variant ? $variant->stok_fisik : 20,
-                    'weight' => 500, // 500 gram per item
-                ];
+        $cart = [];
+        foreach ($cartRecords as $record) {
+            $product = $record->produk;
+            if (!$product) {
+                continue;
             }
 
-            session()->put('cart', $cart);
+            $variant = $record->varianSku;
+            $stock = $variant ? $variant->stok_fisik : 20;
+            $cartKey = $record->produk_id . '_' . ($record->varian_sku_id ?: 'default');
+
+            $cart[$cartKey] = [
+                'id_keranjang'    => $record->id_keranjang,
+                'id'              => $product->id_produk,
+                'variant_id'      => $variant ? $variant->id_varian : null,
+                'name'            => $product->nama_produk,
+                'sku'             => $product->sku,
+                'price'           => (float) $product->harga_dasar,
+                'formatted_price' => 'Rp' . number_format($product->harga_dasar, 0, ',', '.'),
+                'image'           => $product->gambar ?: 'https://images.unsplash.com/photo-1584273143981-41c073dfe8f8?auto=format&fit=crop&w=600&q=80',
+                'size'            => $variant ? $variant->ukuran : 'M',
+                'color'           => $variant ? $variant->warna : '#1B2A4A',
+                'quantity'        => $record->kuantitas,
+                'stock'           => $stock,
+                'weight'          => 500, // 500 gram per item
+                'cart_key'        => $cartKey,
+            ];
         }
+
+        // Sinkronkan juga ke session untuk redundansi fallback
+        session()->put('cart', $cart);
 
         return $cart;
     }
@@ -60,14 +73,14 @@ class CartController extends Controller
             return redirect()->route('login')->with('error', 'Silakan masuk ke akun Anda terlebih dahulu untuk melihat dan mengelola keranjang belanja.');
         }
 
-        $cart = $this->getSessionCart();
+        $cart = $this->getUserCart();
         $cartItems = array_values($cart);
 
         return view('cart.index', compact('cartItems'));
     }
 
     /**
-     * Tambah item ke keranjang belanja (Wajib Login).
+     * Tambah item ke keranjang belanja di Database (Wajib Login).
      */
     public function addToCart(Request $request): JsonResponse|RedirectResponse
     {
@@ -84,11 +97,12 @@ class CartController extends Controller
         }
 
         $validated = $request->validate([
-            'produk_id' => 'required|exists:produk,id_produk',
+            'produk_id'  => 'required|exists:produk,id_produk',
             'variant_id' => 'nullable|exists:varian_skus,id_varian',
-            'quantity' => 'nullable|integer|min:1',
+            'quantity'   => 'nullable|integer|min:1',
         ]);
 
+        $user = Auth::user();
         $product = Produk::with('varianSkus')->findOrFail($validated['produk_id']);
         $variant = null;
 
@@ -101,11 +115,16 @@ class CartController extends Controller
 
         $stock = $variant ? $variant->stok_fisik : 20;
         $qtyToAdd = (int) ($validated['quantity'] ?? 1);
+        $variantId = $variant ? $variant->id_varian : null;
 
-        $cart = $this->getSessionCart();
-        $cartKey = $product->id_produk . '_' . ($variant ? $variant->id_varian : 'default');
+        // Ambil atau buat record di tabel keranjang
+        $cartItem = Keranjang::firstOrNew([
+            'user_id'       => $user->id,
+            'produk_id'     => $product->id_produk,
+            'varian_sku_id' => $variantId,
+        ]);
 
-        $currentQty = isset($cart[$cartKey]) ? $cart[$cartKey]['quantity'] : 0;
+        $currentQty = $cartItem->exists ? $cartItem->kuantitas : 0;
         $newQty = $currentQty + $qtyToAdd;
 
         if ($newQty > $stock) {
@@ -116,29 +135,19 @@ class CartController extends Controller
             return back()->with('error', $message);
         }
 
-        $cart[$cartKey] = [
-            'id' => $product->id_produk,
-            'variant_id' => $variant ? $variant->id_varian : null,
-            'name' => $product->nama_produk,
-            'sku' => $product->sku,
-            'price' => (float) $product->harga_dasar,
-            'formatted_price' => 'Rp' . number_format($product->harga_dasar, 0, ',', '.'),
-            'image' => $product->gambar ?: 'https://images.unsplash.com/photo-1584273143981-41c073dfe8f8?auto=format&fit=crop&w=600&q=80',
-            'size' => $variant ? $variant->ukuran : 'M',
-            'color' => $variant ? $variant->warna : '#1B2A4A',
-            'quantity' => $newQty,
-            'stock' => $stock,
-            'weight' => 500,
-        ];
+        $cartItem->kuantitas = $newQty;
+        $cartItem->save();
 
-        session()->put('cart', $cart);
+        $cart = $this->getUserCart();
+        $totalItemsCount = array_sum(array_column($cart, 'quantity'));
 
         $successMsg = "'{$product->nama_produk}' berhasil ditambahkan ke keranjang belanja!";
         if ($request->wantsJson()) {
             return response()->json([
-                'status' => 'success',
-                'message' => $successMsg,
-                'cart_count' => count($cart),
+                'status'     => 'success',
+                'message'    => $successMsg,
+                'cart_count' => $totalItemsCount,
+                'items'      => array_values($cart),
             ]);
         }
 
@@ -146,109 +155,136 @@ class CartController extends Controller
     }
 
     /**
-     * Update quantity item di keranjang belanja / checkout.
+     * Update quantity item di keranjang belanja / checkout (Database).
      */
     public function updateCart(Request $request): JsonResponse
     {
+        if (!Auth::check()) {
+            return response()->json(['status' => 'unauthenticated', 'message' => 'Silakan login terlebih dahulu.'], 401);
+        }
+
         $validated = $request->validate([
             'item_key' => 'required|string',
-            'action' => 'required|in:increment,decrement,set',
+            'action'   => 'required|in:increment,decrement,set',
             'quantity' => 'nullable|integer',
         ]);
 
-        $cart = $this->getSessionCart();
+        $user = Auth::user();
         $key = $validated['item_key'];
+        $parts = explode('_', $key);
+        $productId = (int) $parts[0];
+        $variantId = (isset($parts[1]) && $parts[1] !== 'default') ? (int) $parts[1] : null;
 
-        if (!isset($cart[$key])) {
+        $cartItem = Keranjang::where('user_id', $user->id)
+            ->where('produk_id', $productId)
+            ->where('varian_sku_id', $variantId)
+            ->first();
+
+        if (!$cartItem) {
             return response()->json(['status' => 'error', 'message' => 'Item produk tidak ditemukan di keranjang.'], 404);
         }
 
-        $item = &$cart[$key];
-        $stock = $item['stock'] ?? 20;
-        $currentQty = $item['quantity'];
+        $variant = VarianSku::find($variantId);
+        $stock = $variant ? $variant->stok_fisik : 20;
+        $currentQty = $cartItem->kuantitas;
 
         if ($validated['action'] === 'increment') {
             if ($currentQty >= $stock) {
                 return response()->json([
-                    'status' => 'limit_reached',
-                    'message' => "Jumlah tidak dapat ditambah. Stok maksimal yang tersedia adalah {$stock} produk.",
+                    'status'   => 'limit_reached',
+                    'message'  => "Jumlah tidak dapat ditambah. Stok maksimal yang tersedia adalah {$stock} produk.",
                     'quantity' => $currentQty,
                 ], 422);
             }
-            $item['quantity']++;
+            $cartItem->kuantitas++;
+            $cartItem->save();
         } elseif ($validated['action'] === 'decrement') {
             if ($currentQty <= 1) {
                 return response()->json([
-                    'status' => 'minimum_reached',
-                    'message' => "Jumlah minimal adalah 1 produk. Gunakan tombol hapus jika ingin membatalkan item ini.",
+                    'status'   => 'minimum_reached',
+                    'message'  => "Jumlah minimal adalah 1 produk. Gunakan tombol hapus jika ingin membatalkan item ini.",
                     'quantity' => $currentQty,
                 ], 422);
             }
-            $item['quantity']--;
+            $cartItem->kuantitas--;
+            $cartItem->save();
         } elseif ($validated['action'] === 'set') {
             $target = (int) $validated['quantity'];
             if ($target < 1) {
                 return response()->json([
-                    'status' => 'minimum_reached',
-                    'message' => "Jumlah minimal adalah 1 produk.",
+                    'status'   => 'minimum_reached',
+                    'message'  => "Jumlah minimal adalah 1 produk.",
                     'quantity' => $currentQty,
                 ], 422);
             }
             if ($target > $stock) {
                 return response()->json([
-                    'status' => 'limit_reached',
-                    'message' => "Jumlah melebihi stok yang tersedia ({$stock} produk).",
+                    'status'   => 'limit_reached',
+                    'message'  => "Jumlah melebihi stok yang tersedia ({$stock} produk).",
                     'quantity' => $currentQty,
                 ], 422);
             }
-            $item['quantity'] = $target;
+            $cartItem->kuantitas = $target;
+            $cartItem->save();
         }
 
-        session()->put('cart', $cart);
-
+        $cart = $this->getUserCart();
         $subtotal = collect($cart)->sum(fn ($i) => $i['price'] * $i['quantity']);
         $totalWeight = collect($cart)->sum(fn ($i) => ($i['weight'] ?? 500) * $i['quantity']);
 
         return response()->json([
-            'status' => 'success',
-            'item' => $item,
-            'subtotal' => $subtotal,
+            'status'             => 'success',
+            'item'               => $cart[$key] ?? null,
+            'subtotal'           => $subtotal,
             'formatted_subtotal' => 'Rp' . number_format($subtotal, 0, ',', '.'),
-            'total_weight' => $totalWeight,
-            'items' => array_values($cart),
+            'total_weight'       => $totalWeight,
+            'items'              => array_values($cart),
         ]);
     }
 
     /**
-     * Hapus item dari keranjang belanja.
+     * Hapus item dari keranjang belanja di Database.
      */
     public function removeFromCart(Request $request): JsonResponse|RedirectResponse
     {
+        if (!Auth::check()) {
+            return redirect()->route('login');
+        }
+
         $validated = $request->validate([
             'item_key' => 'required|string',
         ]);
 
-        $cart = $this->getSessionCart();
+        $user = Auth::user();
         $key = $validated['item_key'];
+        $parts = explode('_', $key);
+        $productId = (int) $parts[0];
+        $variantId = (isset($parts[1]) && $parts[1] !== 'default') ? (int) $parts[1] : null;
 
-        if (isset($cart[$key])) {
-            $name = $cart[$key]['name'];
-            unset($cart[$key]);
-            session()->put('cart', $cart);
+        $cartItem = Keranjang::where('user_id', $user->id)
+            ->where('produk_id', $productId)
+            ->where('varian_sku_id', $variantId)
+            ->first();
 
+        if ($cartItem) {
+            $name = $cartItem->produk?->nama_produk ?? 'Produk';
+            $cartItem->delete();
+
+            $cart = $this->getUserCart();
             $msg = "'{$name}' berhasil dihapus dari keranjang.";
+
             if ($request->wantsJson()) {
                 $subtotal = collect($cart)->sum(fn ($i) => $i['price'] * $i['quantity']);
                 $totalWeight = collect($cart)->sum(fn ($i) => ($i['weight'] ?? 500) * $i['quantity']);
 
                 return response()->json([
-                    'status' => 'success',
-                    'message' => $msg,
-                    'cart_count' => count($cart),
-                    'subtotal' => $subtotal,
+                    'status'             => 'success',
+                    'message'            => $msg,
+                    'cart_count'         => count($cart),
+                    'subtotal'           => $subtotal,
                     'formatted_subtotal' => 'Rp' . number_format($subtotal, 0, ',', '.'),
-                    'total_weight' => $totalWeight,
-                    'items' => array_values($cart),
+                    'total_weight'       => $totalWeight,
+                    'items'              => array_values($cart),
                 ]);
             }
 
@@ -297,16 +333,15 @@ class CartController extends Controller
             $savedAddresses = collect([$defaultAddress]);
         }
 
-        // Ambil item dari session keranjang
-        $cart = $this->getSessionCart();
-        
-        // Buat format checkoutItems dengan key session
-        $checkoutItems = [];
-        foreach ($cart as $key => $val) {
-            $val['cart_key'] = (string) $key;
-            $checkoutItems[] = $val;
-        }
+        // Ambil item dari Database keranjang milik user
+        $cart = $this->getUserCart();
 
+        // Jika keranjang kosong, redirect kembali ke keranjang
+        if (empty($cart)) {
+            return redirect()->route('cart.index')->with('error', 'Keranjang belanja Anda kosong.');
+        }
+        
+        $checkoutItems = array_values($cart);
         $subtotal = collect($checkoutItems)->sum(fn ($i) => $i['price'] * $i['quantity']);
         $totalWeight = collect($checkoutItems)->sum(fn ($i) => ($i['weight'] ?? 500) * $i['quantity']);
 

@@ -55,6 +55,14 @@ class User extends Authenticatable implements MustVerifyEmail
     }
 
     /**
+     * Relasi ke Keranjang Belanja (1 User bisa memiliki banyak item di keranjang)
+     */
+    public function keranjang(): HasMany
+    {
+        return $this->hasMany(Keranjang::class, 'user_id');
+    }
+
+    /**
      * Relasi ke Pesanan (1 User bisa punya banyak Pesanan)
      */
     public function pesanan(): HasMany
