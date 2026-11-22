@@ -138,7 +138,84 @@ Route::middleware('auth')->group(function () {
             $userAddresses = collect([$default]);
         }
 
-        return view('auth.profile', compact('userAddresses'));
+        // Ambil riwayat pesanan riil milik user yang sedang login beserta seluruh relasinya
+        $ordersRaw = \App\Models\Pesanan::with([
+            'detailPesanan.varianSku.produk',
+            'pembayaran',
+            'pengiriman',
+            'alamatPengiriman'
+        ])
+        ->where('user_id', $user->id)
+        ->latest('id_pesanan')
+        ->get();
+
+        $formattedOrders = $ordersRaw->map(function ($order) {
+            $statusPesanan = strtolower($order->status_pesanan ?? 'pending');
+            $statusBayar = strtolower($order->pembayaran?->status_bayar ?? 'unpaid');
+
+            // Pemetaan Kategori Tab Shopee: unpaid, packed, shipping, delivered, return, cancelled
+            $category = 'packed'; // default
+            $statusLabel = 'Dikemas (Sedang Disiapkan)';
+
+            if (in_array($statusPesanan, ['dibatalkan', 'cancelled', 'kadaluarsa', 'expire'])) {
+                $category = 'cancelled';
+                $statusLabel = 'Dibatalkan';
+            } elseif (in_array($statusPesanan, ['pengembalian', 'return', 'refund'])) {
+                $category = 'return';
+                $statusLabel = 'Pengembalian Barang / Dana';
+            } elseif ($statusPesanan === 'selesai' || in_array($statusBayar, ['selesai', 'completed'])) {
+                $category = 'delivered';
+                $statusLabel = 'Pesanan Selesai';
+            } elseif ($statusPesanan === 'dikirim' || in_array($order->pengiriman?->status_pengiriman, ['shipping', 'dikirim', 'on_delivery'])) {
+                $category = 'shipping';
+                $statusLabel = 'Sedang Dikirim';
+            } elseif ($statusPesanan === 'diproses' || in_array($statusBayar, ['paid', 'settlement'])) {
+                $category = 'packed';
+                $statusLabel = 'Dikemas (Siap Dikirim)';
+            } else {
+                $category = 'unpaid';
+                $statusLabel = 'Belum Bayar (Menunggu Pembayaran)';
+            }
+
+            $items = $order->detailPesanan->map(function ($detail) {
+                $prod = $detail->varianSku?->produk;
+                $var = $detail->varianSku;
+                return [
+                    'name'           => $prod?->nama_produk ?? 'Pakaian Fervent',
+                    'category'       => $prod?->kategori ?? 'Koleksi Fervent',
+                    'color'          => $var?->warna ?? '#1B2A4A',
+                    'size'           => $var?->ukuran ?? 'All Size',
+                    'qty'            => (int) $detail->kuantitas,
+                    'price'          => (float) ($prod?->harga_dasar ?? 0),
+                    'priceFormatted' => 'Rp' . number_format($detail->subtotal_harga ?: (($prod?->harga_dasar ?? 0) * $detail->kuantitas), 0, ',', '.'),
+                    'image'          => $prod?->gambar ?: 'https://images.unsplash.com/photo-1584273143981-41c073dfe8f8?auto=format&fit=crop&w=300&q=80',
+                ];
+            })->values()->all();
+
+            $metode = strtoupper(str_replace('_', ' ', $order->pembayaran?->metode_bayar ?? $order->metode_pembayaran_dipilih ?? 'QRIS'));
+
+            return [
+                'id'               => $order->id_pesanan,
+                'kode_pesanan'     => $order->kode_pesanan,
+                'date'             => $order->created_at ? $order->created_at->translatedFormat('d M Y, H:i') . ' WIB' : date('d M Y, H:i') . ' WIB',
+                'status'           => $category,
+                'statusPesanan'    => $statusPesanan,
+                'statusBayar'      => $statusBayar,
+                'statusLabel'      => $statusLabel,
+                'courier'          => $order->pengiriman?->nama_kurir ?: 'JNE Express',
+                'trackingNumber'   => $order->pengiriman?->nomor_resi ?: ('FRV' . date('Ymd', strtotime($order->created_at)) . $order->id_pesanan),
+                'estimatedArrival' => 'Estimasi 2-3 hari kerja',
+                'total'            => (float) $order->total_tagihan,
+                'totalFormatted'   => 'Rp' . number_format($order->total_tagihan, 0, ',', '.'),
+                'paymentMethod'    => $metode,
+                'vaNumber'         => $order->pembayaran?->va_number ?: ($order->pembayaran?->bill_key ?? null),
+                'qrCodeUrl'        => $order->pembayaran?->qr_code_url ?? null,
+                'paymentUrl'       => route('checkout.success', ['id' => $order->id_pesanan]),
+                'items'            => $items,
+            ];
+        })->values()->all();
+
+        return view('auth.profile', compact('userAddresses', 'formattedOrders'));
     })->name('profile');
 
     // Web CRUD Buku Alamat Pengiriman Pelanggan
@@ -149,6 +226,9 @@ Route::middleware('auth')->group(function () {
 
     // Cart & Checkout Routes (Wajib Login)
     Route::get('/checkout', [CartController::class, 'checkout'])->name('checkout');
+    Route::post('/checkout/process', [CheckoutController::class, 'store'])->name('checkout.process');
+    Route::get('/checkout/status/{id}', [CheckoutController::class, 'checkStatus'])->name('checkout.status');
+    Route::get('/checkout/success/{id?}', [CheckoutController::class, 'success'])->name('checkout.success');
     Route::post('/cart/add', [CartController::class, 'addToCart'])->name('cart.add');
     Route::post('/cart/update', [CartController::class, 'updateCart'])->name('cart.update');
     Route::post('/cart/remove', [CartController::class, 'removeFromCart'])->name('cart.remove');

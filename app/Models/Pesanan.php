@@ -17,10 +17,20 @@ class Pesanan extends Model
 
     protected $fillable = [
         'user_id',
+        'alamat_pengiriman_id',
+        'kode_pesanan',
         'tanggal_pesan',
         'status_pesanan',
         'total_tagihan',
+        'snap_token',
+        'metode_pembayaran_dipilih',
+        'catatan_pesanan',
     ];
+
+    public function alamatPengiriman(): BelongsTo
+    {
+        return $this->belongsTo(AlamatPengiriman::class, 'alamat_pengiriman_id', 'id_alamat');
+    }
 
     public function user(): BelongsTo
     {

@@ -85,3 +85,4 @@
     }
 </style>
 @stack('styles')
+@stack('head')

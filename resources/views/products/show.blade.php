@@ -44,143 +44,7 @@
 
 <div
     class="bg-[#F8F9FA] text-slate-800 min-h-screen py-4 md:py-8"
-    x-data="{
-        activeImageIndex: 0,
-        images: @js($gallery),
-        variants: @js($variantData),
-        selectedSize: '{{ $defaultSize }}',
-        selectedColor: '{{ $defaultColor }}',
-        quantity: 1,
-        activeTab: 'details',
-        sizeGuideOpen: false,
-        lightboxOpen: false,
-        wishlisted: false,
-        toastMessage: '',
-        showToast: false,
-        selectedCity: 'Jakarta Selatan',
-        deliveryEstimates: {
-            'Jakarta Selatan': 'Tiba Besok - Lusa (1-2 hari kerja)',
-            'Jakarta Pusat': 'Tiba Besok - Lusa (1-2 hari kerja)',
-            'Surabaya': 'Tiba 2-3 hari kerja',
-            'Bandung': 'Tiba 1-2 hari kerja',
-            'Medan': 'Tiba 3-4 hari kerja',
-            'Bali': 'Tiba 2-3 hari kerja',
-            'Semarang': 'Tiba 2-3 hari kerja',
-            'Makassar': 'Tiba 3-5 hari kerja',
-            'Yogyakarta': 'Tiba 2-3 hari kerja',
-        },
-        get currentStock() {
-            if (this.variants.length > 0) {
-                const exact = this.variants.find(v => v.ukuran === this.selectedSize && v.warna === this.selectedColor);
-                if (exact) return exact.stok;
-                const bySize = this.variants.find(v => v.ukuran === this.selectedSize);
-                if (bySize) return bySize.stok;
-            }
-            return {{ $produk->total_stok ?? 10 }};
-        },
-        getColorName(hex) {
-            const hexClean = (hex || '').toUpperCase();
-            if (hexClean === '#111827' || hexClean === '#000000') return 'Black / Noir';
-            if (hexClean === '#1B2A4A') return 'Midnight Navy';
-            if (hexClean === '#2563EB') return 'Azure Blue';
-            if (hexClean === '#8B5A2B') return 'Cognac Visetos';
-            if (hexClean === '#DC2626') return 'Crimson Red';
-            if (hexClean === '#6B7280') return 'Slate Gray';
-            if (hexClean === '#F9FAFB' || hexClean === '#FFFFFF') return 'Ivory White';
-            return hex || 'Standar';
-        },
-        increaseQty() {
-            if (this.quantity < this.currentStock) {
-                this.quantity++;
-            }
-        },
-        decreaseQty() {
-            if (this.quantity > 1) {
-                this.quantity--;
-            }
-        },
-        triggerToast(msg) {
-            this.toastMessage = msg;
-            this.showToast = true;
-            setTimeout(() => { this.showToast = false; }, 3500);
-        },
-        addToBag(redirect = false) {
-            const item = {
-                id: {{ $produk?->id_produk ?? $product['id'] ?? 1 }},
-                name: @js($produk?->nama_produk ?? $product['name'] ?? 'Koleksi Busana'),
-                brand: @js($produk?->brand ?? $product['brand'] ?? 'FERVENT ATELIER'),
-                sku: @js($produk?->sku ?? $product['sku'] ?? 'FA-PRD-001'),
-                price: {{ $produk ? (int) round($produk->harga_dasar) : ($product['price'] ?? 489000) }},
-                originalPrice: {{ ($produk?->harga_coret && $produk->harga_coret > 0) ? (int) round($produk->harga_coret) : ($product['originalPrice'] ?? 'null') }},
-                discount: {{ ($produk?->diskon && $produk->diskon > 0) ? (int) $produk->diskon : ($product['discount'] ?? 'null') }},
-                image: this.images[0] || '{{ $produk?->gambar_url ?? $product['image'] ?? '' }}',
-                size: this.selectedSize,
-                color: this.selectedColor,
-                colorName: this.getColorName(this.selectedColor),
-                quantity: this.quantity,
-                maxStock: this.currentStock
-            };
-
-            let cart = [];
-            try {
-                cart = JSON.parse(localStorage.getItem('fervent_cart') || '[]');
-            } catch(e) { cart = []; }
-
-            const existingIdx = cart.findIndex(c => c.id === item.id && c.size === item.size && c.color === item.color);
-            if (existingIdx > -1) {
-                cart[existingIdx].quantity = Math.min(cart[existingIdx].quantity + item.quantity, item.maxStock);
-            } else {
-                cart.push(item);
-            }
-
-            try {
-                localStorage.setItem('fervent_cart', JSON.stringify(cart));
-                window.dispatchEvent(new CustomEvent('cart-updated'));
-            } catch(e) {}
-
-            if (redirect) {
-                window.location.href = '{{ route('cart.index') }}';
-            } else {
-                this.triggerToast('✓ Berhasil ditambahkan ke Keranjang Belanja!');
-            }
-        },
-        shareProduct() {
-            if (navigator.clipboard) {
-                navigator.clipboard.writeText(window.location.href);
-                this.triggerToast('✓ Tautan produk berhasil disalin!');
-            } else {
-                this.triggerToast('Tautan siap dibagikan');
-            }
-        },
-        isZooming: false,
-        zoomX: 50,
-        zoomY: 50,
-        handleZoom(e) {
-            const rect = e.currentTarget.getBoundingClientRect();
-            const x = ((e.clientX - rect.left) / rect.width) * 100;
-            const y = ((e.clientY - rect.top) / rect.height) * 100;
-            this.zoomX = Math.max(0, Math.min(100, x));
-            this.zoomY = Math.max(0, Math.min(100, y));
-        },
-        modalZoom: 1,
-        zoomInModal() {
-            if (this.modalZoom < 3) this.modalZoom = +(this.modalZoom + 0.5).toFixed(1);
-        },
-        zoomOutModal() {
-            if (this.modalZoom > 1) this.modalZoom = +(this.modalZoom - 0.5).toFixed(1);
-        },
-        resetModalZoom() {
-            this.modalZoom = 1;
-        },
-        prevImage() {
-            this.activeImageIndex = (this.activeImageIndex - 1 + this.images.length) % this.images.length;
-            this.resetModalZoom();
-        },
-        nextImage() {
-            this.activeImageIndex = (this.activeImageIndex + 1) % this.images.length;
-            this.resetModalZoom();
-        }
-    }"
+    x-data="productDetail()"
 >
     {{-- Floating Toast Notification --}}
     <div
@@ -1009,4 +873,164 @@
     </div>
 
 </div>
+
+@push('scripts')
+<script>
+function productDetail() {
+    return {
+        activeImageIndex: 0,
+        images: @js($gallery),
+        variants: @js($variantData),
+        selectedSize: '{{ $defaultSize }}',
+        selectedColor: '{{ $defaultColor }}',
+        quantity: 1,
+        activeTab: 'details',
+        sizeGuideOpen: false,
+        lightboxOpen: false,
+        wishlisted: false,
+        toastMessage: '',
+        showToast: false,
+        selectedCity: 'Jakarta Selatan',
+        deliveryEstimates: {
+            'Jakarta Selatan': 'Tiba Besok - Lusa (1-2 hari kerja)',
+            'Jakarta Pusat': 'Tiba Besok - Lusa (1-2 hari kerja)',
+            'Surabaya': 'Tiba 2-3 hari kerja',
+            'Bandung': 'Tiba 1-2 hari kerja',
+            'Medan': 'Tiba 3-4 hari kerja',
+            'Bali': 'Tiba 2-3 hari kerja',
+            'Semarang': 'Tiba 2-3 hari kerja',
+            'Makassar': 'Tiba 3-5 hari kerja',
+            'Yogyakarta': 'Tiba 2-3 hari kerja',
+        },
+        get currentStock() {
+            if (this.variants.length > 0) {
+                const exact = this.variants.find(v => v.ukuran === this.selectedSize && v.warna === this.selectedColor);
+                if (exact) return exact.stok;
+                const bySize = this.variants.find(v => v.ukuran === this.selectedSize);
+                if (bySize) return bySize.stok;
+            }
+            return {{ $produk->total_stok ?? 10 }};
+        },
+        getColorName(hex) {
+            const hexClean = (hex || '').toUpperCase();
+            if (hexClean === '#111827' || hexClean === '#000000') return 'Black / Noir';
+            if (hexClean === '#1B2A4A') return 'Midnight Navy';
+            if (hexClean === '#2563EB') return 'Azure Blue';
+            if (hexClean === '#8B5A2B') return 'Cognac Visetos';
+            if (hexClean === '#DC2626') return 'Crimson Red';
+            if (hexClean === '#6B7280') return 'Slate Gray';
+            if (hexClean === '#F9FAFB' || hexClean === '#FFFFFF') return 'Ivory White';
+            return hex || 'Standar';
+        },
+        increaseQty() {
+            if (this.quantity < this.currentStock) {
+                this.quantity++;
+            }
+        },
+        decreaseQty() {
+            if (this.quantity > 1) {
+                this.quantity--;
+            }
+        },
+        triggerToast(msg) {
+            this.toastMessage = msg;
+            this.showToast = true;
+            setTimeout(() => { this.showToast = false; }, 3500);
+        },
+        async addToBag(redirect = false) {
+            let matchedVariantId = null;
+            if (this.variants.length > 0) {
+                const exact = this.variants.find(v => v.ukuran === this.selectedSize && v.warna === this.selectedColor);
+                if (exact) matchedVariantId = exact.id;
+                else {
+                    const bySize = this.variants.find(v => v.ukuran === this.selectedSize);
+                    if (bySize) matchedVariantId = bySize.id;
+                }
+            }
+
+            try {
+                const res = await fetch('{{ route('cart.add') }}', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRF-TOKEN': '{{ csrf_token() }}',
+                        'Accept': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        produk_id: {{ $produk?->id_produk ?? $product['id'] ?? 1 }},
+                        variant_id: matchedVariantId,
+                        quantity: this.quantity
+                    })
+                });
+
+                if (res.status === 401) {
+                    window.location.href = '{{ route('login') }}';
+                    return;
+                }
+
+                const json = await res.json();
+
+                if (res.ok && json.status === 'success') {
+                    window.dispatchEvent(new CustomEvent('cart-updated'));
+                    if (redirect) {
+                        window.location.href = '{{ route('cart.index') }}';
+                    } else {
+                        this.triggerToast('✓ ' + (json.message || 'Berhasil ditambahkan ke Keranjang Belanja!'));
+                        const badge = document.querySelector('header [x-text="cartCount"]');
+                        if (badge && json.cart_count) {
+                            badge.textContent = json.cart_count;
+                            badge.style.display = 'flex';
+                        }
+                    }
+                } else {
+                    this.triggerToast(json.message || 'Gagal menambahkan ke keranjang');
+                }
+            } catch (err) {
+                if (redirect) {
+                    window.location.href = '{{ route('cart.index') }}';
+                } else {
+                    this.triggerToast('Terjadi kesalahan jaringan.');
+                }
+            }
+        },
+        shareProduct() {
+            if (navigator.clipboard) {
+                navigator.clipboard.writeText(window.location.href);
+                this.triggerToast('✓ Tautan produk berhasil disalin!');
+            } else {
+                this.triggerToast('Tautan siap dibagikan');
+            }
+        },
+        isZooming: false,
+        zoomX: 50,
+        zoomY: 50,
+        handleZoom(e) {
+            const rect = e.currentTarget.getBoundingClientRect();
+            const x = ((e.clientX - rect.left) / rect.width) * 100;
+            const y = ((e.clientY - rect.top) / rect.height) * 100;
+            this.zoomX = Math.max(0, Math.min(100, x));
+            this.zoomY = Math.max(0, Math.min(100, y));
+        },
+        modalZoom: 1,
+        zoomInModal() {
+            if (this.modalZoom < 3) this.modalZoom = +(this.modalZoom + 0.5).toFixed(1);
+        },
+        zoomOutModal() {
+            if (this.modalZoom > 1) this.modalZoom = +(this.modalZoom - 0.5).toFixed(1);
+        },
+        resetModalZoom() {
+            this.modalZoom = 1;
+        },
+        prevImage() {
+            this.activeImageIndex = (this.activeImageIndex - 1 + this.images.length) % this.images.length;
+            this.resetModalZoom();
+        },
+        nextImage() {
+            this.activeImageIndex = (this.activeImageIndex + 1) % this.images.length;
+            this.resetModalZoom();
+        }
+    };
+}
+</script>
+@endpush
 @endsection

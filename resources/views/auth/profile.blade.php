@@ -70,12 +70,16 @@
                 {{-- Action: Quick Stats & Logout --}}
                 <div class="flex flex-wrap items-center gap-3 sm:gap-4 w-full md:w-auto pt-4 md:pt-0 border-t md:border-t-0 border-white/10">
                     <div class="px-4 py-2.5 bg-white/5 rounded-2xl border border-white/10 text-center flex-1 md:flex-none">
-                        <span class="block text-lg font-bold text-blue-200">1</span>
-                        <span class="text-[10px] text-white/60 tracking-wider uppercase">Dalam Pengiriman</span>
+                        <span class="block text-lg font-bold text-amber-300" x-text="orders.filter(o => o.status === 'unpaid').length">0</span>
+                        <span class="text-[10px] text-white/60 tracking-wider uppercase">Belum Bayar</span>
                     </div>
                     <div class="px-4 py-2.5 bg-white/5 rounded-2xl border border-white/10 text-center flex-1 md:flex-none">
-                        <span class="block text-lg font-bold text-white">2</span>
-                        <span class="text-[10px] text-white/60 tracking-wider uppercase">Selesai Terbeli</span>
+                        <span class="block text-lg font-bold text-blue-200" x-text="orders.filter(o => o.status === 'packed' || o.status === 'shipping').length">0</span>
+                        <span class="text-[10px] text-white/60 tracking-wider uppercase">Dalam Proses</span>
+                    </div>
+                    <div class="px-4 py-2.5 bg-white/5 rounded-2xl border border-white/10 text-center flex-1 md:flex-none">
+                        <span class="block text-lg font-bold text-emerald-300" x-text="orders.filter(o => o.status === 'delivered').length">0</span>
+                        <span class="text-[10px] text-white/60 tracking-wider uppercase">Selesai</span>
                     </div>
                     <button
                         type="button"
@@ -106,8 +110,8 @@
                 </svg>
                 <span>Pesanan Saya</span>
                 <span class="px-2 py-0.5 rounded-full text-[10px] font-bold"
-                      :class="activeTab === 'orders' ? 'bg-white/20 text-white' : 'bg-blue-100 text-blue-700'">
-                    3
+                      :class="activeTab === 'orders' ? 'bg-white/20 text-white' : 'bg-blue-100 text-blue-700'"
+                      x-text="orders.length">
                 </span>
             </button>
 
@@ -144,110 +148,169 @@
         </div>
 
         {{-- ========================================================= --}}
-        {{-- TAB 1: PESANAN SAYA (DALAM PENGIRIMAN & SUDAH TERBELI)    --}}
+        {{-- TAB 1: PESANAN SAYA (SHOPEE STYLE STATUS TABS)            --}}
         {{-- ========================================================= --}}
         <div x-show="activeTab === 'orders'" x-cloak class="space-y-6">
 
-            {{-- Filter Sub-Kategori Pesanan --}}
-            <div class="flex flex-wrap items-center justify-between gap-4">
-                <div class="flex items-center gap-2">
+            {{-- Filter Sub-Kategori Pesanan Ala Shopee --}}
+            <div class="bg-white rounded-2xl p-2 sm:p-2.5 border border-slate-200/90 shadow-2xs overflow-x-auto">
+                <div class="flex items-center gap-1.5 min-w-max">
                     <button
                         type="button"
                         @click="orderFilter = 'all'"
-                        class="px-4 py-1.5 rounded-xl text-xs font-semibold transition"
-                        :class="orderFilter === 'all' ? 'bg-[#1B2A4A] text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'"
+                        class="px-4 py-2 rounded-xl text-xs font-bold transition flex items-center gap-1.5 shrink-0"
+                        :class="orderFilter === 'all' ? 'bg-[#1B2A4A] text-white shadow-xs' : 'text-slate-600 hover:text-[#1B2A4A] hover:bg-slate-100'"
                     >
-                        Semua Pesanan (3)
+                        <span>Semua</span>
+                        <span class="px-1.5 py-0.2 rounded-full text-[10px]" :class="orderFilter === 'all' ? 'bg-white/20 text-white' : 'bg-slate-200 text-slate-700'" x-text="orders.length"></span>
                     </button>
+
+                    <button
+                        type="button"
+                        @click="orderFilter = 'unpaid'"
+                        class="px-4 py-2 rounded-xl text-xs font-bold transition flex items-center gap-1.5 shrink-0"
+                        :class="orderFilter === 'unpaid' ? 'bg-amber-600 text-white shadow-xs' : 'text-slate-600 hover:text-amber-700 hover:bg-amber-50'"
+                    >
+                        <span>Belum Bayar</span>
+                        <span class="px-1.5 py-0.2 rounded-full text-[10px]" :class="orderFilter === 'unpaid' ? 'bg-white/20 text-white' : 'bg-amber-100 text-amber-800'" x-text="orders.filter(o => o.status === 'unpaid').length"></span>
+                    </button>
+
+                    <button
+                        type="button"
+                        @click="orderFilter = 'packed'"
+                        class="px-4 py-2 rounded-xl text-xs font-bold transition flex items-center gap-1.5 shrink-0"
+                        :class="orderFilter === 'packed' ? 'bg-[#1B2A4A] text-white shadow-xs' : 'text-slate-600 hover:text-[#1B2A4A] hover:bg-slate-100'"
+                    >
+                        <span>Dikemas</span>
+                        <span class="px-1.5 py-0.2 rounded-full text-[10px]" :class="orderFilter === 'packed' ? 'bg-white/20 text-white' : 'bg-slate-200 text-slate-700'" x-text="orders.filter(o => o.status === 'packed').length"></span>
+                    </button>
+
                     <button
                         type="button"
                         @click="orderFilter = 'shipping'"
-                        class="px-4 py-1.5 rounded-xl text-xs font-semibold transition flex items-center gap-1.5"
-                        :class="orderFilter === 'shipping' ? 'bg-blue-600 text-white' : 'bg-blue-50 text-blue-700 hover:bg-blue-100'"
+                        class="px-4 py-2 rounded-xl text-xs font-bold transition flex items-center gap-1.5 shrink-0"
+                        :class="orderFilter === 'shipping' ? 'bg-blue-600 text-white shadow-xs' : 'text-slate-600 hover:text-blue-700 hover:bg-blue-50'"
                     >
-                        <span class="w-2 h-2 rounded-full bg-blue-400 animate-pulse" x-show="orderFilter !== 'shipping'"></span>
-                        <span>Dalam Pengiriman (1)</span>
+                        <span class="w-2 h-2 rounded-full bg-blue-400 animate-pulse" x-show="orderFilter !== 'shipping' && orders.filter(o => o.status === 'shipping').length > 0"></span>
+                        <span>Dikirim</span>
+                        <span class="px-1.5 py-0.2 rounded-full text-[10px]" :class="orderFilter === 'shipping' ? 'bg-white/20 text-white' : 'bg-blue-100 text-blue-800'" x-text="orders.filter(o => o.status === 'shipping').length"></span>
                     </button>
+
                     <button
                         type="button"
                         @click="orderFilter = 'delivered'"
-                        class="px-4 py-1.5 rounded-xl text-xs font-semibold transition"
-                        :class="orderFilter === 'delivered' ? 'bg-emerald-600 text-white' : 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100'"
+                        class="px-4 py-2 rounded-xl text-xs font-bold transition flex items-center gap-1.5 shrink-0"
+                        :class="orderFilter === 'delivered' ? 'bg-emerald-600 text-white shadow-xs' : 'text-slate-600 hover:text-emerald-700 hover:bg-emerald-50'"
                     >
-                        Selesai / Terbeli (2)
+                        <span>Selesai</span>
+                        <span class="px-1.5 py-0.2 rounded-full text-[10px]" :class="orderFilter === 'delivered' ? 'bg-white/20 text-white' : 'bg-emerald-100 text-emerald-800'" x-text="orders.filter(o => o.status === 'delivered').length"></span>
+                    </button>
+
+                    <button
+                        type="button"
+                        @click="orderFilter = 'return'"
+                        class="px-4 py-2 rounded-xl text-xs font-bold transition flex items-center gap-1.5 shrink-0"
+                        :class="orderFilter === 'return' ? 'bg-purple-600 text-white shadow-xs' : 'text-slate-600 hover:text-purple-700 hover:bg-purple-50'"
+                    >
+                        <span>Pengembalian</span>
+                        <span class="px-1.5 py-0.2 rounded-full text-[10px]" :class="orderFilter === 'return' ? 'bg-white/20 text-white' : 'bg-purple-100 text-purple-800'" x-text="orders.filter(o => o.status === 'return').length"></span>
+                    </button>
+
+                    <button
+                        type="button"
+                        @click="orderFilter = 'cancelled'"
+                        class="px-4 py-2 rounded-xl text-xs font-bold transition flex items-center gap-1.5 shrink-0"
+                        :class="orderFilter === 'cancelled' ? 'bg-rose-600 text-white shadow-xs' : 'text-slate-600 hover:text-rose-700 hover:bg-rose-50'"
+                    >
+                        <span>Dibatalkan</span>
+                        <span class="px-1.5 py-0.2 rounded-full text-[10px]" :class="orderFilter === 'cancelled' ? 'bg-white/20 text-white' : 'bg-rose-100 text-rose-800'" x-text="orders.filter(o => o.status === 'cancelled').length"></span>
                     </button>
                 </div>
-
-                <p class="text-xs text-slate-500">
-                    Menampilkan <strong class="text-slate-800" x-text="filteredOrders.length"></strong> transaksi
-                </p>
             </div>
 
+            {{-- Empty State Jika Tidak Ada Pesanan di Tab Ini --}}
+            <template x-if="filteredOrders.length === 0">
+                <div class="bg-white rounded-3xl p-12 text-center border border-slate-200/90 shadow-xs">
+                    <div class="w-16 h-16 bg-slate-50 text-slate-400 rounded-full flex items-center justify-center mx-auto mb-4 border border-slate-100">
+                        <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"/></svg>
+                    </div>
+                    <h3 class="text-base font-bold text-[#1B2A4A] mb-1">Belum Ada Pesanan di Kategori Ini</h3>
+                    <p class="text-xs text-slate-500 mb-6 max-w-sm mx-auto">Semua transaksi Anda yang sesuai dengan filter ini akan muncul di sini secara otomatis.</p>
+                    <a href="{{ route('products.index') }}" class="inline-flex items-center gap-2 px-5 py-2.5 bg-[#1B2A4A] hover:bg-[#243B66] text-white text-xs font-bold uppercase tracking-wider rounded-xl transition shadow-xs">
+                        <span>Belanja Sekarang</span>
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"/></svg>
+                    </a>
+                </div>
+            </template>
+
             {{-- Order List Cards --}}
-            <div class="space-y-6">
+            <div class="space-y-5" x-show="filteredOrders.length > 0">
                 <template x-for="order in filteredOrders" :key="order.id">
-                    <div class="bg-white rounded-3xl p-5 sm:p-7 shadow-sm border border-slate-200/80 transition hover:shadow-md">
+                    <div class="bg-white rounded-3xl p-5 sm:p-7 shadow-xs border border-slate-200/80 transition hover:shadow-md">
 
                         {{-- Card Header: Invoice & Status --}}
                         <div class="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-100">
-                            <div class="flex items-center gap-3">
-                                <span class="font-bold text-sm sm:text-base text-[#1B2A4A]" x-text="'No. Pesanan: #' + order.id"></span>
-                                <span class="text-xs text-slate-400" x-text="'&bull; ' + order.date"></span>
+                            <div class="flex items-center gap-2 sm:gap-3 flex-wrap">
+                                <span class="font-extrabold text-xs sm:text-sm font-mono text-[#1B2A4A]" x-text="order.kode_pesanan || ('#' + order.id)"></span>
+                                <span class="text-[11px] text-slate-400" x-text="'&bull; ' + order.date"></span>
                             </div>
 
-                            {{-- Status Badge --}}
+                            {{-- Status Badge Dinamis --}}
                             <div>
-                                <template x-if="order.status === 'shipping'">
-                                    <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-blue-50 text-blue-700 border border-blue-200">
-                                        <span class="w-2 h-2 rounded-full bg-blue-500 animate-pulse"></span>
-                                        <span>Dalam Pengiriman</span>
+                                <template x-if="order.status === 'unpaid'">
+                                    <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold bg-amber-50 text-amber-700 border border-amber-200">
+                                        <span class="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span>
+                                        <span>Menunggu Pembayaran</span>
                                     </span>
                                 </template>
+
+                                <template x-if="order.status === 'packed'">
+                                    <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">
+                                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 8h14M5 8a2 2 0 110-4h14a2 2 0 110 4M5 8v10a2 2 0 002 2h10a2 2 0 002-2V8m-9 4h4"/></svg>
+                                        <span>Sedang Dikemas</span>
+                                    </span>
+                                </template>
+
+                                <template x-if="order.status === 'shipping'">
+                                    <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold bg-blue-50 text-blue-700 border border-blue-200">
+                                        <span class="w-2 h-2 rounded-full bg-blue-500 animate-pulse"></span>
+                                        <span>Sedang Dikirim</span>
+                                    </span>
+                                </template>
+
                                 <template x-if="order.status === 'delivered'">
-                                    <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                                    <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
                                         <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/></svg>
-                                        <span>Selesai / Terbeli</span>
+                                        <span>Pesanan Selesai</span>
+                                    </span>
+                                </template>
+
+                                <template x-if="order.status === 'return'">
+                                    <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold bg-purple-50 text-purple-700 border border-purple-200">
+                                        <span>Pengembalian</span>
+                                    </span>
+                                </template>
+
+                                <template x-if="order.status === 'cancelled'">
+                                    <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold bg-rose-50 text-rose-700 border border-rose-200">
+                                        <span>Dibatalkan</span>
                                     </span>
                                 </template>
                             </div>
                         </div>
 
-                        {{-- Section Khusus Pengiriman (Jika Order Sedang Dikirim) --}}
-                        <template x-if="order.status === 'shipping'">
-                            <div class="my-4 p-4 rounded-2xl bg-gradient-to-r from-blue-50/60 to-indigo-50/40 border border-blue-100 flex flex-col md:flex-row md:items-center justify-between gap-4">
-                                <div class="space-y-1">
-                                    <div class="flex items-center gap-2">
-                                        <svg class="w-4 h-4 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M13 16V6a1 1 0 00-1-1H4a1 1 0 00-1 1v10a1 1 0 001 1h1m8-1a1 1 0 01-1 1H9m4-1V8a1 1 0 011-1h2.586a1 1 0 01.707.293l3.414 3.414a1 1 0 01.293.707V16a1 1 0 01-1 1h-1m-6-1a1 1 0 001 1h1M5 17a2 2 0 104 0m-4 0a2 2 0 114 0m6 0a2 2 0 104 0m-4 0a2 2 0 114 0"/></svg>
-                                        <span class="text-xs font-bold text-blue-900" x-text="order.courier"></span>
-                                        <span class="text-[11px] font-mono text-blue-700 bg-white px-2 py-0.5 rounded-md border border-blue-200" x-text="order.trackingNumber"></span>
-                                    </div>
-                                    <p class="text-xs text-blue-800" x-text="'Estimasi Tiba: ' + order.estimatedArrival"></p>
-                                </div>
-                                <button
-                                    type="button"
-                                    @click="openTracking(order)"
-                                    class="inline-flex items-center justify-center gap-1.5 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-semibold transition shrink-0 shadow-xs"
-                                >
-                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7"/></svg>
-                                    <span>Lacak Perjalanan Paket</span>
-                                </button>
-                            </div>
-                        </template>
-
                         {{-- Item Produk dalam Pesanan --}}
-                        <div class="divide-y divide-slate-100 my-4">
+                        <div class="divide-y divide-slate-100 my-3">
                             <template x-for="(item, idx) in order.items" :key="idx">
-                                <div class="py-3.5 flex items-center gap-4">
-                                    <img :src="item.image" :alt="item.name" class="w-16 h-16 sm:w-20 sm:h-20 object-cover rounded-xl border border-slate-200 shrink-0">
+                                <div class="py-3 flex items-center gap-4">
+                                    <img :src="item.image" :alt="item.name" class="w-16 h-20 sm:w-18 sm:h-22 object-cover rounded-xl border border-slate-200 shrink-0">
                                     <div class="flex-grow min-w-0">
                                         <h4 class="font-bold text-xs sm:text-sm text-[#1B2A4A] truncate" x-text="item.name"></h4>
-                                        <p class="text-[11px] text-slate-400 mt-0.5" x-text="item.category"></p>
+                                        <p class="text-[10px] text-slate-400 mt-0.5 uppercase tracking-wider" x-text="item.category"></p>
                                         <div class="flex flex-wrap items-center gap-2 mt-1 text-[11px] text-slate-500">
-                                            <span>Warna: <strong class="text-slate-700" x-text="item.color"></strong></span>
-                                            <span>&bull;</span>
                                             <span>Ukuran: <strong class="text-slate-700" x-text="item.size"></strong></span>
                                             <span>&bull;</span>
-                                            <span>Jumlah: <strong class="text-slate-700" x-text="item.qty + 'x'"></strong></span>
+                                            <span>Jumlah: <strong class="text-slate-700" x-text="item.qty + ' barang'"></strong></span>
                                         </div>
                                     </div>
                                     <div class="text-right shrink-0">
@@ -257,50 +320,48 @@
                             </template>
                         </div>
 
-                        {{-- Card Footer: Total & Actions --}}
+                        {{-- Card Footer: Total & Actions Ala Shopee --}}
                         <div class="pt-4 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                             <div>
-                                <span class="text-xs text-slate-400 block">Total Pembayaran:</span>
-                                <span class="text-lg font-black text-[#1B2A4A]" x-text="order.totalFormatted"></span>
-                                <span class="text-[11px] text-slate-500 block" x-text="'Metode: ' + order.paymentMethod"></span>
+                                <span class="text-[11px] text-slate-400 block">Total Pesanan:</span>
+                                <span class="text-base sm:text-lg font-black text-[#1B2A4A]" x-text="order.totalFormatted"></span>
+                                <span class="text-[10px] text-slate-500 block uppercase" x-text="'Metode: ' + order.paymentMethod"></span>
                             </div>
 
                             <div class="flex flex-wrap items-center gap-2 sm:gap-3">
+                                {{-- Aksi 1: Belum Bayar -> Tombol Bayar Sekarang --}}
+                                <template x-if="order.status === 'unpaid'">
+                                    <a
+                                        :href="order.paymentUrl"
+                                        class="px-5 py-2.5 bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold rounded-xl transition shadow-xs flex items-center gap-1.5"
+                                    >
+                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z"/></svg>
+                                        <span>Bayar Sekarang</span>
+                                    </a>
+                                </template>
+
+                                {{-- Aksi 2: Sedang Dikemas --}}
+                                <template x-if="order.status === 'packed'">
+                                    <span class="text-xs text-slate-500 bg-slate-50 border border-slate-200 px-3.5 py-2 rounded-xl font-medium">
+                                        📦 Menunggu penyerahan paket ke kurir
+                                    </span>
+                                </template>
+
+                                {{-- Aksi 3: Sedang Dikirim -> Lacak Paket --}}
                                 <template x-if="order.status === 'shipping'">
-                                    <div class="flex gap-2 w-full sm:w-auto">
-                                        <button
-                                            type="button"
-                                            @click="openTracking(order)"
-                                            class="flex-1 sm:flex-none px-4 py-2.5 bg-[#1B2A4A] hover:bg-[#243B66] text-white text-xs font-semibold rounded-xl transition shadow-xs"
-                                        >
-                                            Rincian Pengiriman
-                                        </button>
-                                        <a
-                                            href="https://wa.me/6281123456789"
-                                            target="_blank"
-                                            class="flex-1 sm:flex-none px-4 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold rounded-xl transition text-center"
-                                        >
-                                            Hubungi Kurir
-                                        </a>
+                                    <div class="flex gap-2">
+                                        <span class="text-xs font-mono text-blue-700 bg-blue-50 border border-blue-200 px-3 py-2 rounded-xl" x-text="order.courier + ': ' + order.trackingNumber"></span>
                                     </div>
                                 </template>
 
-                                <template x-if="order.status === 'delivered'">
-                                    <div class="flex gap-2 w-full sm:w-auto">
-                                        <a
-                                            href="{{ route('products.index') }}"
-                                            class="flex-1 sm:flex-none px-4 py-2.5 bg-[#1B2A4A] hover:bg-[#243B66] text-white text-xs font-semibold rounded-xl transition text-center shadow-xs"
-                                        >
-                                            Beli Lagi
-                                        </a>
-                                        <button
-                                            type="button"
-                                            @click="triggerToast('Invoice pesanan #' + order.id + ' siap diunduh!')"
-                                            class="flex-1 sm:flex-none px-4 py-2.5 bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-semibold rounded-xl transition"
-                                        >
-                                            Unduh Invoice
-                                        </button>
-                                    </div>
+                                {{-- Aksi 4: Selesai / Beli Lagi --}}
+                                <template x-if="order.status === 'delivered' || order.status === 'cancelled'">
+                                    <a
+                                        href="{{ route('products.index') }}"
+                                        class="px-5 py-2.5 bg-[#1B2A4A] hover:bg-[#243B66] text-white text-xs font-bold rounded-xl transition shadow-xs"
+                                    >
+                                        Beli Lagi
+                                    </a>
                                 </template>
                             </div>
                         </div>
@@ -861,109 +922,7 @@
             editAddressForm: {},
             editAccountForm: {},
 
-            orders: [
-                {
-                    id: 'FRV-892410',
-                    date: '08 Nov 2026, 14:30 WIB',
-                    status: 'shipping',
-                    statusLabel: 'Dalam Pengiriman',
-                    courier: 'JNE Express VIP (Reguler)',
-                    trackingNumber: 'JNE-88291048123',
-                    estimatedArrival: 'Besok, 10 Nov 2026 (Estimasi 12:00 - 17:00 WIB)',
-                    totalFormatted: 'Rp1.548.000',
-                    shippingFee: 'Gratis (Voucher VIP)',
-                    paymentMethod: 'BCA Virtual Account (Lunas)',
-                    items: [
-                        {
-                            name: 'Fervent Tech-Pocket Oversized Hoodie',
-                            category: 'Men / Outerwear',
-                            color: 'Charcoal Black',
-                            size: 'L',
-                            qty: 1,
-                            priceFormatted: 'Rp899.000',
-                            image: 'https://images.unsplash.com/photo-1556905055-8f358a7a47b2?auto=format&fit=crop&w=300&q=80'
-                        },
-                        {
-                            name: 'Fervent Minimalist Pleated Trousers',
-                            category: 'Women / Pants',
-                            color: 'Sand Beige',
-                            size: '32',
-                            qty: 1,
-                            priceFormatted: 'Rp649.000',
-                            image: 'https://images.unsplash.com/photo-1509631179647-0177331693ae?auto=format&fit=crop&w=300&q=80'
-                        }
-                    ],
-                    timeline: [
-                        { time: '09 Nov 2026 - 09:30 WIB', text: 'Paket sedang dibawa oleh kurir menuju alamat penerima.', active: true },
-                        { time: '09 Nov 2026 - 04:15 WIB', text: 'Paket telah tiba di Jakarta Selatan Sorting Center Hub.', active: true },
-                        { time: '08 Nov 2026 - 21:00 WIB', text: 'Paket diberangkatkan dari Warehouse Pusat Bandung.', active: true },
-                        { time: '08 Nov 2026 - 18:00 WIB', text: 'Paket selesai dikemas dan siap diserahkan ke kurir JNE.', active: true },
-                        { time: '08 Nov 2026 - 14:35 WIB', text: 'Pembayaran pesanan terkonfirmasi otomatis.', active: true },
-                        { time: '08 Nov 2026 - 14:30 WIB', text: 'Pesanan berhasil dibuat di FERVENT APPAREL.', active: true }
-                    ]
-                },
-                {
-                    id: 'FRV-739102',
-                    date: '24 Okt 2026, 11:15 WIB',
-                    deliveredDate: '27 Okt 2026, 15:40 WIB',
-                    status: 'delivered',
-                    statusLabel: 'Selesai / Terbeli',
-                    courier: 'SiCepat Cargo Express',
-                    trackingNumber: 'SCP-0019284711',
-                    totalFormatted: 'Rp1.948.000',
-                    shippingFee: 'Gratis',
-                    paymentMethod: 'QRIS Gopay (Lunas)',
-                    items: [
-                        {
-                            name: 'Fervent Heavyweight Raw Cut Tee',
-                            category: 'Unisex / T-Shirt',
-                            color: 'Vintage White',
-                            size: 'M',
-                            qty: 2,
-                            priceFormatted: 'Rp598.000',
-                            image: 'https://images.unsplash.com/photo-1521572267360-ee0c2909d518?auto=format&fit=crop&w=300&q=80'
-                        },
-                        {
-                            name: 'Fervent Tailored Wool Trench Coat',
-                            category: 'Luxury Collection',
-                            color: 'Midnight Navy',
-                            size: 'L',
-                            qty: 1,
-                            priceFormatted: 'Rp1.450.000',
-                            image: 'https://images.unsplash.com/photo-1544441893-675973e31985?auto=format&fit=crop&w=300&q=80'
-                        }
-                    ],
-                    timeline: [
-                        { time: '27 Okt 2026 - 15:40 WIB', text: 'Paket telah diterima oleh penerima (Jessica).', active: true },
-                        { time: '27 Okt 2026 - 09:10 WIB', text: 'Paket sedang dalam perjalanan dengan kurir SiCepat.', active: true },
-                        { time: '25 Okt 2026 - 16:00 WIB', text: 'Paket keluar dari Transit Hub Bandung.', active: true },
-                        { time: '24 Okt 2026 - 11:15 WIB', text: 'Pesanan berhasil dibuat & diverifikasi.', active: true }
-                    ]
-                },
-                {
-                    id: 'FRV-618290',
-                    date: '12 Sep 2026, 16:20 WIB',
-                    deliveredDate: '15 Sep 2026, 13:10 WIB',
-                    status: 'delivered',
-                    statusLabel: 'Selesai / Terbeli',
-                    courier: 'JNE Express',
-                    trackingNumber: 'JNE-710294821',
-                    totalFormatted: 'Rp489.000',
-                    shippingFee: 'Rp20.000',
-                    paymentMethod: 'Bank Transfer Mandiri (Lunas)',
-                    items: [
-                        {
-                            name: 'Fervent Essential Relaxed Shirt',
-                            category: 'Men / Casual Shirt',
-                            color: 'Deep Charcoal',
-                            size: 'M',
-                            qty: 1,
-                            priceFormatted: 'Rp489.000',
-                            image: 'https://images.unsplash.com/photo-1596755094514-f87e34085b2c?auto=format&fit=crop&w=300&q=80'
-                        }
-                    ]
-                }
-            ],
+            orders: @json($formattedOrders ?? []),
 
             async init() {
                 // Inisialisasi daftar alamat
@@ -1402,13 +1361,10 @@
             },
 
             get filteredOrders() {
-                if (this.orderFilter === 'shipping') {
-                    return this.orders.filter(o => o.status === 'shipping');
+                if (this.orderFilter === 'all') {
+                    return this.orders;
                 }
-                if (this.orderFilter === 'delivered') {
-                    return this.orders.filter(o => o.status === 'delivered');
-                }
-                return this.orders;
+                return this.orders.filter(o => o.status === this.orderFilter);
             }
         };
     }

@@ -16,8 +16,12 @@
           mobileMenuOpen: false,
           searchOpen: false,
           isLoggedIn: {{ auth()->check() ? 'true' : 'false' }},
-          cartCount: 0,
+          cartCount: {{ auth()->check() ? (int) \App\Models\Keranjang::where('user_id', auth()->id())->sum('kuantitas') : 0 }},
           updateCartCount() {
+              if (this.isLoggedIn) {
+                  // Jika ada event custom dari Cart
+                  return;
+              }
               try {
                   const cart = JSON.parse(localStorage.getItem('fervent_cart') || '[]');
                   this.cartCount = cart.reduce((sum, item) => sum + (parseInt(item.quantity) || 1), 0);
