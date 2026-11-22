@@ -140,10 +140,12 @@
                                           x-text="(currentUser?.isAdmin || currentUser?.role === 'admin') ? 'Administrator' : 'Akun Terverifikasi'"></span>
                                 </div>
                             </div>
-                            <a x-show="currentUser?.isAdmin" href="{{ route('admin.products.index') }}" class="flex items-center gap-2.5 px-3.5 py-2 text-[#1B2A4A] bg-blue-50/60 hover:bg-blue-100/70 transition font-bold">
-                                <svg class="w-4 h-4 text-[#2563EB]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"/></svg>
-                                <span>Dashboard Admin</span>
-                            </a>
+                            <template x-if="currentUser?.role === 'admin'">
+                                <a href="{{ route('admin.variants.index') }}" class="flex items-center gap-2.5 px-3.5 py-2 text-blue-700 bg-blue-50 hover:bg-blue-100/80 transition font-bold text-xs rounded-xl mx-1 mb-1">
+                                    <svg class="w-4 h-4 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/></svg>
+                                    <span>Dashboard Stok & Admin</span>
+                                </a>
+                            </template>
                             <a href="{{ route('profile') }}" class="flex items-center gap-2.5 px-3.5 py-2 text-slate-700 hover:bg-slate-50 hover:text-[#1B2A4A] transition font-medium">
                                 <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/></svg>
                                 <span>Profil Pengguna</span>
@@ -269,13 +271,15 @@
                             <p class="text-[10px] text-slate-500 truncate" x-text="currentUser?.email || ''"></p>
                         </div>
                     </div>
-                    <a x-show="currentUser?.isAdmin" href="{{ route('admin.products.index') }}" class="text-[#1B2A4A] bg-blue-50/70 hover:bg-blue-100/70 px-3 py-2.5 rounded-xl flex items-center justify-between">
-                        <span class="flex items-center gap-2.5 text-xs font-bold">
-                            <svg class="w-4 h-4 text-[#2563EB]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"/></svg>
-                            Dashboard Admin
-                        </span>
-                        <svg class="w-4 h-4 text-[#2563EB]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
-                    </a>
+                    <template x-if="currentUser?.role === 'admin'">
+                        <a href="{{ route('admin.variants.index') }}" class="text-blue-700 bg-blue-50 hover:bg-blue-100/80 px-2.5 py-2 rounded-lg font-bold border border-blue-200 flex items-center justify-between mb-1.5">
+                            <span class="flex items-center gap-2.5 text-xs">
+                                <svg class="w-4 h-4 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/></svg>
+                                Dashboard Stok & Admin
+                            </span>
+                            <svg class="w-4 h-4 text-blue-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
+                        </a>
+                    </template>
                     <a href="{{ route('profile') }}" class="text-slate-700 hover:text-[#1B2A4A] py-2 border-b border-slate-100 flex items-center justify-between">
                         <span class="flex items-center gap-2.5 text-xs font-medium">
                             <svg class="w-4 h-4 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/></svg>

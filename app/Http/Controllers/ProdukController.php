@@ -118,9 +118,16 @@ class ProdukController extends Controller
         }
 
         $produk = DB::transaction(function () use ($validated, $gambarPath) {
-            $hargaCoret = (isset($validated['harga_coret']) && (float) $validated['harga_coret'] > 0)
-                ? $validated['harga_coret']
-                : null;
+            $diskon = isset($validated['diskon']) ? (int) $validated['diskon'] : 0;
+            $hargaDasar = (float) $validated['harga_dasar'];
+            $hargaCoret = !empty($validated['harga_coret']) ? (float) $validated['harga_coret'] : null;
+
+            // Jika admin memasukkan persentase diskon > 0 dan harga coret belum diisi secara manual:
+            // Otomatis jadikan harga awal sebagai harga coret, dan harga_dasar menjadi harga setelah diskon
+            if ($diskon > 0 && empty($hargaCoret)) {
+                $hargaCoret = $hargaDasar;
+                $hargaDasar = round($hargaCoret * (1 - ($diskon / 100)), 2);
+            }
 
             $produk = Produk::create([
                 'kategori_id' => $validated['kategori_id'],
@@ -128,11 +135,11 @@ class ProdukController extends Controller
                 'brand' => $validated['brand'] ?? 'FERVENT ATELIER',
                 'sku' => $validated['sku'] ?? null,
                 'deskripsi' => $validated['deskripsi'] ?? null,
-                'harga_dasar' => $validated['harga_dasar'],
+                'harga_dasar' => $hargaDasar,
                 'harga_coret' => $hargaCoret,
-                'diskon' => $validated['diskon'] ?? 0,
+                'diskon' => $diskon,
                 'rating' => $validated['rating'] ?? 0,
-                'badge' => $validated['badge'] ?? null,
+                'badge' => $validated['badge'] ?? ($diskon > 0 ? 'SALE' : null),
                 'status' => $validated['status'] ?? 'active',
                 'gambar' => $gambarPath,
             ]);
@@ -260,7 +267,7 @@ class ProdukController extends Controller
         }
 
         $produk = DB::transaction(function () use ($produk, $validated) {
-            $updatable = collect($validated)->only([
+            $dataToUpdate = collect($validated)->only([
                 'kategori_id',
                 'nama_produk',
                 'brand',
@@ -273,29 +280,31 @@ class ProdukController extends Controller
                 'badge',
                 'status',
                 'gambar',
-            ])->all();
+            ])->filter(fn ($val) => ! is_null($val))->all();
 
-            // Pastikan field nullable tetap dapat dikosongkan admin saat edit (mis. menghapus harga coret / diskon / badge)
-            if (array_key_exists('harga_coret', $updatable)) {
-                $updatable['harga_coret'] = (! is_null($updatable['harga_coret']) && (float) $updatable['harga_coret'] > 0)
-                    ? $updatable['harga_coret']
-                    : null;
-            }
-            if (array_key_exists('diskon', $updatable)) {
-                $updatable['diskon'] = is_null($updatable['diskon']) ? 0 : (int) $updatable['diskon'];
-            }
-            if (array_key_exists('badge', $updatable) && empty($updatable['badge'])) {
-                $updatable['badge'] = null;
-            }
-
-            // Jangan timpa field non-nullable ber-default dengan null apabila dikirim kosong
-            foreach (['brand', 'rating', 'status'] as $nonNullable) {
-                if (array_key_exists($nonNullable, $updatable) && is_null($updatable[$nonNullable])) {
-                    unset($updatable[$nonNullable]);
+            // Otomatisasi diskon & harga coret jika diubah
+            if (array_key_exists('diskon', $dataToUpdate)) {
+                $diskon = (int) $dataToUpdate['diskon'];
+                if ($diskon > 0) {
+                    $hargaAwal = (float) ($dataToUpdate['harga_coret'] ?? $produk->harga_coret ?? $dataToUpdate['harga_dasar'] ?? $produk->harga_dasar);
+                    $dataToUpdate['harga_coret'] = $hargaAwal;
+                    $dataToUpdate['harga_dasar'] = round($hargaAwal * (1 - ($diskon / 100)), 2);
+                    if (empty($dataToUpdate['badge']) && empty($produk->badge)) {
+                        $dataToUpdate['badge'] = 'SALE';
+                    }
+                } else {
+                    $dataToUpdate['diskon'] = 0;
+                    if ($produk->harga_coret && $produk->harga_coret > $produk->harga_dasar) {
+                        $dataToUpdate['harga_dasar'] = $produk->harga_coret;
+                    }
+                    $dataToUpdate['harga_coret'] = null;
+                    if (($dataToUpdate['badge'] ?? $produk->badge) === 'SALE') {
+                        $dataToUpdate['badge'] = null;
+                    }
                 }
             }
 
-            $produk->update($updatable);
+            $produk->update($dataToUpdate);
 
             // Update varian jika dikirim
             if (isset($validated['varian'])) {
@@ -362,5 +371,37 @@ class ProdukController extends Controller
         }
 
         return redirect()->route('admin.products.index')->with('success', 'Produk "' . $namaProduk . '" berhasil dihapus!');
+    }
+
+    /**
+     * Endpoint API / Backend untuk mengatur persentase diskon per produk secara cepat.
+     * Otomatis mengkalkulasi harga_coret (harga asli) dan harga_dasar (setelah diskon).
+     */
+    public function updateDiscount(Request $request, $id): JsonResponse|RedirectResponse
+    {
+        $validated = $request->validate([
+            'diskon' => 'required|integer|min:0|max:100',
+        ]);
+
+        $produk = Produk::findOrFail($id);
+        $produk->setDiscountPercentage((int) $validated['diskon']);
+        $produk->save();
+
+        if ($request->wantsJson()) {
+            return response()->json([
+                'success' => true,
+                'message' => 'Diskon produk berhasil diperbarui',
+                'data' => [
+                    'id_produk' => $produk->id_produk,
+                    'nama_produk' => $produk->nama_produk,
+                    'diskon' => $produk->diskon,
+                    'harga_dasar' => (float) $produk->harga_dasar,
+                    'harga_coret' => $produk->harga_coret ? (float) $produk->harga_coret : null,
+                    'nominal_diskon' => $produk->nominal_diskon,
+                ],
+            ]);
+        }
+
+        return redirect()->back()->with('success', "Diskon {$produk->nama_produk} berhasil diubah menjadi {$produk->diskon}%");
     }
 }

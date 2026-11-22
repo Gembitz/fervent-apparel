@@ -116,7 +116,69 @@
                 </div>
 
                 {{-- Harga & Diskon --}}
-                @include('admin.products._price_discount_card')
+                <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-6">
+                    <h2 class="text-sm font-bold text-[#1B2A4A] uppercase tracking-wider mb-5 flex items-center gap-2">
+                        <svg class="w-4 h-4 text-[#2563EB]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                        </svg>
+                        Harga & Diskon
+                    </h2>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4" x-data="{
+                        hargaAwal: '{{ old('harga_coret', $product->harga_coret ?: $product->harga_dasar) }}',
+                        diskonPersen: '{{ old('diskon', $product->diskon ?: 0) }}',
+                        hargaJual: '{{ old('harga_dasar', $product->harga_dasar) }}',
+                        recalc() {
+                            let ha = parseFloat(this.hargaAwal) || 0;
+                            let dp = parseFloat(this.diskonPersen) || 0;
+                            if (ha > 0 && dp > 0) {
+                                this.hargaJual = Math.round(ha * (1 - (dp / 100)));
+                            } else if (ha > 0 && dp === 0) {
+                                this.hargaJual = ha;
+                            }
+                        }
+                    }">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1.5">Harga Normal / Asli (Rp)</label>
+                            <input
+                                type="number"
+                                name="harga_coret"
+                                x-model="hargaAwal"
+                                @input="recalc()"
+                                min="0"
+                                class="w-full text-sm border border-slate-200 rounded-xl px-4 py-3 text-slate-700 focus:ring-2 focus:ring-[#2563EB]/20 focus:border-[#2563EB] transition"
+                            >
+                            <p class="text-[11px] text-slate-400 mt-1">Harga normal sebelum dipotong diskon.</p>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1.5">Diskon (%)</label>
+                            <input
+                                type="number"
+                                name="diskon"
+                                x-model="diskonPersen"
+                                @input="recalc()"
+                                min="0" max="100"
+                                class="w-full text-sm border border-slate-200 rounded-xl px-4 py-3 text-slate-700 focus:ring-2 focus:ring-[#2563EB]/20 focus:border-[#2563EB] transition"
+                            >
+                            <p class="text-[11px] text-slate-400 mt-1">Ubah ke 0 untuk menghapus diskon.</p>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1.5">Harga Akhir / Bayar (Rp) <span class="text-rose-500">*</span></label>
+                            <input
+                                type="number"
+                                name="harga_dasar"
+                                x-model="hargaJual"
+                                min="0"
+                                class="w-full text-sm border border-slate-200 rounded-xl px-4 py-3 text-slate-700 font-bold focus:ring-2 focus:ring-[#2563EB]/20 focus:border-[#2563EB] transition @error('harga_dasar') border-rose-400 @enderror"
+                                required
+                            >
+                            <p class="text-[11px] text-blue-600 mt-1 font-medium">Harga aktual yang dibayar pembeli.</p>
+                            @error('harga_dasar')
+                                <p class="text-xs text-rose-500 mt-1">{{ $message }}</p>
+                            @enderror
+                        </div>
+                    </div>
+                </div>
 
                 {{-- Varian SKU yang ada --}}
                 @if($product->varianSkus->count())
