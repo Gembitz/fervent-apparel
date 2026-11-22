@@ -99,6 +99,10 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->group(function () {
     // Alias API admin.produk untuk kompatibilitas
     Route::apiResource('produk', ProdukController::class)->names('admin.produk');
 
+    // Endpoint Backend Khusus Pengaturan Diskon Produk
+    Route::patch('/products/{id}/discount', [ProdukController::class, 'updateDiscount'])->name('admin.products.discount');
+    Route::post('/products/{id}/discount', [ProdukController::class, 'updateDiscount']);
+
     // Pengelolaan Stok & Varian (Frontend Views)
     Route::get('/variants', [VarianSkuController::class, 'index'])->name('admin.variants.index');
     Route::get('/variants/create', [VarianSkuController::class, 'create'])->name('admin.variants.create');
