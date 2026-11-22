@@ -75,10 +75,13 @@ class ProductController extends Controller
 
     public function index(Request $request, $category = null)
     {
-        // Redirect jika kategori men
+        // Redirect jika kategori men atau sale
         $catParam = strtolower($category ?? $request->query('category') ?? '');
         if ($catParam === 'men' || $request->segment(2) === 'men') {
             return view('layout.age.men');
+        }
+        if ($catParam === 'sale' || $request->segment(2) === 'sale') {
+            return redirect()->route('sale.index');
         }
 
         // Query builder produk aktif
@@ -89,20 +92,23 @@ class ProductController extends Controller
         if ($request->filled('q')) {
             $keyword = trim($request->query('q'));
             $query->where(function (Builder $q) use ($keyword) {
-                $q->where('nama_produk', 'ILIKE', "%{$keyword}%")
-                  ->orWhere('deskripsi', 'ILIKE', "%{$keyword}%")
-                  ->orWhere('brand', 'ILIKE', "%{$keyword}%")
+                $q->where('nama_produk', 'LIKE', "%{$keyword}%")
+                  ->orWhere('deskripsi', 'LIKE', "%{$keyword}%")
+                  ->orWhere('brand', 'LIKE', "%{$keyword}%")
                   ->orWhereHas('kategori', function (Builder $kq) use ($keyword) {
-                      $kq->where('nama_kategori', 'ILIKE', "%{$keyword}%")
-                         ->orWhere('trend_style', 'ILIKE', "%{$keyword}%")
-                         ->orWhere('bahan', 'ILIKE', "%{$keyword}%");
+                      $kq->where('nama_kategori', 'LIKE', "%{$keyword}%")
+                         ->orWhere('trend_style', 'LIKE', "%{$keyword}%")
+                         ->orWhere('bahan', 'LIKE', "%{$keyword}%");
                   });
             });
         }
 
         // 2. Filter Kategori (Bisa berupa single slug/string atau array kategori)
         $selectedCategories = [];
-        if ($request->has('categories')) {
+        if ($catParam === 'new-release' || $catParam === 'new release') {
+            // New Release: tampilkan produk bertanda NEW atau produk-produk terbaru
+            $query->orderByDesc('id_produk');
+        } elseif ($request->has('categories')) {
             $selectedCategories = (array) $request->query('categories');
         } elseif ($category) {
             $selectedCategories = [Str::title(str_replace('-', ' ', $category))];
@@ -114,7 +120,7 @@ class ProductController extends Controller
             $query->whereHas('kategori', function (Builder $q) use ($selectedCategories) {
                 $q->where(function (Builder $subQ) use ($selectedCategories) {
                     foreach ($selectedCategories as $cat) {
-                        $subQ->orWhere('nama_kategori', 'ILIKE', "%{$cat}%");
+                        $subQ->orWhere('nama_kategori', 'LIKE', "%{$cat}%");
                     }
                 });
             });
@@ -127,7 +133,7 @@ class ProductController extends Controller
             $query->whereHas('kategori', function (Builder $q) use ($selectedTrends) {
                 $q->where(function (Builder $subQ) use ($selectedTrends) {
                     foreach ($selectedTrends as $trend) {
-                        $subQ->orWhere('trend_style', 'ILIKE', "%{$trend}%");
+                        $subQ->orWhere('trend_style', 'LIKE', "%{$trend}%");
                     }
                 });
             });
@@ -140,7 +146,7 @@ class ProductController extends Controller
             $query->whereHas('kategori', function (Builder $q) use ($selectedBahan) {
                 $q->where(function (Builder $subQ) use ($selectedBahan) {
                     foreach ($selectedBahan as $b) {
-                        $subQ->orWhere('bahan', 'ILIKE', "%{$b}%");
+                        $subQ->orWhere('bahan', 'LIKE', "%{$b}%");
                     }
                 });
             });
@@ -322,7 +328,18 @@ class ProductController extends Controller
             });
         }
 
-        // 5. Fallback ke produk aktif pertama jika tidak ditemukan
+        // 5. Fallback cerdas: jika slug mengindikasikan produk pria, fallback ke produk pria pertama
+        if (! $produk) {
+            $targetSlug = Str::slug($slug);
+            if (Str::contains($targetSlug, ['men', 'kemeja', 'chino', 'polo', 'bomber', 'flannel', 'denim', 'pria', 'suit', 'oxford'])) {
+                $produk = Produk::with(['kategori', 'varianSkus'])
+                    ->whereHas('kategori', fn($q) => $q->where('nama_kategori', 'LIKE', '%Men%'))
+                    ->where('status', 'active')
+                    ->first();
+            }
+        }
+
+        // 6. Fallback final ke produk aktif pertama jika tidak ditemukan
         if (! $produk) {
             $produk = Produk::with(['kategori', 'varianSkus'])->where('status', 'active')->first();
         }

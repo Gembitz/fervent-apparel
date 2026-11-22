@@ -46,7 +46,7 @@
                     <a href="{{ route('collections.index') }}" class="text-slate-600 hover:text-[#1B2A4A] transition py-1">
                         Collections
                     </a>
-                    <a href="{{ route('products.index') }}" class="text-[#DC2626] hover:text-red-700 font-bold transition py-1">
+                    <a href="{{ route('sale.index') }}" class="text-[#DC2626] hover:text-red-700 font-bold transition py-1 relative after:absolute after:bottom-0 after:left-0 after:right-0 after:h-0.5 after:bg-[#DC2626] {{ request()->routeIs('sale.*') ? 'after:block' : 'after:hidden' }}">
                         Sale
                     </a>
                 </nav>
@@ -254,9 +254,9 @@
                     <span>Curated Lookbook</span>
                     <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
                 </a>
-                <a href="{{ route('products.index') }}" class="text-[#DC2626] hover:text-red-700 py-2 border-b border-slate-100 flex items-center justify-between">
-                    <span>Sale / Clearance</span>
-                    <span class="text-[10px] bg-red-100 text-[#DC2626] px-2 py-0.5 rounded-full font-bold">UP TO 50%</span>
+                <a href="{{ route('sale.index') }}" class="text-[#DC2626] hover:text-red-700 py-2 border-b border-slate-100 flex items-center justify-between font-bold">
+                    <span>Flash Sale Spesial</span>
+                    <span class="text-[10px] bg-red-100 text-[#DC2626] px-2 py-0.5 rounded-full font-bold">UP TO 60%</span>
                 </a>
                 {{-- Section Akun Mobile: Berubah sesuai status login --}}
                 <div x-show="isLoggedIn" class="pt-2 border-t border-slate-100 space-y-2">
