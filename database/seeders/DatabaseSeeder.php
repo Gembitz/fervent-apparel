@@ -33,16 +33,8 @@ class DatabaseSeeder extends Seeder
             );
         }
 
-        // Buat akun Admin utama
-        User::updateOrCreate(
-            ['email' => 'admin@fervent.com'],
-            [
-                'name' => 'Administrator Fervent',
-                'password' => Hash::make('password123'),
-                'role' => 'admin',
-                'poin_reward' => 0,
-            ]
-        );
+        // Buat akun Admin utama melalui AdminUserSeeder
+        $this->call(AdminUserSeeder::class);
 
         // Buat contoh akun Pelanggan untuk testing
         User::updateOrCreate(
@@ -52,7 +44,11 @@ class DatabaseSeeder extends Seeder
                 'password' => Hash::make('password123'),
                 'role' => 'pelanggan',
                 'poin_reward' => 100,
+                'email_verified_at' => now(),
             ]
         );
+
+        // Seeder Produk & Varian SKU awal
+        $this->call(ProdukSeeder::class);
     }
 }

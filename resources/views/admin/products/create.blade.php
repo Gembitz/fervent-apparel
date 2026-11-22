@@ -11,7 +11,7 @@
 @endsection
 
 @section('content')
-<div x-data="productForm()">
+<div x-data="buildProductForm(@js(old('harga_dasar', '')), @js(old('harga_coret', '')), @js(old('diskon', 0)))">
 
     {{-- Page Header --}}
     <div class="flex items-center justify-between mb-6">
@@ -236,10 +236,10 @@
                                         class="sr-only peer"
                                     >
                                     <span
-                                        class="w-9 h-9 rounded-full border-2 flex items-center justify-center transition-all duration-200 hover:scale-110 peer-checked:ring-2 peer-checked:ring-offset-2 peer-checked:ring-[#2563EB] peer-checked:scale-110"
+                                        class="w-9 h-9 rounded-full border-2 flex items-center justify-center transition-all duration-200 hover:scale-110 peer-checked:ring-2 peer-checked:ring-offset-2 peer-checked:ring-[#2563EB] peer-checked:scale-110 peer-checked:[&>svg]:block [&>svg]:hidden"
                                         style="background-color: {{ $color['hex'] }}; border-color: {{ $color['hex'] === '#F9FAFB' ? '#d1d5db' : $color['hex'] }};"
                                     >
-                                        <svg class="w-4 h-4 hidden peer-checked:block {{ $color['hex'] === '#F9FAFB' ? 'text-slate-700' : 'text-white' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <svg class="w-4 h-4 {{ $color['hex'] === '#F9FAFB' ? 'text-slate-700' : 'text-white' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"/>
                                         </svg>
                                     </span>
@@ -412,21 +412,4 @@
 </div>
 @endsection
 
-@push('scripts')
-<script>
-    function productForm() {
-        return {
-            imagePreview: null,
-
-            previewImage(event) {
-                const file = event.target.files[0];
-                if (file) {
-                    const reader = new FileReader();
-                    reader.onload = (e) => { this.imagePreview = e.target.result; };
-                    reader.readAsDataURL(file);
-                }
-            },
-        }
-    }
-</script>
-@endpush
+@include('admin.products._product_form_script')

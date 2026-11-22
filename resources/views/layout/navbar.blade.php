@@ -19,7 +19,7 @@
 <header class="bg-white/95 backdrop-blur-md sticky top-0 z-40 border-b border-slate-200/80 shadow-xs">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div class="flex items-center justify-between h-18">
-            
+
             <!-- Left: Mobile Menu Toggle & Desktop Brand Navigation -->
             <div class="flex items-center space-x-6">
                 <button type="button" @click="mobileMenuOpen = !mobileMenuOpen" class="lg:hidden p-2 -ml-2 text-slate-700 hover:text-[#1B2A4A] focus:outline-hidden" aria-label="Menu">
@@ -75,7 +75,7 @@
 
                 <!-- Account Dropdown & Profile Link -->
                 <div class="relative hidden sm:block" x-data="{ accountMenu: false }" @click.outside="accountMenu = false">
-                    
+
                     <!-- Kondisi 1: Pengguna Sudah Masuk (Logged In) -->
                     <template x-if="isLoggedIn">
                         <div class="flex items-center gap-1.5">
@@ -134,6 +134,10 @@
                                 <p class="font-bold text-[#1B2A4A] text-xs truncate" x-text="currentUser?.fullName || 'Member FERVENT'"></p>
                                 <p class="text-[10px] text-slate-500 truncate mt-0.5" x-text="currentUser?.email || ''"></p>
                                 <div class="mt-1.5 flex items-center gap-1.5">
+                                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                                    <span class="text-[9px] uppercase tracking-wider font-semibold"
+                                          :class="currentUser?.isAdmin || currentUser?.role === 'admin' ? 'text-indigo-700' : 'text-emerald-700'"
+                                          x-text="(currentUser?.isAdmin || currentUser?.role === 'admin') ? 'Administrator' : 'Akun Terverifikasi'"></span>
                                 </div>
                             </div>
                             <template x-if="currentUser?.role === 'admin'">
@@ -177,11 +181,6 @@
                                 <svg class="w-4 h-4 text-[#2563EB]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z"/></svg>
                                 Daftar Akun Baru
                             </a>
-                            <div class="border-t border-slate-100 my-1"></div>
-                            <a href="{{ route('forgot-password') }}" class="flex items-center gap-2.5 px-3 py-1.5 text-slate-500 hover:bg-slate-50 hover:text-slate-800 transition text-[11px]">
-                                <svg class="w-3.5 h-3.5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z"/></svg>
-                                Lupa Kata Sandi?
-                            </a>
                         </div>
                     </div>
                 </div>
@@ -199,8 +198,7 @@
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"/>
                     </svg>
-                    <span class="absolute -top-1 -right-1 bg-[#1B2A4A] text-white text-[10px] font-bold w-4 h-4 rounded-full flex items-center justify-center">
-                        2
+                    <span x-show="cartCount > 0" x-text="cartCount" class="absolute -top-1 -right-1 bg-[#DC2626] text-white text-[10px] font-bold w-4 h-4 rounded-full flex items-center justify-center animate-pulse">
                     </span>
                 </a>
             </div>

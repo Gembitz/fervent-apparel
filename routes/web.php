@@ -1,19 +1,22 @@
 <?php
 
+use App\Http\Controllers\AlamatPengirimanController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\CartController;
+use App\Http\Controllers\CheckoutController;
 use App\Http\Controllers\ForgotPasswordController;
 use App\Http\Controllers\GoogleAuthController;
 use App\Http\Controllers\HomeController;
+use App\Http\Controllers\LaporanController;
 use App\Http\Controllers\ProductController;
 use App\Http\Controllers\ProdukController;
+use App\Http\Controllers\RajaOngkirController;
 use App\Http\Controllers\VarianSkuController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', [HomeController::class, 'index'])->name('home');
 Route::get('/collections/{category?}', [ProductController::class, 'index'])->name('products.index');
 Route::get('/products/{slug}', [ProductController::class, 'show'])->name('products.show');
-Route::get('/cart', [CartController::class, 'index'])->name('cart.index');
 
 // Men's Collection — tampilan saja, belum terhubung database
 Route::get('/men', function () {
@@ -58,7 +61,24 @@ Route::middleware('auth')->group(function () {
         ->name('verification.send');
 
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
+
+    // Buku Alamat Pengiriman Pelanggan (Backend CRUD)
+    Route::prefix('alamat-pengiriman')->name('alamat.')->group(function () {
+        Route::get('/', [AlamatPengirimanController::class, 'index'])->name('index');
+        Route::post('/', [AlamatPengirimanController::class, 'store'])->name('store');
+        Route::get('/{id}', [AlamatPengirimanController::class, 'show'])->name('show');
+        Route::put('/{id}', [AlamatPengirimanController::class, 'update'])->name('update');
+        Route::patch('/{id}', [AlamatPengirimanController::class, 'update'])->name('patch');
+        Route::delete('/{id}', [AlamatPengirimanController::class, 'destroy'])->name('destroy');
+        Route::post('/{id}/set-utama', [AlamatPengirimanController::class, 'setUtama'])->name('set-utama');
+    });
 });
+
+// ─── Owner & Admin: Laporan Keuangan & Statistik Penjualan (Frontend Views) ───
+Route::get('/admin/reports', [LaporanController::class, 'index'])->name('admin.reports.index');
+Route::get('/admin/reports/export/excel', [LaporanController::class, 'exportExcel'])->name('admin.reports.export.excel');
+Route::get('/admin/reports/export/pdf', [LaporanController::class, 'exportPdf'])->name('admin.reports.export.pdf');
+Route::get('/owner/reports', [LaporanController::class, 'index'])->name('owner.reports.index');
 
 // ─── Admin Dashboard & Manajemen Produk ───
 Route::middleware(['auth', 'admin'])->prefix('admin')->group(function () {
@@ -94,7 +114,136 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->group(function () {
     Route::delete('/variants/{id}', [VarianSkuController::class, 'destroy'])->name('admin.variants.destroy');
 });
 
-// Profile & Order/Location Management (tampilan saja, belum terhubung database)
-Route::get('/profile', function () {
-    return view('auth.profile');
-})->name('profile');
+// Profile & Order/Location Management
+Route::middleware('auth')->group(function () {
+    Route::get('/profile', function () {
+        $user = Auth::user();
+        $userAddresses = \App\Models\AlamatPengiriman::where('user_id', $user->id)
+            ->orderByDesc('is_utama')
+            ->orderBy('id_alamat', 'asc')
+            ->get();
+
+        // Inisialisasi 1 alamat utama jika user belum punya alamat sama sekali
+        if ($userAddresses->isEmpty()) {
+            $default = \App\Models\AlamatPengiriman::create([
+                'user_id' => $user->id,
+                'label' => 'Rumah Utama',
+                'nama_penerima' => $user->name,
+                'nomor_telepon' => $user->nomor_telepon ?? '0812-3456-7890',
+                'provinsi' => 'Jawa Tengah',
+                'kota' => 'Semarang',
+                'kecamatan' => 'Semarang Tengah',
+                'kode_pos' => '50135',
+                'alamat_lengkap' => 'Jl. Pandanaran No. 58, RT 02 / RW 04',
+                'catatan_patokan' => 'Pagar putih dekat minimarket',
+                'koordinat_gps' => '-6.9904, 110.4229',
+                'is_utama' => true,
+            ]);
+            $userAddresses = collect([$default]);
+        }
+
+        // Ambil riwayat pesanan riil milik user yang sedang login beserta seluruh relasinya
+        $ordersRaw = \App\Models\Pesanan::with([
+            'detailPesanan.varianSku.produk',
+            'pembayaran',
+            'pengiriman',
+            'alamatPengiriman'
+        ])
+        ->where('user_id', $user->id)
+        ->latest('id_pesanan')
+        ->get();
+
+        $formattedOrders = $ordersRaw->map(function ($order) {
+            $statusPesanan = strtolower($order->status_pesanan ?? 'pending');
+            $statusBayar = strtolower($order->pembayaran?->status_bayar ?? 'unpaid');
+
+            // Pemetaan Kategori Tab Shopee: unpaid, packed, shipping, delivered, return, cancelled
+            $category = 'packed'; // default
+            $statusLabel = 'Dikemas (Sedang Disiapkan)';
+
+            if (in_array($statusPesanan, ['dibatalkan', 'cancelled', 'kadaluarsa', 'expire'])) {
+                $category = 'cancelled';
+                $statusLabel = 'Dibatalkan';
+            } elseif (in_array($statusPesanan, ['pengembalian', 'return', 'refund'])) {
+                $category = 'return';
+                $statusLabel = 'Pengembalian Barang / Dana';
+            } elseif ($statusPesanan === 'selesai' || in_array($statusBayar, ['selesai', 'completed'])) {
+                $category = 'delivered';
+                $statusLabel = 'Pesanan Selesai';
+            } elseif ($statusPesanan === 'dikirim' || in_array($order->pengiriman?->status_pengiriman, ['shipping', 'dikirim', 'on_delivery'])) {
+                $category = 'shipping';
+                $statusLabel = 'Sedang Dikirim';
+            } elseif ($statusPesanan === 'diproses' || in_array($statusBayar, ['paid', 'settlement'])) {
+                $category = 'packed';
+                $statusLabel = 'Dikemas (Siap Dikirim)';
+            } else {
+                $category = 'unpaid';
+                $statusLabel = 'Belum Bayar (Menunggu Pembayaran)';
+            }
+
+            $items = $order->detailPesanan->map(function ($detail) {
+                $prod = $detail->varianSku?->produk;
+                $var = $detail->varianSku;
+                return [
+                    'name'           => $prod?->nama_produk ?? 'Pakaian Fervent',
+                    'category'       => $prod?->kategori ?? 'Koleksi Fervent',
+                    'color'          => $var?->warna ?? '#1B2A4A',
+                    'size'           => $var?->ukuran ?? 'All Size',
+                    'qty'            => (int) $detail->kuantitas,
+                    'price'          => (float) ($prod?->harga_dasar ?? 0),
+                    'priceFormatted' => 'Rp' . number_format($detail->subtotal_harga ?: (($prod?->harga_dasar ?? 0) * $detail->kuantitas), 0, ',', '.'),
+                    'image'          => $prod?->gambar ?: 'https://images.unsplash.com/photo-1584273143981-41c073dfe8f8?auto=format&fit=crop&w=300&q=80',
+                ];
+            })->values()->all();
+
+            $metode = strtoupper(str_replace('_', ' ', $order->pembayaran?->metode_bayar ?? $order->metode_pembayaran_dipilih ?? 'QRIS'));
+
+            return [
+                'id'               => $order->id_pesanan,
+                'kode_pesanan'     => $order->kode_pesanan,
+                'date'             => $order->created_at ? $order->created_at->translatedFormat('d M Y, H:i') . ' WIB' : date('d M Y, H:i') . ' WIB',
+                'status'           => $category,
+                'statusPesanan'    => $statusPesanan,
+                'statusBayar'      => $statusBayar,
+                'statusLabel'      => $statusLabel,
+                'courier'          => $order->pengiriman?->nama_kurir ?: 'JNE Express',
+                'trackingNumber'   => $order->pengiriman?->nomor_resi ?: ('FRV' . date('Ymd', strtotime($order->created_at)) . $order->id_pesanan),
+                'estimatedArrival' => 'Estimasi 2-3 hari kerja',
+                'total'            => (float) $order->total_tagihan,
+                'totalFormatted'   => 'Rp' . number_format($order->total_tagihan, 0, ',', '.'),
+                'paymentMethod'    => $metode,
+                'vaNumber'         => $order->pembayaran?->va_number ?: ($order->pembayaran?->bill_key ?? null),
+                'qrCodeUrl'        => $order->pembayaran?->qr_code_url ?? null,
+                'paymentUrl'       => route('checkout.success', ['id' => $order->id_pesanan]),
+                'items'            => $items,
+            ];
+        })->values()->all();
+
+        return view('auth.profile', compact('userAddresses', 'formattedOrders'));
+    })->name('profile');
+
+    // Web CRUD Buku Alamat Pengiriman Pelanggan
+    Route::post('/alamat-pengiriman', [\App\Http\Controllers\AlamatPengirimanController::class, 'store'])->name('alamat.store');
+    Route::put('/alamat-pengiriman/{id}', [\App\Http\Controllers\AlamatPengirimanController::class, 'update'])->name('alamat.update');
+    Route::delete('/alamat-pengiriman/{id}', [\App\Http\Controllers\AlamatPengirimanController::class, 'destroy'])->name('alamat.destroy');
+    Route::post('/alamat-pengiriman/{id}/utama', [\App\Http\Controllers\AlamatPengirimanController::class, 'setUtama'])->name('alamat.utama');
+
+    // Cart & Checkout Routes (Wajib Login)
+    Route::get('/checkout', [CartController::class, 'checkout'])->name('checkout');
+    Route::post('/checkout/process', [CheckoutController::class, 'store'])->name('checkout.process');
+    Route::get('/checkout/status/{id}', [CheckoutController::class, 'checkStatus'])->name('checkout.status');
+    Route::get('/checkout/success/{id?}', [CheckoutController::class, 'success'])->name('checkout.success');
+    Route::post('/cart/add', [CartController::class, 'addToCart'])->name('cart.add');
+    Route::post('/cart/update', [CartController::class, 'updateCart'])->name('cart.update');
+    Route::post('/cart/remove', [CartController::class, 'removeFromCart'])->name('cart.remove');
+});
+
+// Keranjang belanja - redirect ke login jika belum login
+Route::get('/cart', [CartController::class, 'index'])->name('cart.index');
+
+// RajaOngkir Web Routes
+Route::prefix('rajaongkir')->group(function () {
+    Route::get('/provinces', [RajaOngkirController::class, 'getProvinces'])->name('rajaongkir.provinces');
+    Route::get('/cities/{provinceId}', [RajaOngkirController::class, 'getCities'])->name('rajaongkir.cities');
+    Route::post('/check-cost', [RajaOngkirController::class, 'checkCost'])->name('rajaongkir.cost');
+});

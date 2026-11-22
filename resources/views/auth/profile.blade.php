@@ -5,250 +5,7 @@
 @section('content')
 <div
     class="min-h-screen bg-[#FBFBFB] py-8 sm:py-12"
-    x-data="{
-        activeTab: new URLSearchParams(window.location.search).get('tab') || 'orders', // 'orders', 'address', 'account'
-        orderFilter: 'all', // 'all', 'shipping', 'delivered'
-        trackingModalOpen: false,
-        selectedOrderForTracking: null,
-        editAddressMode: false,
-        editAccountMode: false,
-        toastMessage: '',
-        showToast: false,
-
-        user: {
-            fullName: '{{ auth()->check() ? auth()->user()->name : 'Jessica Pratama' }}',
-            email: '{{ auth()->check() ? auth()->user()->email : 'jessica@fervent.com' }}',
-            phone: '{{ auth()->check() && !empty(auth()->user()->nomor_telepon) ? auth()->user()->nomor_telepon : '0812-3456-7890' }}',
-            memberTier: '{{ auth()->check() && auth()->user()->role === "admin" ? "FERVENT Administrator" : "FERVENT VIP Black Tier" }}',
-            joinedDate: '{{ auth()->check() && auth()->user()->created_at ? auth()->user()->created_at->translatedFormat("F Y") : "Januari 2025" }}'
-        },
-
-        address: {
-            label: 'Rumah Utama',
-            receiverName: 'Jessica Pratama',
-            phone: '0812-3456-7890',
-            province: 'DKI Jakarta',
-            city: 'Jakarta Selatan',
-            district: 'Kebayoran Baru',
-            postalCode: '12160',
-            street: 'Jl. Senopati No. 42B, RT 003 / RW 002',
-            notes: 'Pagar warna hitam di seberang kedai kopi. Jika sedang tidak ada orang di rumah, paket bisa dititipkan ke pos satpam jaga.',
-            coordinates: '-6.2297, 106.8075',
-            isDefault: true
-        },
-
-        editAddressForm: {},
-        editAccountForm: {},
-
-        orders: [
-            {
-                id: 'FRV-892410',
-                date: '08 Nov 2026, 14:30 WIB',
-                status: 'shipping',
-                statusLabel: 'Dalam Pengiriman',
-                courier: 'JNE Express VIP (Reguler)',
-                trackingNumber: 'JNE-88291048123',
-                estimatedArrival: 'Besok, 10 Nov 2026 (Estimasi 12:00 - 17:00 WIB)',
-                totalFormatted: 'Rp1.548.000',
-                shippingFee: 'Gratis (Voucher VIP)',
-                paymentMethod: 'BCA Virtual Account (Lunas)',
-                items: [
-                    {
-                        name: 'Fervent Tech-Pocket Oversized Hoodie',
-                        category: 'Men / Outerwear',
-                        color: 'Charcoal Black',
-                        size: 'L',
-                        qty: 1,
-                        priceFormatted: 'Rp899.000',
-                        image: 'https://images.unsplash.com/photo-1556905055-8f358a7a47b2?auto=format&fit=crop&w=300&q=80'
-                    },
-                    {
-                        name: 'Fervent Minimalist Pleated Trousers',
-                        category: 'Women / Pants',
-                        color: 'Sand Beige',
-                        size: '32',
-                        qty: 1,
-                        priceFormatted: 'Rp649.000',
-                        image: 'https://images.unsplash.com/photo-1509631179647-0177331693ae?auto=format&fit=crop&w=300&q=80'
-                    }
-                ],
-                timeline: [
-                    { time: '09 Nov 2026 - 09:30 WIB', text: 'Paket sedang dibawa oleh kurir menuju alamat penerima.', active: true },
-                    { time: '09 Nov 2026 - 04:15 WIB', text: 'Paket telah tiba di Jakarta Selatan Sorting Center Hub.', active: true },
-                    { time: '08 Nov 2026 - 21:00 WIB', text: 'Paket diberangkatkan dari Warehouse Pusat Bandung.', active: true },
-                    { time: '08 Nov 2026 - 18:00 WIB', text: 'Paket selesai dikemas dan siap diserahkan ke kurir JNE.', active: true },
-                    { time: '08 Nov 2026 - 14:35 WIB', text: 'Pembayaran pesanan terkonfirmasi otomatis.', active: true },
-                    { time: '08 Nov 2026 - 14:30 WIB', text: 'Pesanan berhasil dibuat di FERVENT APPAREL.', active: true }
-                ]
-            },
-            {
-                id: 'FRV-739102',
-                date: '24 Okt 2026, 11:15 WIB',
-                deliveredDate: '27 Okt 2026, 15:40 WIB',
-                status: 'delivered',
-                statusLabel: 'Selesai / Terbeli',
-                courier: 'SiCepat Cargo Express',
-                trackingNumber: 'SCP-0019284711',
-                totalFormatted: 'Rp1.948.000',
-                shippingFee: 'Gratis',
-                paymentMethod: 'QRIS Gopay (Lunas)',
-                items: [
-                    {
-                        name: 'Fervent Heavyweight Raw Cut Tee',
-                        category: 'Unisex / T-Shirt',
-                        color: 'Vintage White',
-                        size: 'M',
-                        qty: 2,
-                        priceFormatted: 'Rp598.000',
-                        image: 'https://images.unsplash.com/photo-1521572267360-ee0c2909d518?auto=format&fit=crop&w=300&q=80'
-                    },
-                    {
-                        name: 'Fervent Tailored Wool Trench Coat',
-                        category: 'Luxury Collection',
-                        color: 'Midnight Navy',
-                        size: 'L',
-                        qty: 1,
-                        priceFormatted: 'Rp1.450.000',
-                        image: 'https://images.unsplash.com/photo-1544441893-675973e31985?auto=format&fit=crop&w=300&q=80'
-                    }
-                ],
-                timeline: [
-                    { time: '27 Okt 2026 - 15:40 WIB', text: 'Paket telah diterima oleh penerima (Jessica).', active: true },
-                    { time: '27 Okt 2026 - 09:10 WIB', text: 'Paket sedang dalam perjalanan dengan kurir SiCepat.', active: true },
-                    { time: '25 Okt 2026 - 16:00 WIB', text: 'Paket keluar dari Transit Hub Bandung.', active: true },
-                    { time: '24 Okt 2026 - 11:15 WIB', text: 'Pesanan berhasil dibuat & diverifikasi.', active: true }
-                ]
-            },
-            {
-                id: 'FRV-618290',
-                date: '12 Sep 2026, 16:20 WIB',
-                deliveredDate: '15 Sep 2026, 13:10 WIB',
-                status: 'delivered',
-                statusLabel: 'Selesai / Terbeli',
-                courier: 'JNE Express',
-                trackingNumber: 'JNE-710294821',
-                totalFormatted: 'Rp489.000',
-                shippingFee: 'Rp20.000',
-                paymentMethod: 'Bank Transfer Mandiri (Lunas)',
-                items: [
-                    {
-                        name: 'Fervent Essential Relaxed Shirt',
-                        category: 'Men / Casual Shirt',
-                        color: 'Deep Charcoal',
-                        size: 'M',
-                        qty: 1,
-                        priceFormatted: 'Rp489.000',
-                        image: 'https://images.unsplash.com/photo-1596755094514-f87e34085b2c?auto=format&fit=crop&w=300&q=80'
-                    }
-                ]
-            }
-        ],
-
-        init() {
-            // Muat data user dari localStorage jika ada
-            try {
-                const storedUser = localStorage.getItem('fervent_current_user');
-                if (storedUser) {
-                    const parsed = JSON.parse(storedUser);
-                    if (parsed.fullName) this.user.fullName = parsed.fullName;
-                    if (parsed.email) this.user.email = parsed.email;
-                    if (parsed.phone) this.user.phone = parsed.phone;
-                }
-            } catch (e) {}
-
-            // Muat data alamat dari localStorage jika ada
-            try {
-                const storedAddress = localStorage.getItem('fervent_shipping_address');
-                if (storedAddress) {
-                    this.address = JSON.parse(storedAddress);
-                } else {
-                    // Sync initial receiver name with user
-                    this.address.receiverName = this.user.fullName;
-                    if (this.user.phone) this.address.phone = this.user.phone;
-                }
-            } catch (e) {}
-
-            this.editAddressForm = JSON.parse(JSON.stringify(this.address));
-            this.editAccountForm = JSON.parse(JSON.stringify(this.user));
-        },
-
-        triggerToast(msg) {
-            this.toastMessage = msg;
-            this.showToast = true;
-            setTimeout(() => {
-                this.showToast = false;
-            }, 3500);
-        },
-
-        startEditAddress() {
-            this.editAddressForm = JSON.parse(JSON.stringify(this.address));
-            this.editAddressMode = true;
-        },
-
-        saveAddress() {
-            if (!this.editAddressForm.receiverName || !this.editAddressForm.street || !this.editAddressForm.city) {
-                alert('Harap lengkapi nama penerima, alamat jalan, dan kota.');
-                return;
-            }
-            this.address = JSON.parse(JSON.stringify(this.editAddressForm));
-            try {
-                localStorage.setItem('fervent_shipping_address', JSON.stringify(this.address));
-            } catch (e) {}
-            this.editAddressMode = false;
-            this.triggerToast('Lokasi dan alamat pengiriman berhasil diperbarui!');
-        },
-
-        detectCurrentGPS() {
-            if (navigator.geolocation) {
-                navigator.geolocation.getCurrentPosition(
-                    (pos) => {
-                        const lat = pos.coords.latitude.toFixed(4);
-                        const lng = pos.coords.longitude.toFixed(4);
-                        this.editAddressForm.coordinates = `${lat}, ${lng}`;
-                        this.triggerToast(`GPS berhasil disinkronkan (${lat}, ${lng})`);
-                    },
-                    (err) => {
-                        // Fallback simulasi koordinat Jakarta
-                        this.editAddressForm.coordinates = '-6.2297, 106.8075';
-                        this.triggerToast('Lokasi GPS disimulasikan (-6.2297, 106.8075)');
-                    }
-                );
-            } else {
-                this.editAddressForm.coordinates = '-6.2297, 106.8075';
-                this.triggerToast('Lokasi GPS disimulasikan (-6.2297, 106.8075)');
-            }
-        },
-
-        saveAccount() {
-            this.user.fullName = this.editAccountForm.fullName;
-            this.user.phone = this.editAccountForm.phone;
-            try {
-                localStorage.setItem('fervent_current_user', JSON.stringify({
-                    email: this.user.email,
-                    fullName: this.user.fullName,
-                    phone: this.user.phone,
-                    updatedAt: new Date().toISOString()
-                }));
-            } catch(e) {}
-            this.editAccountMode = false;
-            this.triggerToast('Informasi profil berhasil diperbarui!');
-        },
-
-        openTracking(order) {
-            this.selectedOrderForTracking = order;
-            this.trackingModalOpen = true;
-        },
-
-        get filteredOrders() {
-            if (this.orderFilter === 'shipping') {
-                return this.orders.filter(o => o.status === 'shipping');
-            }
-            if (this.orderFilter === 'delivered') {
-                return this.orders.filter(o => o.status === 'delivered');
-            }
-            return this.orders;
-        }
-    }"
+    x-data="profileApp()"
 >
     <!-- Notification Toast Floating -->
     <div
@@ -313,12 +70,16 @@
                 {{-- Action: Quick Stats & Logout --}}
                 <div class="flex flex-wrap items-center gap-3 sm:gap-4 w-full md:w-auto pt-4 md:pt-0 border-t md:border-t-0 border-white/10">
                     <div class="px-4 py-2.5 bg-white/5 rounded-2xl border border-white/10 text-center flex-1 md:flex-none">
-                        <span class="block text-lg font-bold text-blue-200">1</span>
-                        <span class="text-[10px] text-white/60 tracking-wider uppercase">Dalam Pengiriman</span>
+                        <span class="block text-lg font-bold text-amber-300" x-text="orders.filter(o => o.status === 'unpaid').length">0</span>
+                        <span class="text-[10px] text-white/60 tracking-wider uppercase">Belum Bayar</span>
                     </div>
                     <div class="px-4 py-2.5 bg-white/5 rounded-2xl border border-white/10 text-center flex-1 md:flex-none">
-                        <span class="block text-lg font-bold text-white">2</span>
-                        <span class="text-[10px] text-white/60 tracking-wider uppercase">Selesai Terbeli</span>
+                        <span class="block text-lg font-bold text-blue-200" x-text="orders.filter(o => o.status === 'packed' || o.status === 'shipping').length">0</span>
+                        <span class="text-[10px] text-white/60 tracking-wider uppercase">Dalam Proses</span>
+                    </div>
+                    <div class="px-4 py-2.5 bg-white/5 rounded-2xl border border-white/10 text-center flex-1 md:flex-none">
+                        <span class="block text-lg font-bold text-emerald-300" x-text="orders.filter(o => o.status === 'delivered').length">0</span>
+                        <span class="text-[10px] text-white/60 tracking-wider uppercase">Selesai</span>
                     </div>
                     <button
                         type="button"
@@ -349,8 +110,8 @@
                 </svg>
                 <span>Pesanan Saya</span>
                 <span class="px-2 py-0.5 rounded-full text-[10px] font-bold"
-                      :class="activeTab === 'orders' ? 'bg-white/20 text-white' : 'bg-blue-100 text-blue-700'">
-                    3
+                      :class="activeTab === 'orders' ? 'bg-white/20 text-white' : 'bg-blue-100 text-blue-700'"
+                      x-text="orders.length">
                 </span>
             </button>
 
@@ -387,110 +148,169 @@
         </div>
 
         {{-- ========================================================= --}}
-        {{-- TAB 1: PESANAN SAYA (DALAM PENGIRIMAN & SUDAH TERBELI)    --}}
+        {{-- TAB 1: PESANAN SAYA (SHOPEE STYLE STATUS TABS)            --}}
         {{-- ========================================================= --}}
         <div x-show="activeTab === 'orders'" x-cloak class="space-y-6">
 
-            {{-- Filter Sub-Kategori Pesanan --}}
-            <div class="flex flex-wrap items-center justify-between gap-4">
-                <div class="flex items-center gap-2">
+            {{-- Filter Sub-Kategori Pesanan Ala Shopee --}}
+            <div class="bg-white rounded-2xl p-2 sm:p-2.5 border border-slate-200/90 shadow-2xs overflow-x-auto">
+                <div class="flex items-center gap-1.5 min-w-max">
                     <button
                         type="button"
                         @click="orderFilter = 'all'"
-                        class="px-4 py-1.5 rounded-xl text-xs font-semibold transition"
-                        :class="orderFilter === 'all' ? 'bg-[#1B2A4A] text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'"
+                        class="px-4 py-2 rounded-xl text-xs font-bold transition flex items-center gap-1.5 shrink-0"
+                        :class="orderFilter === 'all' ? 'bg-[#1B2A4A] text-white shadow-xs' : 'text-slate-600 hover:text-[#1B2A4A] hover:bg-slate-100'"
                     >
-                        Semua Pesanan (3)
+                        <span>Semua</span>
+                        <span class="px-1.5 py-0.2 rounded-full text-[10px]" :class="orderFilter === 'all' ? 'bg-white/20 text-white' : 'bg-slate-200 text-slate-700'" x-text="orders.length"></span>
                     </button>
+
+                    <button
+                        type="button"
+                        @click="orderFilter = 'unpaid'"
+                        class="px-4 py-2 rounded-xl text-xs font-bold transition flex items-center gap-1.5 shrink-0"
+                        :class="orderFilter === 'unpaid' ? 'bg-amber-600 text-white shadow-xs' : 'text-slate-600 hover:text-amber-700 hover:bg-amber-50'"
+                    >
+                        <span>Belum Bayar</span>
+                        <span class="px-1.5 py-0.2 rounded-full text-[10px]" :class="orderFilter === 'unpaid' ? 'bg-white/20 text-white' : 'bg-amber-100 text-amber-800'" x-text="orders.filter(o => o.status === 'unpaid').length"></span>
+                    </button>
+
+                    <button
+                        type="button"
+                        @click="orderFilter = 'packed'"
+                        class="px-4 py-2 rounded-xl text-xs font-bold transition flex items-center gap-1.5 shrink-0"
+                        :class="orderFilter === 'packed' ? 'bg-[#1B2A4A] text-white shadow-xs' : 'text-slate-600 hover:text-[#1B2A4A] hover:bg-slate-100'"
+                    >
+                        <span>Dikemas</span>
+                        <span class="px-1.5 py-0.2 rounded-full text-[10px]" :class="orderFilter === 'packed' ? 'bg-white/20 text-white' : 'bg-slate-200 text-slate-700'" x-text="orders.filter(o => o.status === 'packed').length"></span>
+                    </button>
+
                     <button
                         type="button"
                         @click="orderFilter = 'shipping'"
-                        class="px-4 py-1.5 rounded-xl text-xs font-semibold transition flex items-center gap-1.5"
-                        :class="orderFilter === 'shipping' ? 'bg-blue-600 text-white' : 'bg-blue-50 text-blue-700 hover:bg-blue-100'"
+                        class="px-4 py-2 rounded-xl text-xs font-bold transition flex items-center gap-1.5 shrink-0"
+                        :class="orderFilter === 'shipping' ? 'bg-blue-600 text-white shadow-xs' : 'text-slate-600 hover:text-blue-700 hover:bg-blue-50'"
                     >
-                        <span class="w-2 h-2 rounded-full bg-blue-400 animate-pulse" x-show="orderFilter !== 'shipping'"></span>
-                        <span>Dalam Pengiriman (1)</span>
+                        <span class="w-2 h-2 rounded-full bg-blue-400 animate-pulse" x-show="orderFilter !== 'shipping' && orders.filter(o => o.status === 'shipping').length > 0"></span>
+                        <span>Dikirim</span>
+                        <span class="px-1.5 py-0.2 rounded-full text-[10px]" :class="orderFilter === 'shipping' ? 'bg-white/20 text-white' : 'bg-blue-100 text-blue-800'" x-text="orders.filter(o => o.status === 'shipping').length"></span>
                     </button>
+
                     <button
                         type="button"
                         @click="orderFilter = 'delivered'"
-                        class="px-4 py-1.5 rounded-xl text-xs font-semibold transition"
-                        :class="orderFilter === 'delivered' ? 'bg-emerald-600 text-white' : 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100'"
+                        class="px-4 py-2 rounded-xl text-xs font-bold transition flex items-center gap-1.5 shrink-0"
+                        :class="orderFilter === 'delivered' ? 'bg-emerald-600 text-white shadow-xs' : 'text-slate-600 hover:text-emerald-700 hover:bg-emerald-50'"
                     >
-                        Selesai / Terbeli (2)
+                        <span>Selesai</span>
+                        <span class="px-1.5 py-0.2 rounded-full text-[10px]" :class="orderFilter === 'delivered' ? 'bg-white/20 text-white' : 'bg-emerald-100 text-emerald-800'" x-text="orders.filter(o => o.status === 'delivered').length"></span>
+                    </button>
+
+                    <button
+                        type="button"
+                        @click="orderFilter = 'return'"
+                        class="px-4 py-2 rounded-xl text-xs font-bold transition flex items-center gap-1.5 shrink-0"
+                        :class="orderFilter === 'return' ? 'bg-purple-600 text-white shadow-xs' : 'text-slate-600 hover:text-purple-700 hover:bg-purple-50'"
+                    >
+                        <span>Pengembalian</span>
+                        <span class="px-1.5 py-0.2 rounded-full text-[10px]" :class="orderFilter === 'return' ? 'bg-white/20 text-white' : 'bg-purple-100 text-purple-800'" x-text="orders.filter(o => o.status === 'return').length"></span>
+                    </button>
+
+                    <button
+                        type="button"
+                        @click="orderFilter = 'cancelled'"
+                        class="px-4 py-2 rounded-xl text-xs font-bold transition flex items-center gap-1.5 shrink-0"
+                        :class="orderFilter === 'cancelled' ? 'bg-rose-600 text-white shadow-xs' : 'text-slate-600 hover:text-rose-700 hover:bg-rose-50'"
+                    >
+                        <span>Dibatalkan</span>
+                        <span class="px-1.5 py-0.2 rounded-full text-[10px]" :class="orderFilter === 'cancelled' ? 'bg-white/20 text-white' : 'bg-rose-100 text-rose-800'" x-text="orders.filter(o => o.status === 'cancelled').length"></span>
                     </button>
                 </div>
-
-                <p class="text-xs text-slate-500">
-                    Menampilkan <strong class="text-slate-800" x-text="filteredOrders.length"></strong> transaksi
-                </p>
             </div>
 
+            {{-- Empty State Jika Tidak Ada Pesanan di Tab Ini --}}
+            <template x-if="filteredOrders.length === 0">
+                <div class="bg-white rounded-3xl p-12 text-center border border-slate-200/90 shadow-xs">
+                    <div class="w-16 h-16 bg-slate-50 text-slate-400 rounded-full flex items-center justify-center mx-auto mb-4 border border-slate-100">
+                        <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"/></svg>
+                    </div>
+                    <h3 class="text-base font-bold text-[#1B2A4A] mb-1">Belum Ada Pesanan di Kategori Ini</h3>
+                    <p class="text-xs text-slate-500 mb-6 max-w-sm mx-auto">Semua transaksi Anda yang sesuai dengan filter ini akan muncul di sini secara otomatis.</p>
+                    <a href="{{ route('products.index') }}" class="inline-flex items-center gap-2 px-5 py-2.5 bg-[#1B2A4A] hover:bg-[#243B66] text-white text-xs font-bold uppercase tracking-wider rounded-xl transition shadow-xs">
+                        <span>Belanja Sekarang</span>
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"/></svg>
+                    </a>
+                </div>
+            </template>
+
             {{-- Order List Cards --}}
-            <div class="space-y-6">
+            <div class="space-y-5" x-show="filteredOrders.length > 0">
                 <template x-for="order in filteredOrders" :key="order.id">
-                    <div class="bg-white rounded-3xl p-5 sm:p-7 shadow-sm border border-slate-200/80 transition hover:shadow-md">
+                    <div class="bg-white rounded-3xl p-5 sm:p-7 shadow-xs border border-slate-200/80 transition hover:shadow-md">
 
                         {{-- Card Header: Invoice & Status --}}
                         <div class="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-100">
-                            <div class="flex items-center gap-3">
-                                <span class="font-bold text-sm sm:text-base text-[#1B2A4A]" x-text="'No. Pesanan: #' + order.id"></span>
-                                <span class="text-xs text-slate-400" x-text="'&bull; ' + order.date"></span>
+                            <div class="flex items-center gap-2 sm:gap-3 flex-wrap">
+                                <span class="font-extrabold text-xs sm:text-sm font-mono text-[#1B2A4A]" x-text="order.kode_pesanan || ('#' + order.id)"></span>
+                                <span class="text-[11px] text-slate-400" x-text="'&bull; ' + order.date"></span>
                             </div>
 
-                            {{-- Status Badge --}}
+                            {{-- Status Badge Dinamis --}}
                             <div>
-                                <template x-if="order.status === 'shipping'">
-                                    <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-blue-50 text-blue-700 border border-blue-200">
-                                        <span class="w-2 h-2 rounded-full bg-blue-500 animate-pulse"></span>
-                                        <span>Dalam Pengiriman</span>
+                                <template x-if="order.status === 'unpaid'">
+                                    <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold bg-amber-50 text-amber-700 border border-amber-200">
+                                        <span class="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span>
+                                        <span>Menunggu Pembayaran</span>
                                     </span>
                                 </template>
+
+                                <template x-if="order.status === 'packed'">
+                                    <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">
+                                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 8h14M5 8a2 2 0 110-4h14a2 2 0 110 4M5 8v10a2 2 0 002 2h10a2 2 0 002-2V8m-9 4h4"/></svg>
+                                        <span>Sedang Dikemas</span>
+                                    </span>
+                                </template>
+
+                                <template x-if="order.status === 'shipping'">
+                                    <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold bg-blue-50 text-blue-700 border border-blue-200">
+                                        <span class="w-2 h-2 rounded-full bg-blue-500 animate-pulse"></span>
+                                        <span>Sedang Dikirim</span>
+                                    </span>
+                                </template>
+
                                 <template x-if="order.status === 'delivered'">
-                                    <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                                    <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
                                         <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/></svg>
-                                        <span>Selesai / Terbeli</span>
+                                        <span>Pesanan Selesai</span>
+                                    </span>
+                                </template>
+
+                                <template x-if="order.status === 'return'">
+                                    <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold bg-purple-50 text-purple-700 border border-purple-200">
+                                        <span>Pengembalian</span>
+                                    </span>
+                                </template>
+
+                                <template x-if="order.status === 'cancelled'">
+                                    <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold bg-rose-50 text-rose-700 border border-rose-200">
+                                        <span>Dibatalkan</span>
                                     </span>
                                 </template>
                             </div>
                         </div>
 
-                        {{-- Section Khusus Pengiriman (Jika Order Sedang Dikirim) --}}
-                        <template x-if="order.status === 'shipping'">
-                            <div class="my-4 p-4 rounded-2xl bg-gradient-to-r from-blue-50/60 to-indigo-50/40 border border-blue-100 flex flex-col md:flex-row md:items-center justify-between gap-4">
-                                <div class="space-y-1">
-                                    <div class="flex items-center gap-2">
-                                        <svg class="w-4 h-4 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M13 16V6a1 1 0 00-1-1H4a1 1 0 00-1 1v10a1 1 0 001 1h1m8-1a1 1 0 01-1 1H9m4-1V8a1 1 0 011-1h2.586a1 1 0 01.707.293l3.414 3.414a1 1 0 01.293.707V16a1 1 0 01-1 1h-1m-6-1a1 1 0 001 1h1M5 17a2 2 0 104 0m-4 0a2 2 0 114 0m6 0a2 2 0 104 0m-4 0a2 2 0 114 0"/></svg>
-                                        <span class="text-xs font-bold text-blue-900" x-text="order.courier"></span>
-                                        <span class="text-[11px] font-mono text-blue-700 bg-white px-2 py-0.5 rounded-md border border-blue-200" x-text="order.trackingNumber"></span>
-                                    </div>
-                                    <p class="text-xs text-blue-800" x-text="'Estimasi Tiba: ' + order.estimatedArrival"></p>
-                                </div>
-                                <button
-                                    type="button"
-                                    @click="openTracking(order)"
-                                    class="inline-flex items-center justify-center gap-1.5 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-semibold transition shrink-0 shadow-xs"
-                                >
-                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7"/></svg>
-                                    <span>Lacak Perjalanan Paket</span>
-                                </button>
-                            </div>
-                        </template>
-
                         {{-- Item Produk dalam Pesanan --}}
-                        <div class="divide-y divide-slate-100 my-4">
+                        <div class="divide-y divide-slate-100 my-3">
                             <template x-for="(item, idx) in order.items" :key="idx">
-                                <div class="py-3.5 flex items-center gap-4">
-                                    <img :src="item.image" :alt="item.name" class="w-16 h-16 sm:w-20 sm:h-20 object-cover rounded-xl border border-slate-200 shrink-0">
+                                <div class="py-3 flex items-center gap-4">
+                                    <img :src="item.image" :alt="item.name" class="w-16 h-20 sm:w-18 sm:h-22 object-cover rounded-xl border border-slate-200 shrink-0">
                                     <div class="flex-grow min-w-0">
                                         <h4 class="font-bold text-xs sm:text-sm text-[#1B2A4A] truncate" x-text="item.name"></h4>
-                                        <p class="text-[11px] text-slate-400 mt-0.5" x-text="item.category"></p>
+                                        <p class="text-[10px] text-slate-400 mt-0.5 uppercase tracking-wider" x-text="item.category"></p>
                                         <div class="flex flex-wrap items-center gap-2 mt-1 text-[11px] text-slate-500">
-                                            <span>Warna: <strong class="text-slate-700" x-text="item.color"></strong></span>
-                                            <span>&bull;</span>
                                             <span>Ukuran: <strong class="text-slate-700" x-text="item.size"></strong></span>
                                             <span>&bull;</span>
-                                            <span>Jumlah: <strong class="text-slate-700" x-text="item.qty + 'x'"></strong></span>
+                                            <span>Jumlah: <strong class="text-slate-700" x-text="item.qty + ' barang'"></strong></span>
                                         </div>
                                     </div>
                                     <div class="text-right shrink-0">
@@ -500,50 +320,48 @@
                             </template>
                         </div>
 
-                        {{-- Card Footer: Total & Actions --}}
+                        {{-- Card Footer: Total & Actions Ala Shopee --}}
                         <div class="pt-4 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                             <div>
-                                <span class="text-xs text-slate-400 block">Total Pembayaran:</span>
-                                <span class="text-lg font-black text-[#1B2A4A]" x-text="order.totalFormatted"></span>
-                                <span class="text-[11px] text-slate-500 block" x-text="'Metode: ' + order.paymentMethod"></span>
+                                <span class="text-[11px] text-slate-400 block">Total Pesanan:</span>
+                                <span class="text-base sm:text-lg font-black text-[#1B2A4A]" x-text="order.totalFormatted"></span>
+                                <span class="text-[10px] text-slate-500 block uppercase" x-text="'Metode: ' + order.paymentMethod"></span>
                             </div>
 
                             <div class="flex flex-wrap items-center gap-2 sm:gap-3">
+                                {{-- Aksi 1: Belum Bayar -> Tombol Bayar Sekarang --}}
+                                <template x-if="order.status === 'unpaid'">
+                                    <a
+                                        :href="order.paymentUrl"
+                                        class="px-5 py-2.5 bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold rounded-xl transition shadow-xs flex items-center gap-1.5"
+                                    >
+                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z"/></svg>
+                                        <span>Bayar Sekarang</span>
+                                    </a>
+                                </template>
+
+                                {{-- Aksi 2: Sedang Dikemas --}}
+                                <template x-if="order.status === 'packed'">
+                                    <span class="text-xs text-slate-500 bg-slate-50 border border-slate-200 px-3.5 py-2 rounded-xl font-medium">
+                                        📦 Menunggu penyerahan paket ke kurir
+                                    </span>
+                                </template>
+
+                                {{-- Aksi 3: Sedang Dikirim -> Lacak Paket --}}
                                 <template x-if="order.status === 'shipping'">
-                                    <div class="flex gap-2 w-full sm:w-auto">
-                                        <button
-                                            type="button"
-                                            @click="openTracking(order)"
-                                            class="flex-1 sm:flex-none px-4 py-2.5 bg-[#1B2A4A] hover:bg-[#243B66] text-white text-xs font-semibold rounded-xl transition shadow-xs"
-                                        >
-                                            Rincian Pengiriman
-                                        </button>
-                                        <a
-                                            href="https://wa.me/6281123456789"
-                                            target="_blank"
-                                            class="flex-1 sm:flex-none px-4 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold rounded-xl transition text-center"
-                                        >
-                                            Hubungi Kurir
-                                        </a>
+                                    <div class="flex gap-2">
+                                        <span class="text-xs font-mono text-blue-700 bg-blue-50 border border-blue-200 px-3 py-2 rounded-xl" x-text="order.courier + ': ' + order.trackingNumber"></span>
                                     </div>
                                 </template>
 
-                                <template x-if="order.status === 'delivered'">
-                                    <div class="flex gap-2 w-full sm:w-auto">
-                                        <a
-                                            href="{{ route('products.index') }}"
-                                            class="flex-1 sm:flex-none px-4 py-2.5 bg-[#1B2A4A] hover:bg-[#243B66] text-white text-xs font-semibold rounded-xl transition text-center shadow-xs"
-                                        >
-                                            Beli Lagi
-                                        </a>
-                                        <button
-                                            type="button"
-                                            @click="triggerToast('Invoice pesanan #' + order.id + ' siap diunduh!')"
-                                            class="flex-1 sm:flex-none px-4 py-2.5 bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-semibold rounded-xl transition"
-                                        >
-                                            Unduh Invoice
-                                        </button>
-                                    </div>
+                                {{-- Aksi 4: Selesai / Beli Lagi --}}
+                                <template x-if="order.status === 'delivered' || order.status === 'cancelled'">
+                                    <a
+                                        href="{{ route('products.index') }}"
+                                        class="px-5 py-2.5 bg-[#1B2A4A] hover:bg-[#243B66] text-white text-xs font-bold rounded-xl transition shadow-xs"
+                                    >
+                                        Beli Lagi
+                                    </a>
                                 </template>
                             </div>
                         </div>
@@ -555,274 +373,336 @@
         </div>
 
         {{-- ========================================================= --}}
-        {{-- TAB 2: ALAMAT & EDIT LOKASI PENGIRIMAN                   --}}
+        {{-- TAB 2: ALAMAT & EDIT LOKASI PENGIRIMAN (MAKSIMAL 3 ALAMAT) --}}
         {{-- ========================================================= --}}
         <div x-show="activeTab === 'address'" x-cloak class="space-y-6">
 
-            {{-- Heading & Action Edit --}}
-            <div class="flex items-center justify-between pb-4 border-b border-slate-200">
+            {{-- Heading & Action Tambah Alamat --}}
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-200">
                 <div>
-                    <h2 class="text-xl sm:text-2xl font-bold text-[#1B2A4A]">Alamat & Titik Lokasi Pengiriman</h2>
-                    <p class="text-xs text-slate-500 mt-1">Kelola tujuan pengiriman pesanan Anda dan atur titik lokasi kurir secara akurat.</p>
+                    <div class="flex items-center gap-2">
+                        <h2 class="text-xl sm:text-2xl font-bold text-[#1B2A4A]">Buku Alamat Pengiriman</h2>
+                        <span class="text-xs bg-slate-100 text-slate-700 font-bold px-2.5 py-0.5 rounded-full" x-text="addresses.length + ' / 3 Alamat'"></span>
+                    </div>
+                    <p class="text-xs text-slate-500 mt-1">
+                        Simpan maksimal 3 alamat pengiriman (1 alamat utama wajib, 2 alamat alternatif opsional).
+                    </p>
                 </div>
                 <button
                     type="button"
-                    x-show="!editAddressMode"
-                    @click="startEditAddress()"
-                    class="inline-flex items-center gap-2 px-4 py-2.5 bg-[#1B2A4A] hover:bg-[#243B66] text-white rounded-xl text-xs font-semibold transition shadow-md shadow-[#1B2A4A]/20"
+                    @click="openAddAddress()"
+                    :disabled="addresses.length >= 3"
+                    class="inline-flex items-center gap-2 px-4 py-2.5 bg-[#1B2A4A] hover:bg-[#243B66] text-white rounded-xl text-xs font-semibold transition shadow-md shadow-[#1B2A4A]/20 disabled:opacity-50 disabled:cursor-not-allowed self-start sm:self-auto"
                 >
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
-                    <span>Edit Lokasi & Alamat</span>
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
+                    <span>Tambah Alamat</span>
                 </button>
             </div>
 
-            {{-- 1. TAMPILAN ALAMAT AKTIF (MODE LIHAT) --}}
-            <div x-show="!editAddressMode" class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-
-                {{-- Kolom Kiri: Detail Alamat Lengkap --}}
-                <div class="lg:col-span-2 bg-white rounded-3xl p-6 sm:p-8 border border-slate-200/80 shadow-sm space-y-5">
-                    <div class="flex items-center justify-between">
-                        <div class="flex items-center gap-2">
-                            <span class="px-3 py-1 bg-blue-50 text-blue-700 text-xs font-bold rounded-full border border-blue-200" x-text="address.label"></span>
-                            <span class="px-2.5 py-1 bg-emerald-50 text-emerald-700 text-[11px] font-semibold rounded-full">Alamat Utama (Default)</span>
-                        </div>
-                    </div>
-
-                    <div class="space-y-1">
-                        <h3 class="text-lg font-bold text-[#1B2A4A]" x-text="address.receiverName"></h3>
-                        <p class="text-xs font-mono text-slate-500" x-text="address.phone"></p>
-                    </div>
-
-                    <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-2">
-                        <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 block">Alamat Pengiriman:</span>
-                        <p class="text-sm font-medium text-slate-800 leading-relaxed" x-text="address.street"></p>
-                        <p class="text-xs text-slate-600" x-text="address.district + ', ' + address.city + ', ' + address.province + ' ' + address.postalCode"></p>
-                    </div>
-
-                    <div class="p-4 rounded-2xl bg-amber-50/60 border border-amber-200/70 text-xs space-y-1">
-                        <div class="flex items-center gap-1.5 text-amber-900 font-bold">
-                            <svg class="w-4 h-4 text-amber-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-                            <span>Catatan & Patokan Kurir:</span>
-                        </div>
-                        <p class="text-amber-800 pl-5 leading-relaxed" x-text="address.notes"></p>
-                    </div>
-                </div>
-
-                {{-- Kolom Kanan: Visual Mini-Map Pin Mockup --}}
-                <div class="bg-white rounded-3xl p-6 border border-slate-200/80 shadow-sm flex flex-col justify-between space-y-4">
-                    <div>
-                        <div class="flex items-center justify-between mb-3">
-                            <span class="text-xs font-bold text-[#1B2A4A] uppercase tracking-wider">Pin Point GPS</span>
-                            <span class="inline-flex items-center gap-1 text-[10px] font-semibold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-full">
-                                <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
-                                Akurat
-                            </span>
-                        </div>
-
-                        {{-- Visual Mockup Peta --}}
-                        <div class="relative w-full h-44 rounded-2xl bg-slate-100 border border-slate-200 overflow-hidden flex items-center justify-center shadow-inner group">
-                            {{-- Grid pattern visual --}}
-                            <div class="absolute inset-0 opacity-40 bg-[radial-gradient(#1B2A4A_1px,transparent_1px)] [background-size:16px_16px]"></div>
-                            <div class="absolute inset-0 bg-gradient-to-t from-slate-200/60 via-transparent to-transparent"></div>
-
-                            {{-- Road simulation lines --}}
-                            <div class="absolute w-full h-3 bg-slate-300 top-1/2 -translate-y-1/2 rotate-12"></div>
-                            <div class="absolute h-full w-3 bg-slate-300 left-1/3 -translate-x-1/2 -rotate-6"></div>
-
-                            {{-- Animated Pin --}}
-                            <div class="relative z-10 flex flex-col items-center">
-                                <div class="w-10 h-10 rounded-full bg-red-500 text-white flex items-center justify-center shadow-xl animate-bounce">
-                                    <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
-                                        <path fill-rule="evenodd" d="M5.05 4.05a7 7 0 119.9 9.9L10 18.9l-4.95-4.95a7 7 0 010-9.9zM10 11a2 2 0 100-4 2 2 0 000 4z" clip-rule="evenodd"/>
-                                    </svg>
-                                </div>
-                                <span class="mt-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-[#1B2A4A] text-white shadow-md" x-text="address.label"></span>
-                            </div>
-                        </div>
-
-                        <div class="mt-4 text-xs text-slate-500 space-y-1">
-                            <div class="flex justify-between">
-                                <span>Koordinat:</span>
-                                <span class="font-mono font-semibold text-slate-700" x-text="address.coordinates"></span>
-                            </div>
-                            <div class="flex justify-between">
-                                <span>Area Pengiriman:</span>
-                                <span class="font-semibold text-slate-700" x-text="address.city"></span>
-                            </div>
-                        </div>
-                    </div>
-
-                    <button
-                        type="button"
-                        @click="startEditAddress()"
-                        class="w-full py-2.5 bg-slate-100 hover:bg-slate-200 text-[#1B2A4A] rounded-xl text-xs font-semibold transition text-center"
+            {{-- Daftar Kartu Alamat Pengguna --}}
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+                <template x-for="(addr, idx) in addresses" :key="addr.id_alamat">
+                    <div
+                        @click="selectedAddressIndex = idx"
+                        class="bg-white rounded-3xl p-5 border cursor-pointer transition relative flex flex-col justify-between"
+                        :class="selectedAddressIndex === idx
+                            ? 'border-[#2563EB] shadow-md ring-2 ring-[#2563EB]/20 bg-blue-50/20'
+                            : 'border-slate-200/90 hover:border-slate-300 shadow-xs'"
                     >
-                        Ubah Titik Lokasi
-                    </button>
-                </div>
-
-            </div>
-
-            {{-- 2. FORM EDIT LOKASI & ALAMAT (MODE EDIT) --}}
-            <div x-show="editAddressMode" class="bg-white rounded-3xl p-6 sm:p-8 border border-slate-300 shadow-lg space-y-6">
-                <div class="flex items-center justify-between pb-3 border-b border-slate-200">
-                    <h3 class="font-bold text-lg text-[#1B2A4A] flex items-center gap-2">
-                        <svg class="w-5 h-5 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/></svg>
-                        <span>Formulir Perubahan Lokasi & Alamat Pengiriman</span>
-                    </h3>
-                    <button type="button" @click="editAddressMode = false" class="text-slate-400 hover:text-slate-600 text-xs font-semibold">
-                        Batal
-                    </button>
-                </div>
-
-                <form @submit.prevent="saveAddress()" class="space-y-4">
-                    {{-- Baris 1: Label Alamat, Nama Penerima, Telepon --}}
-                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
                         <div>
-                            <label class="block text-xs font-semibold text-slate-600 mb-1">Label Alamat</label>
-                            <input
-                                type="text"
-                                x-model="editAddressForm.label"
-                                placeholder="Contoh: Rumah, Kantor, Kost"
-                                required
-                                class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:ring-2 focus:ring-[#2563EB]/20 focus:border-[#2563EB] focus:outline-hidden"
-                            >
-                        </div>
-                        <div>
-                            <label class="block text-xs font-semibold text-slate-600 mb-1">Nama Penerima</label>
-                            <input
-                                type="text"
-                                x-model="editAddressForm.receiverName"
-                                placeholder="Nama lengkap penerima"
-                                required
-                                class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:ring-2 focus:ring-[#2563EB]/20 focus:border-[#2563EB] focus:outline-hidden"
-                            >
-                        </div>
-                        <div>
-                            <label class="block text-xs font-semibold text-slate-600 mb-1">Nomor WhatsApp / Telepon</label>
-                            <input
-                                type="tel"
-                                x-model="editAddressForm.phone"
-                                placeholder="0812-xxxx-xxxx"
-                                required
-                                class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:ring-2 focus:ring-[#2563EB]/20 focus:border-[#2563EB] focus:outline-hidden"
-                            >
-                        </div>
-                    </div>
+                            {{-- Header Kartu Alamat --}}
+                            {{-- <div class="flex items-center justify-between mb-3">
+                                <span class="px-2.5 py-1 bg-slate-100 text-slate-800 text-xs font-bold rounded-lg" x-text="addr.label || 'Alamat'"></span>
+                                <div class="flex items-center gap-1.5">
+                                    <span x-show="addr.is_utama" class="px-2 py-0.5 bg-emerald-50 text-emerald-700 text-[10px] font-bold rounded-full border border-emerald-200">
+                                        Utama
+                                    </span>
+                                    <span x-show="!addr.is_utama" class="px-2 py-0.5 bg-slate-100 text-slate-500 text-[10px] font-medium rounded-full">
+                                        Alternatif
+                                    </span>
+                                </div>
+                            </div> --}}
 
-                    {{-- Baris 2: Provinsi, Kota, Kecamatan, Kode Pos --}}
-                    <div class="grid grid-cols-1 sm:grid-cols-4 gap-4">
-                        <div>
-                            <label class="block text-xs font-semibold text-slate-600 mb-1">Provinsi</label>
-                            <input
-                                type="text"
-                                x-model="editAddressForm.province"
-                                placeholder="DKI Jakarta"
-                                required
-                                class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:ring-2 focus:ring-[#2563EB]/20 focus:border-[#2563EB] focus:outline-hidden"
-                            >
-                        </div>
-                        <div>
-                            <label class="block text-xs font-semibold text-slate-600 mb-1">Kota / Kabupaten</label>
-                            <input
-                                type="text"
-                                x-model="editAddressForm.city"
-                                placeholder="Jakarta Selatan"
-                                required
-                                class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:ring-2 focus:ring-[#2563EB]/20 focus:border-[#2563EB] focus:outline-hidden"
-                            >
-                        </div>
-                        <div>
-                            <label class="block text-xs font-semibold text-slate-600 mb-1">Kecamatan</label>
-                            <input
-                                type="text"
-                                x-model="editAddressForm.district"
-                                placeholder="Kebayoran Baru"
-                                required
-                                class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:ring-2 focus:ring-[#2563EB]/20 focus:border-[#2563EB] focus:outline-hidden"
-                            >
-                        </div>
-                        <div>
-                            <label class="block text-xs font-semibold text-slate-600 mb-1">Kode Pos</label>
-                            <input
-                                type="text"
-                                x-model="editAddressForm.postalCode"
-                                placeholder="12160"
-                                required
-                                class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:ring-2 focus:ring-[#2563EB]/20 focus:border-[#2563EB] focus:outline-hidden"
-                            >
-                        </div>
-                    </div>
+                            <div class="space-y-1 mb-3">
+                                <h4 class="text-sm font-bold text-[#1B2A4A]" x-text="addr.nama_penerima"></h4>
+                                <p class="text-xs font-mono text-slate-500" x-text="addr.nomor_telepon"></p>
+                            </div>
 
-                    {{-- Baris 3: Alamat Lengkap --}}
-                    <div>
-                        <label class="block text-xs font-semibold text-slate-600 mb-1">Alamat Lengkap (Nama Jalan, No. Rumah / Gedung, RT/RW)</label>
-                        <textarea
-                            rows="2"
-                            x-model="editAddressForm.street"
-                            placeholder="Contoh: Jl. Senopati No. 42B, RT 003 / RW 002"
-                            required
-                            class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:ring-2 focus:ring-[#2563EB]/20 focus:border-[#2563EB] focus:outline-hidden"
-                        ></textarea>
-                    </div>
+                            <p class="text-xs text-slate-700 font-medium leading-relaxed mb-1" x-text="addr.alamat_lengkap"></p>
+                            <p class="text-[11px] text-slate-500 mb-2">
+                                <span x-text="addr.kecamatan ? addr.kecamatan + ', ' : ''"></span>
+                                <span class="font-semibold text-slate-700" x-text="addr.kota"></span>,
+                                <span x-text="addr.provinsi"></span>
+                                <span x-text="addr.kode_pos ? ' (' + addr.kode_pos + ')' : ''"></span>
+                            </p>
 
-                    {{-- Baris 4: Patokan Lokasi untuk Kurir --}}
-                    <div>
-                        <label class="block text-xs font-semibold text-slate-600 mb-1">Patokan Lokasi & Catatan Kurir</label>
-                        <input
-                            type="text"
-                            x-model="editAddressForm.notes"
-                            placeholder="Contoh: Pagar hitam seberang minimarket, titipkan ke pos satpam jika tidak ada orang."
-                            class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:ring-2 focus:ring-[#2563EB]/20 focus:border-[#2563EB] focus:outline-hidden"
-                        >
-                    </div>
+                            <div x-show="addr.catatan_patokan" class="p-2.5 rounded-xl bg-amber-50/70 text-[11px] text-amber-900 border border-amber-200/50 mb-3">
+                                <strong>Patokan:</strong> <span x-text="addr.catatan_patokan"></span>
+                            </div>
+                        </div>
 
-                    {{-- Baris 5: Titik Koordinat GPS & Tombol Deteksi Otomatis --}}
-                    <div class="p-4 bg-blue-50/60 rounded-2xl border border-blue-200/80 space-y-3">
-                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                            <div>
-                                <span class="font-bold text-xs text-blue-950 block">Titik Koordinat Lokasi GPS</span>
-                                <span class="text-[11px] text-blue-800">Membantu kurir JNE/SiCepat mengantar langsung ke depan pintu rumah Anda.</span>
+                        {{-- Action Buttons per Alamat --}}
+                        <div class="pt-3 border-t border-slate-100 flex items-center justify-between gap-2 text-xs">
+                            <div class="flex items-center gap-3">
+                                <button
+                                    type="button"
+                                    @click.stop="openEditAddress(addr)"
+                                    class="text-[#2563EB] hover:text-[#1D4ED8] font-bold"
+                                >
+                                    Ubah
+                                </button>
+                                <button
+                                    type="button"
+                                    x-show="addresses.length > 1"
+                                    @click.stop="deleteAddress(addr)"
+                                    class="text-red-500 hover:text-red-700 font-semibold"
+                                >
+                                    Hapus
+                                </button>
                             </div>
                             <button
                                 type="button"
-                                @click="detectCurrentGPS()"
-                                class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-semibold transition shrink-0 shadow-xs"
+                                x-show="!addr.is_utama"
+                                @click.stop="setAsPrimary(addr)"
+                                class="text-[11px] bg-slate-100 hover:bg-emerald-50 hover:text-emerald-700 text-slate-700 font-bold px-2 py-1 rounded-lg transition"
                             >
-                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
-                                <span>Gunakan GPS Saat Ini</span>
+                                Jadikan Utama
                             </button>
                         </div>
-                        <input
-                            type="text"
-                            x-model="editAddressForm.coordinates"
-                            placeholder="-6.2297, 106.8075"
-                            class="w-full px-3.5 py-2 bg-white border border-blue-200 rounded-xl text-xs font-mono text-slate-800 focus:outline-hidden"
-                        >
+                    </div>
+                </template>
+            </div>
+
+            {{-- Card Detail Peta Lokasi Alamat Aktif --}}
+            <div class="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200/80 shadow-sm flex flex-col md:flex-row items-center gap-6 justify-between">
+                <div class="space-y-2 flex-1">
+                    <span class="text-[10px] font-bold tracking-widest uppercase text-slate-400">Titik Koordinat Lokasi Terpilih</span>
+                    <h3 class="text-base font-bold text-[#1B2A4A]" x-text="activeAddress.label + ' — ' + (activeAddress.is_utama ? 'Alamat Utama' : 'Alamat Alternatif')"></h3>
+                    <p class="text-xs text-slate-600" x-text="activeAddress.alamat_lengkap + ', ' + activeAddress.kota + ', ' + activeAddress.provinsi"></p>
+                    <p class="text-xs font-mono text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-lg inline-block" x-text="'GPS: ' + (activeAddress.koordinat_gps || '-6.9904, 110.4229')"></p>
+                </div>
+                <button
+                    type="button"
+                    @click="openEditAddress(activeAddress)"
+                    class="px-5 py-2.5 bg-slate-100 hover:bg-slate-200 text-[#1B2A4A] rounded-xl text-xs font-bold transition shrink-0"
+                >
+                    Sesuaikan Data Alamat Ini
+                </button>
+            </div>
+
+            {{-- MODAL TAMBAH / EDIT ALAMAT PENGIRIMAN --}}
+            <div
+                x-show="addressModalOpen"
+                x-cloak
+                class="fixed inset-0 z-50 overflow-y-auto bg-black/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4"
+                @keydown.escape.window="addressModalOpen = false"
+            >
+                <div
+                    @click.away="addressModalOpen = false"
+                    class="bg-white rounded-3xl border border-slate-200 shadow-2xl max-w-xl w-full max-h-[90vh] flex flex-col overflow-hidden my-auto"
+                >
+                    {{-- Modal Sticky Header --}}
+                    <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between shrink-0 bg-white">
+                        <h3 class="font-bold text-base text-[#1B2A4A] flex items-center gap-2">
+                            <svg class="w-5 h-5 text-blue-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+                            <span x-text="addressModalMode === 'edit' ? 'Ubah Alamat Pengiriman' : 'Tambah Alamat Pengiriman Alternatif'"></span>
+                        </h3>
+                        <button type="button" @click="addressModalOpen = false" class="p-1.5 text-slate-400 hover:text-slate-600 rounded-full hover:bg-slate-100 transition">✕</button>
                     </div>
 
-                    {{-- Buttons: Simpan & Batal --}}
-                    <div class="flex items-center justify-end gap-3 pt-3">
+                    {{-- Modal Scrollable Body --}}
+                    <div class="p-6 overflow-y-auto flex-1 overscroll-contain">
+                        <form id="addressFormElement" @submit.prevent="submitAddressForm()" class="space-y-4">
+                            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                                <div>
+                                    <label class="block text-[11px] font-semibold text-slate-600 uppercase mb-1">Label</label>
+                                    <input
+                                        type="text"
+                                        x-model="editAddressForm.label"
+                                        placeholder="Rumah, Kantor, Kost"
+                                        required
+                                        class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-[#2563EB]/20"
+                                    >
+                                </div>
+                                <div>
+                                    <label class="block text-[11px] font-semibold text-slate-600 uppercase mb-1">Nama Penerima</label>
+                                    <input
+                                        type="text"
+                                        x-model="editAddressForm.nama_penerima"
+                                        required
+                                        class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-[#2563EB]/20"
+                                    >
+                                </div>
+                                <div>
+                                    <label class="block text-[11px] font-semibold text-slate-600 uppercase mb-1">Telepon / WhatsApp</label>
+                                    <input
+                                        type="tel"
+                                        x-model="editAddressForm.nomor_telepon"
+                                        required
+                                        class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-[#2563EB]/20"
+                                    >
+                                </div>
+                            </div>
+
+                            {{-- Cascading Dropdowns: Wilayah Indonesia --}}
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                <div>
+                                    <label class="block text-[11px] font-semibold text-slate-600 uppercase mb-1">
+                                        Provinsi <span class="text-rose-500">*</span>
+                                    </label>
+                                    <select
+                                        x-model="selectedProvKode"
+                                        @change="onProvinceChange()"
+                                        required
+                                        class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-[#2563EB]/20 cursor-pointer"
+                                    >
+                                        <option value="">-- Pilih Provinsi --</option>
+                                        <template x-for="p in provinceList" :key="p.kode">
+                                            <option :value="p.kode" x-text="p.nama" :selected="p.nama === editAddressForm.provinsi"></option>
+                                        </template>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="block text-[11px] font-semibold text-slate-600 uppercase mb-1">
+                                        Kota / Kabupaten <span class="text-rose-500">*</span>
+                                    </label>
+                                    <select
+                                        x-model="selectedRegKode"
+                                        @change="onRegencyChange()"
+                                        :disabled="!selectedProvKode || regencyList.length === 0"
+                                        required
+                                        class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-[#2563EB]/20 disabled:opacity-50 cursor-pointer"
+                                    >
+                                        <option value="">-- Pilih Kota / Kabupaten --</option>
+                                        <template x-for="r in regencyList" :key="r.kode">
+                                            <option :value="r.kode" x-text="r.nama" :selected="r.nama === editAddressForm.kota"></option>
+                                        </template>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                <div>
+                                    <label class="block text-[11px] font-semibold text-slate-600 uppercase mb-1">
+                                        Kecamatan <span class="text-rose-500">*</span>
+                                    </label>
+                                    <select
+                                        x-model="selectedDistKode"
+                                        @change="onDistrictChange()"
+                                        :disabled="!selectedRegKode || districtList.length === 0"
+                                        required
+                                        class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-[#2563EB]/20 disabled:opacity-50 cursor-pointer"
+                                    >
+                                        <option value="">-- Pilih Kecamatan --</option>
+                                        <template x-for="d in districtList" :key="d.kode">
+                                            <option :value="d.kode" x-text="d.nama" :selected="d.nama === editAddressForm.kecamatan"></option>
+                                        </template>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="block text-[11px] font-semibold text-slate-600 uppercase mb-1">
+                                        Kode Pos <span class="text-rose-500">*</span>
+                                    </label>
+                                    <input
+                                        type="text"
+                                        x-model="editAddressForm.kode_pos"
+                                        placeholder="Contoh: 50135"
+                                        required
+                                        class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-[#2563EB]/20"
+                                    >
+                                </div>
+                            </div>
+
+                            <div>
+                                <label class="block text-[11px] font-semibold text-slate-600 uppercase mb-1">Alamat Jalan & No. Rumah</label>
+                                <textarea
+                                    rows="2"
+                                    x-model="editAddressForm.alamat_lengkap"
+                                    required
+                                    placeholder="Nama jalan, nomor rumah, RT/RW, gedung"
+                                    class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-[#2563EB]/20"
+                                ></textarea>
+                            </div>
+
+                            <div>
+                                <label class="block text-[11px] font-semibold text-slate-600 uppercase mb-1">Patokan Lokasi Kurir</label>
+                                <input
+                                    type="text"
+                                    x-model="editAddressForm.catatan_patokan"
+                                    placeholder="Contoh: Seberang minimarket, pagar cat putih"
+                                    class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-[#2563EB]/20"
+                                >
+                            </div>
+
+                            {{-- Titik Koordinat & Peta Pinpoint Interaktif Leaflet --}}
+                            <div class="space-y-2 pt-1">
+                                <div class="flex items-center justify-between">
+                                    <label class="block text-[11px] font-semibold text-slate-600 uppercase">
+                                        Titik Pinpoint Peta & Koordinat GPS
+                                    </label>
+                                    <button
+                                        type="button"
+                                        @click="detectCurrentGPS()"
+                                        class="inline-flex items-center gap-1.5 text-[10px] font-bold text-blue-600 hover:text-blue-800 bg-blue-50 hover:bg-blue-100 px-2.5 py-1 rounded-lg transition"
+                                    >
+                                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+                                        <span>Gunakan Lokasi Saat Ini</span>
+                                    </button>
+                                </div>
+
+                                {{-- Wadah Peta Leaflet --}}
+                                <div id="modal-address-map" class="w-full h-44 rounded-2xl border border-slate-200 bg-slate-100 overflow-hidden shadow-inner relative z-0"></div>
+
+                                <div class="flex items-center gap-2">
+                                    <div class="relative flex-1">
+                                        <input
+                                            type="text"
+                                            x-model="editAddressForm.koordinat_gps"
+                                            @input="onCoordinateInput($event.target.value)"
+                                            placeholder="Contoh: -6.9904, 110.4229 atau paste link Google Maps"
+                                            class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-mono focus:outline-none focus:ring-2 focus:ring-[#2563EB]/20"
+                                        >
+                                    </div>
+                                    <span class="text-[10px] text-slate-400 shrink-0">Bisa geser pin di peta atau salin dari Google Maps</span>
+                                </div>
+                            </div>
+
+                            <div class="flex items-center gap-2 pt-1">
+                                <input
+                                    type="checkbox"
+                                    id="is_utama_check"
+                                    x-model="editAddressForm.is_utama"
+                                    class="w-4 h-4 text-[#2563EB] rounded border-slate-300 focus:ring-[#2563EB]"
+                                >
+                                <label for="is_utama_check" class="text-xs text-slate-700 font-semibold cursor-pointer">
+                                    Jadikan sebagai Alamat Utama
+                                </label>
+                            </div>
+                        </form>
+                    </div>
+
+                    {{-- Modal Sticky Footer --}}
+                    <div class="px-6 py-4 border-t border-slate-100 flex items-center justify-end gap-3 shrink-0 bg-white">
                         <button
                             type="button"
-                            @click="editAddressMode = false"
-                            class="px-5 py-2.5 rounded-xl border border-slate-300 text-slate-700 text-xs font-semibold hover:bg-slate-50 transition"
+                            @click="addressModalOpen = false"
+                            class="px-4 py-2 border border-slate-200 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-50"
                         >
                             Batal
                         </button>
                         <button
                             type="submit"
-                            class="px-6 py-2.5 bg-[#1B2A4A] hover:bg-[#243B66] text-white text-xs font-bold rounded-xl transition shadow-md shadow-[#1B2A4A]/20"
+                            form="addressFormElement"
+                            class="px-5 py-2 bg-[#1B2A4A] hover:bg-[#243B66] text-white rounded-xl text-xs font-bold transition shadow-md shadow-[#1B2A4A]/20"
                         >
-                            Simpan Perubahan Lokasi
+                            Simpan Alamat
                         </button>
                     </div>
-                </form>
+                </div>
             </div>
 
         </div>
 
-        {{-- ========================================================= --}}
         {{-- TAB 3: INFORMASI AKUN (EDIT PROFIL PENGGUNA)             --}}
         {{-- ========================================================= --}}
         <div x-show="activeTab === 'account'" x-cloak class="space-y-6">
@@ -999,4 +879,495 @@
 
 </div>
 @endsection
+
+@push('scripts')
+<script>
+    function profileApp() {
+        return {
+            activeTab: new URLSearchParams(window.location.search).get('tab') || 'orders',
+            orderFilter: 'all',
+            trackingModalOpen: false,
+            selectedOrderForTracking: null,
+            editAddressMode: false,
+            editAccountMode: false,
+            toastMessage: '',
+            showToast: false,
+
+            user: {
+                fullName: '{{ auth()->check() ? auth()->user()->name : 'Jessica Pratama' }}',
+                email: '{{ auth()->check() ? auth()->user()->email : 'jessica@fervent.com' }}',
+                phone: '{{ auth()->check() && !empty(auth()->user()->nomor_telepon) ? auth()->user()->nomor_telepon : '0812-3456-7890' }}',
+                memberTier: '{{ auth()->check() && auth()->user()->role === "admin" ? "FERVENT Administrator" : "FERVENT VIP Black Tier" }}',
+                joinedDate: '{{ auth()->check() && auth()->user()->created_at ? auth()->user()->created_at->translatedFormat("F Y") : "Januari 2025" }}'
+            },
+
+            addresses: @json($userAddresses ?? []),
+            selectedAddressIndex: 0,
+            addressModalMode: null,
+            addressModalOpen: false,
+
+            // Master data wilayah untuk cascading dropdown
+            provinceList: [],
+            regencyList: [],
+            districtList: [],
+            postalList: [],
+            selectedProvKode: '',
+            selectedRegKode: '',
+            selectedDistKode: '',
+
+            // Leaflet map instance
+            leafletMap: null,
+            leafletMarker: null,
+
+            editAddressForm: {},
+            editAccountForm: {},
+
+            orders: @json($formattedOrders ?? []),
+
+            async init() {
+                // Inisialisasi daftar alamat
+                if (this.addresses.length > 0) {
+                    const idx = this.addresses.findIndex(a => a.is_utama);
+                    this.selectedAddressIndex = idx !== -1 ? idx : 0;
+                }
+
+                // Muat master provinsi
+                await this.fetchProvinces();
+
+                // Muat data user dari localStorage jika ada
+                try {
+                    const storedUser = localStorage.getItem('fervent_current_user');
+                    if (storedUser) {
+                        const parsed = JSON.parse(storedUser);
+                        if (parsed.fullName) this.user.fullName = parsed.fullName;
+                        if (parsed.email) this.user.email = parsed.email;
+                        if (parsed.phone) this.user.phone = parsed.phone;
+                    }
+                } catch (e) {}
+
+                this.editAccountForm = JSON.parse(JSON.stringify(this.user));
+            },
+
+            async fetchProvinces() {
+                try {
+                    const res = await fetch('/api/wilayah/provinces');
+                    const json = await res.json();
+                    if (json.status === 'success') {
+                        this.provinceList = json.data;
+                    }
+                } catch (e) {
+                    console.error('Gagal mengambil data provinsi:', e);
+                }
+            },
+
+            async onProvinceChange() {
+                const prov = this.provinceList.find(p => p.kode === this.selectedProvKode);
+                this.editAddressForm.provinsi = prov ? prov.nama : '';
+                this.selectedRegKode = '';
+                this.selectedDistKode = '';
+                this.regencyList = [];
+                this.districtList = [];
+                this.editAddressForm.kota = '';
+                this.editAddressForm.kecamatan = '';
+                this.editAddressForm.kode_pos = '';
+
+                if (!this.selectedProvKode) return;
+
+                try {
+                    const res = await fetch(`/api/wilayah/regencies?prov_kode=${this.selectedProvKode}`);
+                    const json = await res.json();
+                    if (json.status === 'success') {
+                        this.regencyList = json.data;
+                    }
+                } catch (e) {
+                    console.error('Gagal mengambil data kota/kabupaten:', e);
+                }
+            },
+
+            async onRegencyChange() {
+                const reg = this.regencyList.find(r => r.kode === this.selectedRegKode);
+                this.editAddressForm.kota = reg ? reg.nama : '';
+                this.selectedDistKode = '';
+                this.districtList = [];
+                this.editAddressForm.kecamatan = '';
+                this.editAddressForm.kode_pos = '';
+
+                if (!this.selectedRegKode) return;
+
+                try {
+                    const res = await fetch(`/api/wilayah/districts?reg_kode=${this.selectedRegKode}`);
+                    const json = await res.json();
+                    if (json.status === 'success') {
+                        this.districtList = json.data;
+                    }
+                } catch (e) {
+                    console.error('Gagal mengambil data kecamatan:', e);
+                }
+            },
+
+            async onDistrictChange() {
+                const dist = this.districtList.find(d => d.kode === this.selectedDistKode);
+                this.editAddressForm.kecamatan = dist ? dist.nama : '';
+                this.postalList = [];
+                this.editAddressForm.kode_pos = '';
+
+                if (!this.selectedDistKode) return;
+
+                try {
+                    const res = await fetch(`/api/wilayah/postal-code?dist_kode=${this.selectedDistKode}`);
+                    const json = await res.json();
+                    if (json.status === 'success') {
+                        this.postalList = json.data || [];
+                        this.editAddressForm.kode_pos = json.default_code || (this.postalList[0] ? this.postalList[0].code : '');
+                    }
+                } catch (e) {
+                    console.error('Gagal mengambil kode pos:', e);
+                }
+            },
+
+            initMap(lat = -6.9904, lng = 110.4229) {
+                this.$nextTick(() => {
+                    const container = document.getElementById('modal-address-map');
+                    if (!container) return;
+
+                    if (this.leafletMap) {
+                        this.leafletMap.remove();
+                        this.leafletMap = null;
+                    }
+
+                    this.leafletMap = L.map(container).setView([lat, lng], 14);
+
+                    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                        attribution: '&copy; OpenStreetMap contributors',
+                        maxZoom: 19
+                    }).addTo(this.leafletMap);
+
+                    this.leafletMarker = L.marker([lat, lng], { draggable: true }).addTo(this.leafletMap);
+
+                    // Saat marker digeser user
+                    this.leafletMarker.on('dragend', (event) => {
+                        const position = event.target.getLatLng();
+                        const formatted = `${position.lat.toFixed(5)}, ${position.lng.toFixed(5)}`;
+                        this.editAddressForm.koordinat_gps = formatted;
+                        this.triggerToast(`Titik koordinat diperbarui: ${formatted}`);
+                    });
+
+                    // Saat peta diklik user
+                    this.leafletMap.on('click', (event) => {
+                        const position = event.latlng;
+                        this.leafletMarker.setLatLng(position);
+                        const formatted = `${position.lat.toFixed(5)}, ${position.lng.toFixed(5)}`;
+                        this.editAddressForm.koordinat_gps = formatted;
+                        this.triggerToast(`Titik pin dipindahkan: ${formatted}`);
+                    });
+
+                    setTimeout(() => {
+                        this.leafletMap.invalidateSize();
+                    }, 250);
+                });
+            },
+
+            onCoordinateInput(val) {
+                if (!val) return;
+                // Cek jika user mem-paste link Google Maps
+                let lat = null, lng = null;
+
+                // Match @lat,lng misal https://www.google.com/maps/.../@-6.9904,110.4229,15z
+                const urlMatch = val.match(/@(-?\d+\.\d+),(-?\d+\.\d+)/);
+                if (urlMatch) {
+                    lat = parseFloat(urlMatch[1]);
+                    lng = parseFloat(urlMatch[2]);
+                    this.editAddressForm.koordinat_gps = `${lat.toFixed(5)}, ${lng.toFixed(5)}`;
+                } else {
+                    // Match format "-6.9904, 110.4229"
+                    const coordMatch = val.match(/(-?\d+\.\d+)\s*,\s*(-?\d+\.\d+)/);
+                    if (coordMatch) {
+                        lat = parseFloat(coordMatch[1]);
+                        lng = parseFloat(coordMatch[2]);
+                    }
+                }
+
+                if (lat !== null && lng !== null && this.leafletMap && this.leafletMarker) {
+                    this.leafletMarker.setLatLng([lat, lng]);
+                    this.leafletMap.setView([lat, lng], 15);
+                    this.triggerToast(`Koordinat Google Maps terdeteksi (${lat.toFixed(4)}, ${lng.toFixed(4)})`);
+                }
+            },
+
+            triggerToast(msg) {
+                this.toastMessage = msg;
+                this.showToast = true;
+                setTimeout(() => {
+                    this.showToast = false;
+                }, 3500);
+            },
+
+            get activeAddress() {
+                return this.addresses[this.selectedAddressIndex] || {
+                    label: 'Rumah Utama',
+                    nama_penerima: this.user.fullName,
+                    nomor_telepon: this.user.phone,
+                    provinsi: 'Jawa Tengah',
+                    kota: 'Semarang',
+                    kecamatan: 'Semarang Tengah',
+                    kode_pos: '50135',
+                    alamat_lengkap: 'Belum ada alamat',
+                    catatan_patokan: '-',
+                    koordinat_gps: '-6.9904, 110.4229',
+                    is_utama: true
+                };
+            },
+
+            async openAddAddress() {
+                if (this.addresses.length >= 3) {
+                    alert('Batas maksimal tercapai. Setiap akun hanya dapat menyimpan maksimal 3 alamat (1 alamat utama dan 2 alternatif).');
+                    return;
+                }
+                this.addressModalMode = 'create';
+                this.selectedProvKode = '33'; // Default Jawa Tengah
+                this.selectedRegKode = '';
+                this.selectedDistKode = '';
+                this.regencyList = [];
+                this.districtList = [];
+
+                this.editAddressForm = {
+                    id_alamat: null,
+                    label: 'Alamat ' + (this.addresses.length + 1),
+                    nama_penerima: this.user.fullName,
+                    nomor_telepon: this.user.phone,
+                    provinsi: 'Jawa Tengah',
+                    kota: '',
+                    kecamatan: '',
+                    kode_pos: '',
+                    alamat_lengkap: '',
+                    catatan_patokan: '',
+                    koordinat_gps: '-6.9904, 110.4229',
+                    is_utama: this.addresses.length === 0
+                };
+
+                await this.onProvinceChange();
+                this.addressModalOpen = true;
+                this.initMap(-6.9904, 110.4229);
+            },
+
+            async openEditAddress(addr) {
+                this.addressModalMode = 'edit';
+                this.editAddressForm = JSON.parse(JSON.stringify(addr));
+
+                // Cocokkan provinsi
+                const prov = this.provinceList.find(p => p.nama.toLowerCase() === (addr.provinsi || '').toLowerCase());
+                this.selectedProvKode = prov ? prov.kode : '';
+
+                if (this.selectedProvKode) {
+                    const resReg = await fetch(`/api/wilayah/regencies?prov_kode=${this.selectedProvKode}`);
+                    const jsonReg = await resReg.json();
+                    if (jsonReg.status === 'success') {
+                        this.regencyList = jsonReg.data;
+                        const reg = this.regencyList.find(r => r.nama.toLowerCase() === (addr.kota || '').toLowerCase());
+                        this.selectedRegKode = reg ? reg.kode : '';
+
+                        if (this.selectedRegKode) {
+                            const resDist = await fetch(`/api/wilayah/districts?reg_kode=${this.selectedRegKode}`);
+                            const jsonDist = await resDist.json();
+                            if (jsonDist.status === 'success') {
+                                this.districtList = jsonDist.data;
+                                const dist = this.districtList.find(d => d.nama.toLowerCase() === (addr.kecamatan || '').toLowerCase());
+                                this.selectedDistKode = dist ? dist.kode : '';
+
+                                if (this.selectedDistKode) {
+                                    const resPost = await fetch(`/api/wilayah/postal-code?dist_kode=${this.selectedDistKode}`);
+                                    const jsonPost = await resPost.json();
+                                    if (jsonPost.status === 'success') {
+                                        this.postalList = jsonPost.data || [];
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                this.addressModalOpen = true;
+
+                // Parse koordinat atau default Semarang
+                let lat = -6.9904, lng = 110.4229;
+                if (addr.koordinat_gps) {
+                    const parts = addr.koordinat_gps.split(',');
+                    if (parts.length === 2 && !isNaN(parseFloat(parts[0])) && !isNaN(parseFloat(parts[1]))) {
+                        lat = parseFloat(parts[0]);
+                        lng = parseFloat(parts[1]);
+                    }
+                }
+                this.initMap(lat, lng);
+            },
+
+            async submitAddressForm() {
+                if (!this.editAddressForm.nama_penerima || !this.editAddressForm.alamat_lengkap || !this.editAddressForm.kota) {
+                    alert('Harap lengkapi nama penerima, kota, dan alamat jalan.');
+                    return;
+                }
+
+                const isEdit = this.addressModalMode === 'edit';
+                const url = isEdit ? `/alamat-pengiriman/${this.editAddressForm.id_alamat}` : '/alamat-pengiriman';
+                const method = isEdit ? 'PUT' : 'POST';
+
+                try {
+                    const res = await fetch(url, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'Accept': 'application/json',
+                            'X-CSRF-TOKEN': '{{ csrf_token() }}'
+                        },
+                        body: JSON.stringify({
+                            ...this.editAddressForm,
+                            _method: method
+                        })
+                    });
+
+                    const json = await res.json();
+                    if (res.ok && json.success) {
+                        if (isEdit) {
+                            const idx = this.addresses.findIndex(a => a.id_alamat === json.data.id_alamat);
+                            if (idx !== -1) this.addresses[idx] = json.data;
+                        } else {
+                            this.addresses.push(json.data);
+                        }
+
+                        if (json.data.is_utama) {
+                            this.addresses.forEach(a => {
+                                if (a.id_alamat !== json.data.id_alamat) a.is_utama = false;
+                            });
+                        }
+
+                        this.addressModalOpen = false;
+                        this.triggerToast(json.message);
+                    } else {
+                        alert(json.message || 'Gagal menyimpan alamat.');
+                    }
+                } catch (e) {
+                    alert('Terjadi kesalahan jaringan.');
+                }
+            },
+
+            async setAsPrimary(addr) {
+                try {
+                    const res = await fetch(`/alamat-pengiriman/${addr.id_alamat}/utama`, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'Accept': 'application/json',
+                            'X-CSRF-TOKEN': '{{ csrf_token() }}'
+                        }
+                    });
+                    const json = await res.json();
+                    if (res.ok && json.success) {
+                        this.addresses.forEach(a => {
+                            a.is_utama = (a.id_alamat === addr.id_alamat);
+                        });
+                        this.triggerToast('Alamat utama berhasil ditetapkan.');
+                    }
+                } catch (e) {
+                    alert('Gagal menetapkan alamat utama.');
+                }
+            },
+
+            async deleteAddress(addr) {
+                if (this.addresses.length <= 1) {
+                    alert('Anda wajib memiliki minimal 1 alamat utama pengiriman. Alamat ini tidak dapat dihapus.');
+                    return;
+                }
+
+                if (!confirm(`Hapus alamat '${addr.label}'?`)) return;
+
+                try {
+                    const res = await fetch(`/alamat-pengiriman/${addr.id_alamat}`, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'Accept': 'application/json',
+                            'X-CSRF-TOKEN': '{{ csrf_token() }}'
+                        },
+                        body: JSON.stringify({ _method: 'DELETE' })
+                    });
+
+                    const json = await res.json();
+                    if (res.ok && json.success) {
+                        this.addresses = this.addresses.filter(a => a.id_alamat !== addr.id_alamat);
+                        if (this.selectedAddressIndex >= this.addresses.length) {
+                            this.selectedAddressIndex = 0;
+                        }
+                        this.triggerToast('Alamat berhasil dihapus.');
+                    } else {
+                        alert(json.message || 'Gagal menghapus alamat.');
+                    }
+                } catch (e) {
+                    alert('Terjadi kesalahan jaringan.');
+                }
+            },
+
+            detectCurrentGPS() {
+                if (navigator.geolocation) {
+                    navigator.geolocation.getCurrentPosition(
+                        (pos) => {
+                            const lat = pos.coords.latitude;
+                            const lng = pos.coords.longitude;
+                            const formatted = `${lat.toFixed(5)}, ${lng.toFixed(5)}`;
+                            this.editAddressForm.koordinat_gps = formatted;
+                            if (this.leafletMap && this.leafletMarker) {
+                                this.leafletMarker.setLatLng([lat, lng]);
+                                this.leafletMap.setView([lat, lng], 16);
+                            }
+                            this.triggerToast(`GPS berhasil disinkronkan (${lat.toFixed(4)}, ${lng.toFixed(4)})`);
+                        },
+                        (err) => {
+                            const lat = -6.9904, lng = 110.4229;
+                            this.editAddressForm.koordinat_gps = '-6.9904, 110.4229';
+                            if (this.leafletMap && this.leafletMarker) {
+                                this.leafletMarker.setLatLng([lat, lng]);
+                                this.leafletMap.setView([lat, lng], 14);
+                            }
+                            this.triggerToast('Lokasi GPS disimulasikan Semarang (-6.9904, 110.4229)');
+                        }
+                    );
+                } else {
+                    const lat = -6.9904, lng = 110.4229;
+                    this.editAddressForm.koordinat_gps = '-6.9904, 110.4229';
+                    if (this.leafletMap && this.leafletMarker) {
+                        this.leafletMarker.setLatLng([lat, lng]);
+                        this.leafletMap.setView([lat, lng], 14);
+                    }
+                    this.triggerToast('Lokasi GPS disimulasikan Semarang (-6.9904, 110.4229)');
+                }
+            },
+
+            saveAccount() {
+                this.user.fullName = this.editAccountForm.fullName;
+                this.user.phone = this.editAccountForm.phone;
+                try {
+                    localStorage.setItem('fervent_current_user', JSON.stringify({
+                        email: this.user.email,
+                        fullName: this.user.fullName,
+                        phone: this.user.phone,
+                        updatedAt: new Date().toISOString()
+                    }));
+                } catch(e) {}
+                this.editAccountMode = false;
+                this.triggerToast('Informasi profil berhasil diperbarui!');
+            },
+
+            openTracking(order) {
+                this.selectedOrderForTracking = order;
+                this.trackingModalOpen = true;
+            },
+
+            get filteredOrders() {
+                if (this.orderFilter === 'all') {
+                    return this.orders;
+                }
+                return this.orders.filter(o => o.status === this.orderFilter);
+            }
+        };
+    }
+</script>
+@endpush
 

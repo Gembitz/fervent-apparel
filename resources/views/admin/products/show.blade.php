@@ -111,11 +111,11 @@
                             {{-- Price --}}
                             <div class="flex items-baseline gap-3 pb-4 border-b border-slate-100">
                                 <span class="text-2xl font-bold text-[#1B2A4A]">Rp{{ number_format($product->harga_dasar, 0, ',', '.') }}</span>
-                                @if($product->harga_coret)
+                                @if((float) ($product->harga_coret ?? 0) > 0)
                                     <span class="text-sm text-slate-400 line-through">Rp{{ number_format($product->harga_coret, 0, ',', '.') }}</span>
-                                    @if($product->diskon)
-                                        <span class="text-[11px] font-bold text-[#DC2626] bg-red-50 px-2 py-0.5 rounded-full">-{{ $product->diskon }}%</span>
-                                    @endif
+                                @endif
+                                @if((int) ($product->diskon ?? 0) > 0)
+                                    <span class="text-[11px] font-bold text-[#DC2626] bg-red-50 px-2 py-0.5 rounded-full">-{{ $product->diskon }}%</span>
                                 @endif
                             </div>
 

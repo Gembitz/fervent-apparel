@@ -55,10 +55,34 @@ class User extends Authenticatable implements MustVerifyEmail
     }
 
     /**
+     * Relasi ke Keranjang Belanja (1 User bisa memiliki banyak item di keranjang)
+     */
+    public function keranjang(): HasMany
+    {
+        return $this->hasMany(Keranjang::class, 'user_id');
+    }
+
+    /**
      * Relasi ke Pesanan (1 User bisa punya banyak Pesanan)
      */
     public function pesanan(): HasMany
     {
         return $this->hasMany(Pesanan::class, 'user_id');
+    }
+
+    /**
+     * Relasi ke Alamat Pengiriman (1 Pelanggan bisa memiliki banyak alamat)
+     */
+    public function alamatPengiriman(): HasMany
+    {
+        return $this->hasMany(AlamatPengiriman::class, 'user_id', 'id');
+    }
+
+    /**
+     * Alamat Pengiriman Utama (Default)
+     */
+    public function alamatUtama()
+    {
+        return $this->hasOne(AlamatPengiriman::class, 'user_id', 'id')->where('is_utama', true);
     }
 }

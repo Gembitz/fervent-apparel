@@ -239,10 +239,12 @@
                             <td class="px-4 py-3.5">
                                 <div>
                                     <span class="text-sm font-bold text-[#1B2A4A]">Rp{{ number_format($produk->harga_dasar, 0, ',', '.') }}</span>
-                                    @if($produk->harga_coret)
+                                    @if((float) ($produk->harga_coret ?? 0) > 0 || (int) ($produk->diskon ?? 0) > 0)
                                         <div class="flex items-center gap-1.5 mt-0.5">
-                                            <span class="text-[11px] text-slate-400 line-through">Rp{{ number_format($produk->harga_coret, 0, ',', '.') }}</span>
-                                            @if($produk->diskon)
+                                            @if((float) ($produk->harga_coret ?? 0) > 0)
+                                                <span class="text-[11px] text-slate-400 line-through">Rp{{ number_format($produk->harga_coret, 0, ',', '.') }}</span>
+                                            @endif
+                                            @if((int) ($produk->diskon ?? 0) > 0)
                                                 <span class="text-[10px] font-bold text-[#DC2626] bg-red-50 px-1.5 py-0.5 rounded">-{{ $produk->diskon }}%</span>
                                             @endif
                                         </div>

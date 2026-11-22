@@ -49,7 +49,7 @@ class ProdukController extends Controller
         $totalProduk = Produk::count();
         $totalStok = VarianSku::sum('stok_fisik');
         $produkDiskon = Produk::where(function ($q) {
-            $q->where('diskon', '>', 0)->orWhereNotNull('harga_coret');
+            $q->where('diskon', '>', 0)->orWhere('harga_coret', '>', 0);
         })->count();
         $stokHabis = Produk::whereDoesntHave('varianSkus', function ($q) {
             $q->where('stok_fisik', '>', 0);

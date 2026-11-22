@@ -10,8 +10,14 @@
     <span class="text-[#1B2A4A] font-semibold">Edit Produk</span>
 @endsection
 
+@php
+    $initHargaDasar = old('harga_dasar', $product->harga_dasar !== null ? (int) round($product->harga_dasar) : '');
+    $initHargaCoret = old('harga_coret', ($product->harga_coret && (float) $product->harga_coret > 0) ? (int) round($product->harga_coret) : '');
+    $initDiskon     = old('diskon', (int) ($product->diskon ?? 0));
+@endphp
+
 @section('content')
-<div x-data="editProductForm()">
+<div x-data="buildProductForm(@js($initHargaDasar), @js($initHargaCoret), @js($initDiskon))">
 
     {{-- Page Header --}}
     <div class="flex items-center justify-between mb-6">
@@ -374,21 +380,4 @@
 </div>
 @endsection
 
-@push('scripts')
-<script>
-    function editProductForm() {
-        return {
-            imagePreview: null,
-
-            previewImage(event) {
-                const file = event.target.files[0];
-                if (file) {
-                    const reader = new FileReader();
-                    reader.onload = (e) => { this.imagePreview = e.target.result; };
-                    reader.readAsDataURL(file);
-                }
-            },
-        }
-    }
-</script>
-@endpush
+@include('admin.products._product_form_script')
