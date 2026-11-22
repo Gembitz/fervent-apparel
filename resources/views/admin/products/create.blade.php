@@ -127,43 +127,61 @@
                         Harga & Diskon
                     </h2>
 
-                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4" x-data="{
+                        hargaAwal: '{{ old('harga_coret', '') }}',
+                        diskonPersen: '{{ old('diskon', '') }}',
+                        hargaJual: '{{ old('harga_dasar', '') }}',
+                        recalc() {
+                            let ha = parseFloat(this.hargaAwal) || 0;
+                            let dp = parseFloat(this.diskonPersen) || 0;
+                            if (ha > 0 && dp > 0) {
+                                this.hargaJual = Math.round(ha * (1 - (dp / 100)));
+                            } else if (ha > 0 && dp === 0) {
+                                this.hargaJual = ha;
+                            }
+                        }
+                    }">
                         <div>
-                            <label class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1.5">Harga Jual (Rp) <span class="text-rose-500">*</span></label>
-                            <input
-                                type="number"
-                                name="harga_dasar"
-                                value="{{ old('harga_dasar') }}"
-                                placeholder="489000"
-                                min="0"
-                                class="w-full text-sm border border-slate-200 rounded-xl px-4 py-3 text-slate-700 placeholder-slate-300 focus:ring-2 focus:ring-[#2563EB]/20 focus:border-[#2563EB] transition @error('harga_dasar') border-rose-400 @enderror"
-                                required
-                            >
-                            @error('harga_dasar')
-                                <p class="text-xs text-rose-500 mt-1">{{ $message }}</p>
-                            @enderror
-                        </div>
-                        <div>
-                            <label class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1.5">Harga Asli / Coret (Rp)</label>
+                            <label class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1.5">Harga Normal / Asli (Rp)</label>
                             <input
                                 type="number"
                                 name="harga_coret"
-                                value="{{ old('harga_coret') }}"
+                                x-model="hargaAwal"
+                                @input="recalc()"
                                 placeholder="699000"
                                 min="0"
                                 class="w-full text-sm border border-slate-200 rounded-xl px-4 py-3 text-slate-700 placeholder-slate-300 focus:ring-2 focus:ring-[#2563EB]/20 focus:border-[#2563EB] transition"
                             >
+                            <p class="text-[11px] text-slate-400 mt-1">Akan menjadi harga tercoret jika ada diskon.</p>
                         </div>
                         <div>
                             <label class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1.5">Diskon (%)</label>
                             <input
                                 type="number"
                                 name="diskon"
-                                value="{{ old('diskon') }}"
+                                x-model="diskonPersen"
+                                @input="recalc()"
                                 placeholder="30"
                                 min="0" max="100"
                                 class="w-full text-sm border border-slate-200 rounded-xl px-4 py-3 text-slate-700 placeholder-slate-300 focus:ring-2 focus:ring-[#2563EB]/20 focus:border-[#2563EB] transition"
                             >
+                            <p class="text-[11px] text-slate-400 mt-1">Masukkan 1 - 100%.</p>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1.5">Harga Akhir / Bayar (Rp) <span class="text-rose-500">*</span></label>
+                            <input
+                                type="number"
+                                name="harga_dasar"
+                                x-model="hargaJual"
+                                placeholder="489000"
+                                min="0"
+                                class="w-full text-sm border border-slate-200 rounded-xl px-4 py-3 text-slate-700 font-bold placeholder-slate-300 focus:ring-2 focus:ring-[#2563EB]/20 focus:border-[#2563EB] transition @error('harga_dasar') border-rose-400 @enderror"
+                                required
+                            >
+                            <p class="text-[11px] text-blue-600 mt-1 font-medium">Harga aktual yang dibayar pembeli.</p>
+                            @error('harga_dasar')
+                                <p class="text-xs text-rose-500 mt-1">{{ $message }}</p>
+                            @enderror
                         </div>
                     </div>
                 </div>
