@@ -600,15 +600,19 @@
                         <button class="wishlist-btn" title="Tambah ke Favorit">
                             <svg class="w-4 h-4" fill="none" stroke="#1B2A4A" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"/></svg>
                         </button>
-                        <img src="{{ asset('images/products/blazer-navy.jpg') }}" alt="Navy Tailored Blazer" loading="lazy">
+                        <a href="{{ route('products.show', 'structured-azure-wrap-blazer-1') }}">
+                            <img src="{{ asset('images/products/blazer-navy.jpg') }}" alt="Navy Tailored Blazer" loading="lazy">
+                        </a>
                         <div class="quick-actions">
-                            <button class="quick-action-btn">+ Keranjang</button>
-                            <button class="quick-action-btn">Lihat</button>
+                            <button type="button" onclick="quickAddToCart(1, 'Navy Tailored Blazer Premium')" class="quick-action-btn">+ Keranjang</button>
+                            <a href="{{ route('products.show', 'structured-azure-wrap-blazer-1') }}" class="quick-action-btn text-center leading-normal">Lihat</a>
                         </div>
                     </div>
                     <div class="product-card-body">
                         <p class="text-xs text-slate-400 font-semibold tracking-wider uppercase mb-1">Women's Blazer</p>
-                        <h3 class="text-sm font-bold text-[#1B2A4A] leading-snug mb-1">Navy Tailored Blazer Premium</h3>
+                        <a href="{{ route('products.show', 'structured-azure-wrap-blazer-1') }}" class="hover:text-[#2563EB] transition">
+                            <h3 class="text-sm font-bold text-[#1B2A4A] leading-snug mb-1">Navy Tailored Blazer Premium</h3>
+                        </a>
                         <div class="flex items-center gap-2">
                             <span class="text-sm font-bold text-[#1B2A4A]">Rp 1.299.000</span>
                         </div>
@@ -627,15 +631,19 @@
                         <button class="wishlist-btn" title="Tambah ke Favorit">
                             <svg class="w-4 h-4" fill="none" stroke="#1B2A4A" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"/></svg>
                         </button>
-                        <img src="{{ asset('images/products/dress-cream.jpg') }}" alt="Cream Silk Maxi Dress" loading="lazy">
+                        <a href="{{ route('products.show', 'draped-poplin-midi-dress-2') }}">
+                            <img src="{{ asset('images/products/dress-cream.jpg') }}" alt="Cream Silk Maxi Dress" loading="lazy">
+                        </a>
                         <div class="quick-actions">
-                            <button class="quick-action-btn">+ Keranjang</button>
-                            <button class="quick-action-btn">Lihat</button>
+                            <button type="button" onclick="quickAddToCart(2, 'Cream Silk Flowing Dress')" class="quick-action-btn">+ Keranjang</button>
+                            <a href="{{ route('products.show', 'draped-poplin-midi-dress-2') }}" class="quick-action-btn text-center leading-normal">Lihat</a>
                         </div>
                     </div>
                     <div class="product-card-body">
                         <p class="text-xs text-slate-400 font-semibold tracking-wider uppercase mb-1">Dresses</p>
-                        <h3 class="text-sm font-bold text-[#1B2A4A] leading-snug mb-1">Cream Silk Flowing Dress</h3>
+                        <a href="{{ route('products.show', 'draped-poplin-midi-dress-2') }}" class="hover:text-[#2563EB] transition">
+                            <h3 class="text-sm font-bold text-[#1B2A4A] leading-snug mb-1">Cream Silk Flowing Dress</h3>
+                        </a>
                         <div class="flex items-center gap-2">
                             <span class="text-sm font-bold text-[#1B2A4A]">Rp 1.899.000</span>
                         </div>
@@ -653,15 +661,19 @@
                         <button class="wishlist-btn" title="Tambah ke Favorit">
                             <svg class="w-4 h-4" fill="none" stroke="#1B2A4A" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"/></svg>
                         </button>
-                        <img src="{{ asset('images/products/coat-camel.jpg') }}" alt="Camel Wool Overcoat" loading="lazy">
+                        <a href="{{ route('products.show', 'tailored-wool-trench-coat-7') }}">
+                            <img src="{{ asset('images/products/coat-camel.jpg') }}" alt="Camel Wool Overcoat" loading="lazy">
+                        </a>
                         <div class="quick-actions">
-                            <button class="quick-action-btn">+ Keranjang</button>
-                            <button class="quick-action-btn">Lihat</button>
+                            <button type="button" onclick="quickAddToCart(7, 'Camel Premium Wool Coat')" class="quick-action-btn">+ Keranjang</button>
+                            <a href="{{ route('products.show', 'tailored-wool-trench-coat-7') }}" class="quick-action-btn text-center leading-normal">Lihat</a>
                         </div>
                     </div>
                     <div class="product-card-body">
                         <p class="text-xs text-slate-400 font-semibold tracking-wider uppercase mb-1">Outerwear</p>
-                        <h3 class="text-sm font-bold text-[#1B2A4A] leading-snug mb-1">Camel Premium Wool Coat</h3>
+                        <a href="{{ route('products.show', 'tailored-wool-trench-coat-7') }}" class="hover:text-[#2563EB] transition">
+                            <h3 class="text-sm font-bold text-[#1B2A4A] leading-snug mb-1">Camel Premium Wool Coat</h3>
+                        </a>
                         <div class="flex items-center gap-2">
                             <span class="text-sm font-bold text-[#1B2A4A]">Rp 1.799.000</span>
                         </div>
@@ -679,15 +691,19 @@
                         <button class="wishlist-btn" title="Tambah ke Favorit">
                             <svg class="w-4 h-4" fill="none" stroke="#1B2A4A" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"/></svg>
                         </button>
-                        <img src="{{ asset('images/products/blouse-rose.jpg') }}" alt="Rose Satin Blouse" loading="lazy">
+                        <a href="{{ route('products.show', 'coastal-breeze-knit-top-6') }}">
+                            <img src="{{ asset('images/products/blouse-rose.jpg') }}" alt="Rose Satin Blouse" loading="lazy">
+                        </a>
                         <div class="quick-actions">
-                            <button class="quick-action-btn">+ Keranjang</button>
-                            <button class="quick-action-btn">Lihat</button>
+                            <button type="button" onclick="quickAddToCart(6, 'Rose Satin Luxe Blouse')" class="quick-action-btn">+ Keranjang</button>
+                            <a href="{{ route('products.show', 'coastal-breeze-knit-top-6') }}" class="quick-action-btn text-center leading-normal">Lihat</a>
                         </div>
                     </div>
                     <div class="product-card-body">
                         <p class="text-xs text-slate-400 font-semibold tracking-wider uppercase mb-1">Tops & Blouses</p>
-                        <h3 class="text-sm font-bold text-[#1B2A4A] leading-snug mb-1">Rose Satin Luxe Blouse</h3>
+                        <a href="{{ route('products.show', 'coastal-breeze-knit-top-6') }}" class="hover:text-[#2563EB] transition">
+                            <h3 class="text-sm font-bold text-[#1B2A4A] leading-snug mb-1">Rose Satin Luxe Blouse</h3>
+                        </a>
                         <div class="flex items-center gap-2">
                             <span class="text-sm font-bold text-[#DC2626]">Rp 524.000</span>
                             <span class="text-xs text-slate-400 line-through">Rp 749.000</span>
@@ -703,7 +719,7 @@
 
             {{-- View All Button --}}
             <div class="text-center mt-10">
-                <a href="{{ route('products.index') }}" class="inline-block px-10 py-3.5 bg-[#1B2A4A] text-white text-xs font-bold tracking-[0.2em] uppercase rounded-lg hover:bg-[#243B66] transition-all duration-300 hover:shadow-lg hover:shadow-navy-800/20 hover:-translate-y-0.5">
+                <a href="{{ route('products.index', ['category' => 'new-release']) }}" class="inline-block px-10 py-3.5 bg-[#1B2A4A] text-white text-xs font-bold tracking-[0.2em] uppercase rounded-lg hover:bg-[#243B66] transition-all duration-300 hover:shadow-lg hover:shadow-navy-800/20 hover:-translate-y-0.5">
                     Lihat Semua Produk Baru
                 </a>
             </div>
@@ -901,5 +917,63 @@
 
         fadeEls.forEach(el => observer.observe(el));
     });
+
+    // ===== Quick Add To Cart & Toast =====
+    async function quickAddToCart(productId, productName) {
+        try {
+            const res = await fetch('{{ route('cart.add') }}', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRF-TOKEN': '{{ csrf_token() }}',
+                    'Accept': 'application/json'
+                },
+                body: JSON.stringify({
+                    produk_id: productId,
+                    quantity: 1
+                })
+            });
+
+            if (res.status === 401) {
+                window.location.href = '{{ route('login') }}';
+                return;
+            }
+
+            const json = await res.json();
+
+            if (res.ok && json.status === 'success') {
+                window.dispatchEvent(new CustomEvent('cart-updated'));
+                showHomeToast('✓ ' + (json.message || `'${productName}' berhasil ditambahkan ke keranjang belanja!`));
+                const badge = document.querySelector('header [x-text="cartCount"]');
+                if (badge && json.cart_count) {
+                    badge.textContent = json.cart_count;
+                    badge.style.display = 'flex';
+                }
+            } else {
+                showHomeToast(json.message || 'Gagal menambahkan produk ke keranjang.');
+            }
+        } catch (err) {
+            showHomeToast('Terjadi kendala jaringan.');
+        }
+    }
+
+    function showHomeToast(msg) {
+        let toast = document.getElementById('home-floating-toast');
+        if (!toast) {
+            toast = document.createElement('div');
+            toast.id = 'home-floating-toast';
+            toast.className = 'fixed bottom-20 md:bottom-8 right-4 md:right-8 z-50 bg-[#1B2A4A] text-white px-5 py-3.5 rounded-2xl shadow-2xl flex items-center gap-3 border border-slate-700 max-w-md transition-all duration-300';
+            document.body.appendChild(toast);
+        }
+        toast.innerHTML = `<span class="w-6 h-6 rounded-full bg-emerald-500/20 text-emerald-400 flex items-center justify-center font-bold text-xs shrink-0">✓</span><span class="text-xs md:text-sm font-semibold tracking-wide flex-1">${msg}</span>`;
+        toast.style.display = 'flex';
+        toast.style.opacity = '1';
+        toast.style.transform = 'translateY(0)';
+        setTimeout(() => {
+            toast.style.opacity = '0';
+            toast.style.transform = 'translateY(10px)';
+            setTimeout(() => { toast.style.display = 'none'; }, 300);
+        }, 3500);
+    }
 </script>
 @endpush

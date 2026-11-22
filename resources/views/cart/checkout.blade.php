@@ -291,6 +291,32 @@
                                 </select>
                             </div>
                         </div>
+
+                        {{-- 4. OPSI COD (Bayar di Tempat) --}}
+                        <label
+                            class="flex items-start gap-3 p-4 rounded-xl border cursor-pointer transition"
+                            :class="paymentCategory === 'cod' ? 'border-[#2563EB] bg-blue-50/30 ring-1 ring-[#2563EB]' : 'border-slate-200 hover:border-slate-300 bg-white'"
+                        >
+                            <input
+                                type="radio"
+                                name="payment_method_group"
+                                value="cod"
+                                x-model="paymentCategory"
+                                class="w-4 h-4 mt-0.5 text-[#2563EB] focus:ring-[#2563EB]"
+                            >
+                            <div class="flex-1">
+                                <div class="flex items-center justify-between">
+                                    <span class="text-xs font-bold text-[#1B2A4A] flex items-center gap-1.5">
+                                        <span>Bayar di Tempat (COD)</span>
+                                        <span class="text-[9px] bg-emerald-100 text-emerald-800 font-extrabold px-1.5 py-0.2 rounded">TUNAI</span>
+                                    </span>
+                                    <span class="text-[11px] text-slate-500 font-medium">Bebas Biaya Admin</span>
+                                </div>
+                                <p class="text-[11px] text-slate-500 mt-1">
+                                    Bayar secara tunai langsung kepada kurir ekspedisi saat paket sampai di alamat rumah Anda.
+                                </p>
+                            </div>
+                        </label>
                     </div>
                 </div>
 
@@ -375,6 +401,71 @@
 
                     <hr class="border-slate-100">
 
+                    {{-- Komponen Voucher Diskon Toko --}}
+                    <div class="p-3.5 bg-slate-50/80 rounded-xl border border-slate-200/80 space-y-2.5">
+                        <div class="flex items-center justify-between">
+                            <label class="text-xs font-bold text-[#1B2A4A] flex items-center gap-1.5 uppercase tracking-wider">
+                                <span>🎟️</span>
+                                <span>Voucher Diskon Toko</span>
+                            </label>
+                            <template x-if="appliedVoucher">
+                                <button type="button" @click="removeVoucher()" class="text-[11px] text-red-600 font-bold hover:underline cursor-pointer">
+                                    ✕ Batalkan
+                                </button>
+                            </template>
+                        </div>
+
+                        {{-- Input Kode & Tombol Terapkan --}}
+                        <div class="flex items-center gap-2">
+                            <input
+                                type="text"
+                                x-model="voucherCodeInput"
+                                placeholder="Masukkan kode voucher..."
+                                class="flex-1 bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs font-semibold uppercase tracking-wider text-[#1B2A4A] focus:outline-hidden focus:ring-1 focus:ring-[#1B2A4A]"
+                                :disabled="appliedVoucher !== null"
+                            >
+                            <button
+                                type="button"
+                                @click="applyVoucher(voucherCodeInput)"
+                                :disabled="appliedVoucher !== null || !voucherCodeInput"
+                                class="px-4 py-2 bg-[#1B2A4A] hover:bg-[#2563EB] disabled:bg-slate-300 text-white rounded-lg text-xs font-bold uppercase tracking-wider transition cursor-pointer"
+                            >
+                                Pakai
+                            </button>
+                        </div>
+
+                        {{-- Rekomendasi Voucher Terklaim dari Halaman Flash Sale / Toko --}}
+                        <div x-show="claimedVoucherPills.length > 0" class="pt-1">
+                            <p class="text-[10px] text-slate-500 font-medium mb-1.5">Voucher dari Toko &amp; Flash Sale (Klik untuk pasang):</p>
+                            <div class="flex flex-wrap gap-1.5">
+                                <template x-for="code in claimedVoucherPills" :key="code">
+                                    <button
+                                        type="button"
+                                        @click="applyVoucher(code)"
+                                        class="px-2.5 py-1 rounded-full text-[10px] font-bold tracking-wider uppercase transition border flex items-center gap-1 cursor-pointer"
+                                        :class="appliedVoucher?.code === code
+                                            ? 'bg-emerald-600 text-white border-emerald-600'
+                                            : 'bg-white text-slate-700 border-slate-300 hover:border-[#1B2A4A] hover:text-[#1B2A4A]'"
+                                    >
+                                        <span x-text="code"></span>
+                                        <span x-show="appliedVoucher?.code === code">✓</span>
+                                    </button>
+                                </template>
+                            </div>
+                        </div>
+
+                        {{-- Info Voucher Aktif --}}
+                        <template x-if="appliedVoucher">
+                            <div class="p-2.5 rounded-lg bg-emerald-50 border border-emerald-200 text-[11px] text-emerald-800 flex items-center justify-between">
+                                <span class="font-bold flex items-center gap-1">
+                                    <span>✓</span>
+                                    <span x-text="appliedVoucher.name + ' (' + appliedVoucher.code + ')'"></span>
+                                </span>
+                                <span class="font-extrabold" x-text="'-' + formatRupiah(discountAmount)"></span>
+                            </div>
+                        </template>
+                    </div>
+
                     {{-- Rincian Tagihan --}}
                     <div class="space-y-2 text-xs">
                         <div class="flex justify-between text-slate-600">
@@ -385,6 +476,12 @@
                             <span>Ongkos Kirim (<span x-text="selectedService ? selectedService.courier_name : 'Kurir'"></span>)</span>
                             <span class="font-bold text-slate-800" x-text="selectedService ? selectedService.formatted_cost : 'Pilih layanan...'"></span>
                         </div>
+                        <template x-if="discountAmount > 0">
+                            <div class="flex justify-between text-emerald-600 font-bold">
+                                <span>Potongan Voucher (<span x-text="appliedVoucher?.code"></span>)</span>
+                                <span x-text="'-' + formatRupiah(discountAmount)"></span>
+                            </div>
+                        </template>
                         <div class="pt-3 border-t border-slate-100 flex justify-between text-base">
                             <span class="font-bold text-[#1B2A4A]">Total Pembayaran</span>
                             <span class="font-extrabold text-[#1B2A4A]" x-text="formatRupiah(totalAmount)"></span>
@@ -499,9 +596,22 @@
             loadingPayment: false,
 
             // Shopee Style Payment Selection
-            paymentCategory: 'qris', // 'qris', 'va', 'card'
+            paymentCategory: 'qris', // 'qris', 'va', 'card', 'cod'
             selectedBankVa: 'bca_va',
             selectedCardType: 'credit_card',
+
+            // Voucher State
+            voucherCodeInput: '',
+            appliedVoucher: null,
+            claimedVoucherPills: [],
+            availableVouchers: [
+                { code: 'ATELIER60', name: 'FERVENT ATELIER Official (60%)', type: 'percentage', value: 60, max_discount: 150000, min_spend: 250000 },
+                { code: 'STUDIO50', name: 'Studio 94 Contemporary (50%)', type: 'percentage', value: 50, max_discount: 200000, min_spend: 300000 },
+                { code: 'BASICS40', name: 'FERVENT Basics Everyday (40%)', type: 'percentage', value: 40, max_discount: 100000, min_spend: 150000 },
+                { code: 'MCMLUXE20', name: 'MCM Luxury Corner (20%)', type: 'percentage', value: 20, max_discount: 1000000, min_spend: 2000000 },
+                { code: 'GRATISONGKIR', name: 'Gratis Ongkir Nasional', type: 'shipping', value: 25000, max_discount: 25000, min_spend: 100000 },
+                { code: 'FERVENTVIP', name: 'VIP Member Special (15%)', type: 'percentage', value: 15, max_discount: 100000, min_spend: 200000 }
+            ],
 
             toast: {
                 show: false,
@@ -524,6 +634,17 @@
                     const primary = this.savedAddresses.find(a => a.is_utama) || this.savedAddresses[0];
                     this.selectAddress(primary);
                 }
+
+                // Muat voucher yang sudah diklaim dari localStorage
+                try {
+                    const stored = localStorage.getItem('claimed_vouchers');
+                    if (stored) {
+                        this.claimedVoucherPills = JSON.parse(stored);
+                        if (this.claimedVoucherPills.length > 0 && !this.appliedVoucher) {
+                            this.applyVoucher(this.claimedVoucherPills[0], false);
+                        }
+                    }
+                } catch (e) {}
             },
 
             selectAddress(addr) {
@@ -685,9 +806,43 @@
                 }
             },
 
+            applyVoucher(rawCode, notify = true) {
+                if (!rawCode) return;
+                const code = rawCode.trim().toUpperCase();
+                const found = this.availableVouchers.find(v => v.code === code);
+                if (!found) {
+                    if (notify) this.triggerToast(`Kode voucher '${code}' tidak valid.`, 'error');
+                    return;
+                }
+                if (this.subtotal < found.min_spend) {
+                    if (notify) this.triggerToast(`Voucher ${code} memerlukan minimal belanja ${this.formatRupiah(found.min_spend)}.`, 'error');
+                    return;
+                }
+                this.appliedVoucher = found;
+                this.voucherCodeInput = code;
+                if (notify) this.triggerToast(`✓ Voucher ${code} (${found.name}) berhasil diterapkan!`, 'info');
+            },
+
+            removeVoucher() {
+                this.appliedVoucher = null;
+                this.voucherCodeInput = '';
+                this.triggerToast('Voucher diskon dibatalkan.', 'info');
+            },
+
+            get discountAmount() {
+                if (!this.appliedVoucher) return 0;
+                const v = this.appliedVoucher;
+                if (v.type === 'shipping') {
+                    const shippingCost = this.selectedService ? this.selectedService.cost : 0;
+                    return Math.min(shippingCost, v.value);
+                }
+                const rawDisc = (this.subtotal * v.value) / 100;
+                return Math.min(rawDisc, v.max_discount || rawDisc);
+            },
+
             get totalAmount() {
                 const shippingCost = this.selectedService ? this.selectedService.cost : 0;
-                return this.subtotal + shippingCost;
+                return Math.max(0, this.subtotal + shippingCost - this.discountAmount);
             },
 
             formatRupiah(num) {
@@ -717,6 +872,8 @@
                     paymentMethodCode = this.selectedBankVa;
                 } else if (this.paymentCategory === 'card') {
                     paymentMethodCode = this.selectedCardType;
+                } else if (this.paymentCategory === 'cod') {
+                    paymentMethodCode = 'cod';
                 }
 
                 const payload = {
@@ -737,7 +894,8 @@
                     courier: this.courier,
                     shipping_cost: this.selectedService.cost,
                     payment_method: paymentMethodCode,
-                    discount_amount: 0,
+                    discount_amount: this.discountAmount,
+                    voucher_code: this.appliedVoucher ? this.appliedVoucher.code : null,
                     notes: this.selectedAddress.catatan_patokan || ''
                 };
 
