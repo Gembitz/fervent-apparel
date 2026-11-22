@@ -158,10 +158,21 @@ class ProductController extends Controller
             $query->where('harga_dasar', '<=', (float) $priceMax);
         }
 
-        // 6. Filter Quick Filter (badge/status)
+        // 6. Filter Quick Filter (badge/status/sale)
         if ($request->filled('badge')) {
             $badge = strtoupper($request->query('badge'));
-            $query->where('badge', $badge);
+            if ($badge === 'SALE') {
+                // Menu SALE HANYA menampilkan produk yang aktif memiliki diskon (diskon > 0 atau ada harga_coret)
+                $query->where(function (Builder $q) {
+                    $q->where('diskon', '>', 0)
+                      ->orWhere(function (Builder $sub) {
+                          $sub->whereNotNull('harga_coret')
+                              ->whereColumn('harga_coret', '>', 'harga_dasar');
+                      });
+                });
+            } else {
+                $query->where('badge', $badge);
+            }
         }
 
         // 7. Pengurutan (Sorting)
