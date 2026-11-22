@@ -92,8 +92,11 @@
         </a>
 
         {{-- Pesanan --}}
-        <a href="#"
-           class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-300 hover:bg-white/8 hover:text-white transition-all duration-200"
+        @php
+            $isOrdersActive = request()->is('admin/orders*');
+        @endphp
+        <a href="{{ route('admin.orders.index') }}"
+           class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all duration-200 {{ $isOrdersActive ? 'bg-[#2563EB] text-white shadow-md shadow-blue-900/30 font-semibold' : 'text-slate-300 hover:bg-white/8 hover:text-white' }}"
            :class="!sidebarOpen && 'justify-center'"
         >
             <svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">

@@ -112,6 +112,12 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->group(function () {
     Route::put('/variants/{id}', [VarianSkuController::class, 'update'])->name('admin.variants.update');
     Route::patch('/variants/{id}', [VarianSkuController::class, 'update'])->name('admin.variants.patch');
     Route::delete('/variants/{id}', [VarianSkuController::class, 'destroy'])->name('admin.variants.destroy');
+
+    // ─── Manajemen Pesanan & Status Pengiriman (Warehouse / Admin) ───
+    Route::get('/orders', [\App\Http\Controllers\AdminPesananController::class, 'index'])->name('admin.orders.index');
+    Route::get('/orders/{id}', [\App\Http\Controllers\AdminPesananController::class, 'show'])->name('admin.orders.show');
+    Route::patch('/orders/{id}/status', [\App\Http\Controllers\AdminPesananController::class, 'updateStatus'])->name('admin.orders.update-status');
+    Route::post('/orders/{id}/status', [\App\Http\Controllers\AdminPesananController::class, 'updateStatus']);
 });
 
 // Profile & Order/Location Management
