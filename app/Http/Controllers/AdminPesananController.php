@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Pembayaran;
 use App\Models\Pengiriman;
 use App\Models\Pesanan;
+use App\Services\RewardPointService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -153,8 +154,15 @@ class AdminPesananController extends Controller
 
                 $pengiriman->status_pengiriman = ($validated['status_pesanan'] === 'dikirim') ? 'dikirim' : $pengiriman->status_pengiriman;
                 $pengiriman->save();
-            } elseif ($validated['status_pesanan'] === 'selesai' && $pesanan->pengiriman) {
-                $pesanan->pengiriman->update(['status_pengiriman' => 'terkirim']);
+            } elseif ($validated['status_pesanan'] === 'selesai') {
+                if ($pesanan->pengiriman) {
+                    $pesanan->pengiriman->update(['status_pengiriman' => 'terkirim']);
+                }
+                // Pastikan pesanan COD / penyelesaian manual tetap mendapat poin (idempoten)
+                app(RewardPointService::class)->awardForOrder($pesanan);
+            } elseif ($validated['status_pesanan'] === 'dibatalkan') {
+                // Tarik kembali poin jika pesanan yang sudah mendapat poin dibatalkan
+                app(RewardPointService::class)->revokeForOrder($pesanan);
             }
         });
 

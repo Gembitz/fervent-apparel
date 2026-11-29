@@ -2,492 +2,288 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Pesanan;
+use App\Models\VarianSku;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
 class LaporanController extends Controller
 {
     /**
-     * DOKUMENTASI QUERY AGREGASI DATABASE (Tugas Teknis 1):
-     * 
-     * Saat dihubungkan dengan database aktif (PostgreSQL/MySQL),
-     * logika query agregasi menggunakan Eloquent ORM adalah sebagai berikut:
-     * 
-     * 1. Total Pendapatan & Total Pesanan Selesai:
-     *    $summary = \App\Models\Pesanan::where('status_pesanan', 'selesai')
-     *        ->whereBetween('tanggal_pesan', [$startDate, $endDate])
-     *        ->selectRaw('COALESCE(SUM(total_tagihan), 0) as total_pendapatan, COUNT(id_pesanan) as total_pesanan')
-     *        ->first();
-     * 
-     * 2. Total Unit Produk Terjual:
-     *    $totalQty = \App\Models\DetailPesanan::whereHas('pesanan', function($q) use ($startDate, $endDate) {
-     *        $q->where('status_pesanan', 'selesai')->whereBetween('tanggal_pesan', [$startDate, $endDate]);
-     *    })->sum('kuantitas');
-     * 
-     * 3. Statistik Produk Terlaris Per-Item (Top Selling Products):
-     *    $topProducts = \App\Models\DetailPesanan::join('varian_skus', 'detail_pesanan.varian_sku_id', '=', 'varian_skus.id_varian')
-     *        ->join('produk', 'varian_skus.produk_id', '=', 'produk.id_produk')
-     *        ->join('pesanan', 'detail_pesanan.pesanan_id', '=', 'pesanan.id_pesanan')
-     *        ->where('pesanan.status_pesanan', 'selesai')
-     *        ->whereBetween('pesanan.tanggal_pesan', [$startDate, $endDate])
-     *        ->groupBy('produk.id_produk', 'produk.nama_produk', 'produk.sku', 'produk.kategori_id', 'produk.harga_dasar')
-     *        ->selectRaw('
-     *            produk.id_produk,
-     *            produk.nama_produk,
-     *            produk.sku,
-     *            produk.harga_dasar,
-     *            SUM(detail_pesanan.kuantitas) as total_unit_terjual,
-     *            SUM(detail_pesanan.subtotal_harga) as total_omzet
-     *        ')
-     *        ->orderByDesc('total_unit_terjual')
-     *        ->get();
-     * 
-     * 4. Sinkronisasi ke Tabel `laporan` (opsional untuk snapshot):
-     *    \App\Models\Laporan::updateOrCreate(
-     *        ['periode' => $periodeLabel],
-     *        [
-     *            'user_id' => auth()->id() ?? 1,
-     *            'total_pendapatan' => $summary->total_pendapatan,
-     *            'total_pesanan_selesai' => $summary->total_pesanan,
-     *            'total_produk_terjual' => $totalQty,
-     *        ]
-     *    );
+     * Status pesanan yang diakui secara resmi dalam Laporan Keuangan:
+     * HANYA pesanan berstatus 'selesai' (telah diterima pelanggan & final, bukan dikirim/retur/batal).
      */
+    private const FINAL_ORDER_STATUS = 'selesai';
 
     /**
-     * Sumber data agregasi per-periode (Dummy Data terstruktur untuk kebutuhan Frontend).
+     * Mengambil seluruh data agregasi laporan keuangan secara real-time dari database
+     * untuk periode mingguan, bulanan, dan tahunan.
      */
     private function getReportsData(): array
     {
+        $now = Carbon::now();
+
+        // 1. Mingguan: 7 hari terakhir (termasuk hari ini)
+        $weekStart     = $now->copy()->subDays(6)->startOfDay();
+        $weekEnd       = $now->copy()->endOfDay();
+        $prevWeekStart = $weekStart->copy()->subDays(7);
+        $prevWeekEnd   = $weekStart->copy()->subSecond();
+
+        // 2. Bulanan: Bulan berjalan
+        $monthStart     = $now->copy()->startOfMonth();
+        $monthEnd       = $now->copy()->endOfMonth();
+        $prevMonthStart = $monthStart->copy()->subMonth()->startOfMonth();
+        $prevMonthEnd   = $monthStart->copy()->subMonth()->endOfMonth();
+
+        // 3. Tahunan: Tahun berjalan
+        $yearStart     = $now->copy()->startOfYear();
+        $yearEnd       = $now->copy()->endOfYear();
+        $prevYearStart = $yearStart->copy()->subYear()->startOfYear();
+        $prevYearEnd   = $yearStart->copy()->subYear()->endOfYear();
+
         return [
-            'mingguan' => [
-                'periode_key' => 'mingguan',
-                'periode_label' => 'Minggu Ini (10 Nov – 16 Nov 2026)',
-                'rentang_tanggal' => '10/11/2026 - 16/11/2026',
-                'summary' => [
-                    'total_pendapatan' => 38450000,
-                    'total_pesanan_selesai' => 88,
-                    'total_produk_terjual' => 285,
-                    'rata_rata_pesanan' => 436931,
-                    'estimasi_laba_bersih' => 16149000,
-                    'persentase_pertumbuhan' => 12.5,
-                    'status_pertumbuhan' => 'positive',
-                ],
-                'chart' => [
-                    'labels' => ['Senin (10)', 'Selasa (11)', 'Rabu (12)', 'Kamis (13)', 'Jumat (14)', 'Sabtu (15)', 'Minggu (16)'],
-                    'revenue' => [4200000, 5100000, 3900000, 6800000, 5950000, 7200000, 5300000],
-                    'units' => [31, 38, 29, 50, 44, 53, 40],
-                ],
-                'top_products' => [
-                    [
-                        'rank' => 1,
-                        'id_produk' => 1,
-                        'nama_produk' => 'Structured Azure Wrap Blazer',
-                        'sku' => 'FA-BLZ-001',
-                        'kategori' => 'Outerwear',
-                        'harga_satuan' => 489000,
-                        'unit_terjual' => 74,
-                        'total_omzet' => 36186000,
-                        'kontribusi_persen' => 26.2,
-                        'stok_sisa' => 45,
-                        'status_stok' => 'Aman',
-                        'badge' => '⭐ Best Seller #1',
-                    ],
-                    [
-                        'rank' => 2,
-                        'id_produk' => 2,
-                        'nama_produk' => 'Draped Poplin Midi Dress',
-                        'sku' => 'ST-DRS-002',
-                        'kategori' => 'Dresses',
-                        'harga_satuan' => 349000,
-                        'unit_terjual' => 62,
-                        'total_omzet' => 21638000,
-                        'kontribusi_persen' => 15.6,
-                        'stok_sisa' => 32,
-                        'status_stok' => 'Aman',
-                        'badge' => '🔥 High Demand',
-                    ],
-                    [
-                        'rank' => 3,
-                        'id_produk' => 3,
-                        'nama_produk' => 'Bias-Cut Terracotta Silk Skirt',
-                        'sku' => 'FA-SKR-003',
-                        'kategori' => 'Skirts',
-                        'harga_satuan' => 545000,
-                        'unit_terjual' => 45,
-                        'total_omzet' => 24525000,
-                        'kontribusi_persen' => 17.7,
-                        'stok_sisa' => 18,
-                        'status_stok' => 'Aman',
-                        'badge' => '✨ Trending',
-                    ],
-                    [
-                        'rank' => 4,
-                        'id_produk' => 5,
-                        'nama_produk' => 'Midnight Velvet Evening Gown',
-                        'sku' => 'FA-GWN-005',
-                        'kategori' => 'Dresses',
-                        'harga_satuan' => 1250000,
-                        'unit_terjual' => 21,
-                        'total_omzet' => 26250000,
-                        'kontribusi_persen' => 19.0,
-                        'stok_sisa' => 12,
-                        'status_stok' => 'Menipis',
-                        'badge' => '💎 Luxury Pick',
-                    ],
-                    [
-                        'rank' => 5,
-                        'id_produk' => 4,
-                        'nama_produk' => 'Sage Relaxed Linen Jumpsuit',
-                        'sku' => 'FB-JMP-004',
-                        'kategori' => 'Tops & Blouses',
-                        'harga_satuan' => 299000,
-                        'unit_terjual' => 43,
-                        'total_omzet' => 12857000,
-                        'kontribusi_persen' => 9.3,
-                        'stok_sisa' => 70,
-                        'status_stok' => 'Aman',
-                        'badge' => '🌿 Eco Favorite',
-                    ],
-                    [
-                        'rank' => 6,
-                        'id_produk' => 6,
-                        'nama_produk' => 'Coastal Breeze Knit Top',
-                        'sku' => 'FB-TOP-006',
-                        'kategori' => 'Tops & Blouses',
-                        'harga_satuan' => 249000,
-                        'unit_terjual' => 40,
-                        'total_omzet' => 9960000,
-                        'kontribusi_persen' => 7.2,
-                        'stok_sisa' => 55,
-                        'status_stok' => 'Aman',
-                        'badge' => ' Casual Daily',
-                    ],
-                ],
-                'kategori_stats' => [
-                    ['kategori' => 'Outerwear', 'unit_terjual' => 92, 'omzet' => 44988000, 'persen' => 32.5],
-                    ['kategori' => 'Dresses', 'unit_terjual' => 83, 'omzet' => 47888000, 'persen' => 34.6],
-                    ['kategori' => 'Skirts & Pants', 'unit_terjual' => 52, 'omzet' => 27179000, 'persen' => 19.7],
-                    ['kategori' => 'Tops & Blouses', 'unit_terjual' => 58, 'omzet' => 18275000, 'persen' => 13.2],
-                ],
-            ],
-
-            'bulanan' => [
-                'periode_key' => 'bulanan',
-                'periode_label' => 'Bulan Ini (November 2026)',
-                'rentang_tanggal' => '01/11/2026 - 30/11/2026',
-                'summary' => [
-                    'total_pendapatan' => 148850000,
-                    'total_pesanan_selesai' => 342,
-                    'total_produk_terjual' => 1120,
-                    'rata_rata_pesanan' => 435234,
-                    'estimasi_laba_bersih' => 62517000,
-                    'persentase_pertumbuhan' => 18.4,
-                    'status_pertumbuhan' => 'positive',
-                ],
-                'chart' => [
-                    'labels' => ['Minggu 1 (01-07 Nov)', 'Minggu 2 (08-14 Nov)', 'Minggu 3 (15-21 Nov)', 'Minggu 4 (22-28 Nov)', 'Akhir Bulan (29-30 Nov)'],
-                    'revenue' => [34500000, 42800000, 38450000, 24100000, 9000000],
-                    'units' => [260, 322, 285, 183, 70],
-                ],
-                'top_products' => [
-                    [
-                        'rank' => 1,
-                        'id_produk' => 1,
-                        'nama_produk' => 'Structured Azure Wrap Blazer',
-                        'sku' => 'FA-BLZ-001',
-                        'kategori' => 'Outerwear',
-                        'harga_satuan' => 489000,
-                        'unit_terjual' => 312,
-                        'total_omzet' => 152568000,
-                        'kontribusi_persen' => 24.2,
-                        'stok_sisa' => 45,
-                        'status_stok' => 'Aman',
-                        'badge' => '⭐ Best Seller #1',
-                    ],
-                    [
-                        'rank' => 2,
-                        'id_produk' => 5,
-                        'nama_produk' => 'Midnight Velvet Evening Gown',
-                        'sku' => 'FA-GWN-005',
-                        'kategori' => 'Dresses',
-                        'harga_satuan' => 1250000,
-                        'unit_terjual' => 84,
-                        'total_omzet' => 105000000,
-                        'kontribusi_persen' => 16.6,
-                        'stok_sisa' => 12,
-                        'status_stok' => 'Menipis',
-                        'badge' => '🔥 High Revenue',
-                    ],
-                    [
-                        'rank' => 3,
-                        'id_produk' => 3,
-                        'nama_produk' => 'Bias-Cut Terracotta Silk Skirt',
-                        'sku' => 'FA-SKR-003',
-                        'kategori' => 'Skirts',
-                        'harga_satuan' => 545000,
-                        'unit_terjual' => 165,
-                        'total_omzet' => 89925000,
-                        'kontribusi_persen' => 14.3,
-                        'stok_sisa' => 18,
-                        'status_stok' => 'Aman',
-                        'badge' => '✨ Trending',
-                    ],
-                    [
-                        'rank' => 4,
-                        'id_produk' => 2,
-                        'nama_produk' => 'Draped Poplin Midi Dress',
-                        'sku' => 'ST-DRS-002',
-                        'kategori' => 'Dresses',
-                        'harga_satuan' => 349000,
-                        'unit_terjual' => 240,
-                        'total_omzet' => 83760000,
-                        'kontribusi_persen' => 13.3,
-                        'stok_sisa' => 32,
-                        'status_stok' => 'Aman',
-                        'badge' => ' Popular',
-                    ],
-                    [
-                        'rank' => 5,
-                        'id_produk' => 4,
-                        'nama_produk' => 'Sage Relaxed Linen Jumpsuit',
-                        'sku' => 'FB-JMP-004',
-                        'kategori' => 'Tops & Blouses',
-                        'harga_satuan' => 299000,
-                        'unit_terjual' => 195,
-                        'total_omzet' => 58305000,
-                        'kontribusi_persen' => 9.2,
-                        'stok_sisa' => 70,
-                        'status_stok' => 'Aman',
-                        'badge' => '🌿 Eco Favorite',
-                    ],
-                    [
-                        'rank' => 6,
-                        'id_produk' => 7,
-                        'nama_produk' => 'Tailored Wool Trench Coat',
-                        'sku' => 'ST-OUT-007',
-                        'kategori' => 'Outerwear',
-                        'harga_satuan' => 890000,
-                        'unit_terjual' => 58,
-                        'total_omzet' => 51620000,
-                        'kontribusi_persen' => 8.2,
-                        'stok_sisa' => 9,
-                        'status_stok' => 'Menipis',
-                        'badge' => '🧥 Luxury',
-                    ],
-                    [
-                        'rank' => 7,
-                        'id_produk' => 6,
-                        'nama_produk' => 'Coastal Breeze Knit Top',
-                        'sku' => 'FB-TOP-006',
-                        'kategori' => 'Tops & Blouses',
-                        'harga_satuan' => 249000,
-                        'unit_terjual' => 180,
-                        'total_omzet' => 44820000,
-                        'kontribusi_persen' => 7.1,
-                        'stok_sisa' => 55,
-                        'status_stok' => 'Aman',
-                        'badge' => ' Summer Hit',
-                    ],
-                    [
-                        'rank' => 8,
-                        'id_produk' => 8,
-                        'nama_produk' => 'Wide Leg Palazzo Pants',
-                        'sku' => 'FB-PNT-008',
-                        'kategori' => 'Skirts',
-                        'harga_satuan' => 379000,
-                        'unit_terjual' => 118,
-                        'total_omzet' => 44722000,
-                        'kontribusi_persen' => 7.1,
-                        'stok_sisa' => 24,
-                        'status_stok' => 'Aman',
-                        'badge' => ' Chic Style',
-                    ],
-                ],
-                'kategori_stats' => [
-                    ['kategori' => 'Outerwear', 'unit_terjual' => 370, 'omzet' => 204188000, 'persen' => 32.4],
-                    ['kategori' => 'Dresses', 'unit_terjual' => 324, 'omzet' => 188760000, 'persen' => 29.9],
-                    ['kategori' => 'Skirts & Pants', 'unit_terjual' => 283, 'omzet' => 134647000, 'persen' => 21.3],
-                    ['kategori' => 'Tops & Blouses', 'unit_terjual' => 375, 'omzet' => 103125000, 'persen' => 16.4],
-                ],
-            ],
-
-            'tahunan' => [
-                'periode_key' => 'tahunan',
-                'periode_label' => 'Tahun Berjalan (Tahun 2026)',
-                'rentang_tanggal' => '01/01/2026 - 31/12/2026',
-                'summary' => [
-                    'total_pendapatan' => 1624500000,
-                    'total_pesanan_selesai' => 3840,
-                    'total_produk_terjual' => 12450,
-                    'rata_rata_pesanan' => 423046,
-                    'estimasi_laba_bersih' => 682290000,
-                    'persentase_pertumbuhan' => 24.8,
-                    'status_pertumbuhan' => 'positive',
-                ],
-                'chart' => [
-                    'labels' => ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov (Berjalan)', 'Des (Proyeksi)'],
-                    'revenue' => [112000000, 108000000, 125000000, 140000000, 138000000, 149000000, 155000000, 162000000, 158000000, 168000000, 148850000, 160650000],
-                    'units' => [860, 830, 960, 1070, 1050, 1140, 1190, 1240, 1210, 1290, 1120, 1490],
-                ],
-                'top_products' => [
-                    [
-                        'rank' => 1,
-                        'id_produk' => 1,
-                        'nama_produk' => 'Structured Azure Wrap Blazer',
-                        'sku' => 'FA-BLZ-001',
-                        'kategori' => 'Outerwear',
-                        'harga_satuan' => 489000,
-                        'unit_terjual' => 3450,
-                        'total_omzet' => 1687050000,
-                        'kontribusi_persen' => 25.1,
-                        'stok_sisa' => 45,
-                        'status_stok' => 'Aman',
-                        'badge' => '⭐ All-Time Best Seller',
-                    ],
-                    [
-                        'rank' => 2,
-                        'id_produk' => 2,
-                        'nama_produk' => 'Draped Poplin Midi Dress',
-                        'sku' => 'ST-DRS-002',
-                        'kategori' => 'Dresses',
-                        'harga_satuan' => 349000,
-                        'unit_terjual' => 2680,
-                        'total_omzet' => 935320000,
-                        'kontribusi_persen' => 13.9,
-                        'stok_sisa' => 32,
-                        'status_stok' => 'Aman',
-                        'badge' => ' Popular Demand',
-                    ],
-                    [
-                        'rank' => 3,
-                        'id_produk' => 5,
-                        'nama_produk' => 'Midnight Velvet Evening Gown',
-                        'sku' => 'FA-GWN-005',
-                        'kategori' => 'Dresses',
-                        'harga_satuan' => 1250000,
-                        'unit_terjual' => 890,
-                        'total_omzet' => 1112500000,
-                        'kontribusi_persen' => 16.5,
-                        'stok_sisa' => 12,
-                        'status_stok' => 'Menipis',
-                        'badge' => '💎 High Revenue Champion',
-                    ],
-                    [
-                        'rank' => 4,
-                        'id_produk' => 3,
-                        'nama_produk' => 'Bias-Cut Terracotta Silk Skirt',
-                        'sku' => 'FA-SKR-003',
-                        'kategori' => 'Skirts',
-                        'harga_satuan' => 545000,
-                        'unit_terjual' => 1820,
-                        'total_omzet' => 991900000,
-                        'kontribusi_persen' => 14.7,
-                        'stok_sisa' => 18,
-                        'status_stok' => 'Aman',
-                        'badge' => '✨ Viral Favorite',
-                    ],
-                    [
-                        'rank' => 5,
-                        'id_produk' => 4,
-                        'nama_produk' => 'Sage Relaxed Linen Jumpsuit',
-                        'sku' => 'FB-JMP-004',
-                        'kategori' => 'Tops & Blouses',
-                        'harga_satuan' => 299000,
-                        'unit_terjual' => 2100,
-                        'total_omzet' => 627900000,
-                        'kontribusi_persen' => 9.3,
-                        'stok_sisa' => 70,
-                        'status_stok' => 'Aman',
-                        'badge' => '🌿 Everyday Comfort',
-                    ],
-                    [
-                        'rank' => 6,
-                        'id_produk' => 7,
-                        'nama_produk' => 'Tailored Wool Trench Coat',
-                        'sku' => 'ST-OUT-007',
-                        'kategori' => 'Outerwear',
-                        'harga_satuan' => 890000,
-                        'unit_terjual' => 640,
-                        'total_omzet' => 569600000,
-                        'kontribusi_persen' => 8.5,
-                        'stok_sisa' => 9,
-                        'status_stok' => 'Menipis',
-                        'badge' => '🧥 Winter Staple',
-                    ],
-                ],
-                'kategori_stats' => [
-                    ['kategori' => 'Outerwear', 'unit_terjual' => 4090, 'omzet' => 2256650000, 'persen' => 33.6],
-                    ['kategori' => 'Dresses', 'unit_terjual' => 3570, 'omzet' => 2047820000, 'persen' => 30.5],
-                    ['kategori' => 'Skirts & Pants', 'unit_terjual' => 3120, 'omzet' => 1435200000, 'persen' => 21.4],
-                    ['kategori' => 'Tops & Blouses', 'unit_terjual' => 3870, 'omzet' => 978330000, 'persen' => 14.5],
-                ],
-            ],
+            'mingguan' => $this->buildPeriodReport(
+                'mingguan',
+                '7 Hari Terakhir (' . $weekStart->translatedFormat('d M') . ' – ' . $weekEnd->translatedFormat('d M Y') . ')',
+                $weekStart,
+                $weekEnd,
+                $prevWeekStart,
+                $prevWeekEnd
+            ),
+            'bulanan' => $this->buildPeriodReport(
+                'bulanan',
+                'Bulan ' . $now->translatedFormat('F Y'),
+                $monthStart,
+                $monthEnd,
+                $prevMonthStart,
+                $prevMonthEnd
+            ),
+            'tahunan' => $this->buildPeriodReport(
+                'tahunan',
+                'Tahun ' . $now->format('Y'),
+                $yearStart,
+                $yearEnd,
+                $prevYearStart,
+                $prevYearEnd
+            ),
         ];
     }
 
     /**
-     * Daftar transaksi selesai terkini untuk audit rekapitulasi.
+     * Membangun struktur laporan lengkap untuk satu periode dari pesanan berstatus 'selesai'.
+     */
+    private function buildPeriodReport(
+        string $periodeKey,
+        string $periodeLabel,
+        Carbon $startDate,
+        Carbon $endDate,
+        Carbon $prevStart,
+        Carbon $prevEnd
+    ): array {
+        // HANYA ambil pesanan berstatus 'selesai' (final, tidak bisa diretur/refund)
+        $orders = Pesanan::with(['detailPesanan.varianSku.produk.kategori'])
+            ->where('status_pesanan', self::FINAL_ORDER_STATUS)
+            ->whereBetween(DB::raw('COALESCE(tanggal_pesan, created_at)'), [$startDate, $endDate])
+            ->get();
+
+        $totalPendapatan = (float) $orders->sum('total_tagihan');
+        $totalPesanan    = $orders->count();
+        $totalProduk     = (int) $orders->sum(fn ($o) => $o->detailPesanan->sum('kuantitas'));
+        $rataRata        = $totalPesanan > 0 ? (int) round($totalPendapatan / $totalPesanan) : 0;
+        $estimasiLaba    = (int) round($totalPendapatan * 0.34);
+
+        // Hitung pertumbuhan dibanding periode sebelumnya
+        $prevPendapatan = (float) Pesanan::where('status_pesanan', self::FINAL_ORDER_STATUS)
+            ->whereBetween(DB::raw('COALESCE(tanggal_pesan, created_at)'), [$prevStart, $prevEnd])
+            ->sum('total_tagihan');
+
+        if ($prevPendapatan > 0) {
+            $growth = round((($totalPendapatan - $prevPendapatan) / $prevPendapatan) * 100, 1);
+        } else {
+            $growth = $totalPendapatan > 0 ? 100.0 : 0.0;
+        }
+
+        // Bangun data grafik tren
+        $chart = $this->buildChartData($periodeKey, $startDate, $endDate, $orders);
+
+        // Agregasi Top Produk & Statistik Kategori dari pesanan selesai
+        $productMap  = [];
+        $categoryMap = [];
+
+        foreach ($orders as $order) {
+            foreach ($order->detailPesanan as $detail) {
+                $produk   = $detail->varianSku?->produk;
+                $prodId   = $produk?->id_produk ?? 0;
+                $prodName = $produk?->nama_produk ?? 'Produk Fervent';
+                $prodSku  = $produk?->sku ?? '-';
+                $katName  = $produk?->kategori?->nama_kategori ?? 'Umum';
+                $qty      = (int) ($detail->kuantitas ?? 0);
+                $omzet    = (float) ($detail->subtotal_harga ?? (($produk?->harga_dasar ?? 0) * $qty));
+
+                if (! isset($productMap[$prodId])) {
+                    $stokSisa = $prodId > 0 ? (int) VarianSku::where('produk_id', $prodId)->sum('stok_fisik') : 0;
+                    $productMap[$prodId] = [
+                        'id_produk'    => $prodId,
+                        'nama_produk'  => $prodName,
+                        'sku'          => $prodSku,
+                        'kategori'     => $katName,
+                        'harga_satuan' => (float) ($produk?->harga_dasar ?? 0),
+                        'unit_terjual' => 0,
+                        'total_omzet'  => 0.0,
+                        'stok_sisa'    => $stokSisa,
+                    ];
+                }
+                $productMap[$prodId]['unit_terjual'] += $qty;
+                $productMap[$prodId]['total_omzet']  += $omzet;
+
+                if (! isset($categoryMap[$katName])) {
+                    $categoryMap[$katName] = [
+                        'kategori'     => $katName,
+                        'unit_terjual' => 0,
+                        'omzet'        => 0.0,
+                    ];
+                }
+                $categoryMap[$katName]['unit_terjual'] += $qty;
+                $categoryMap[$katName]['omzet']        += $omzet;
+            }
+        }
+
+        // Urutkan Top Products berdasarkan total omzet tertinggi
+        usort($productMap, fn ($a, $b) => $b['total_omzet'] <=> $a['total_omzet']);
+        $totalItemOmzet = array_sum(array_column($productMap, 'total_omzet'));
+
+        $topProducts = [];
+        foreach (array_slice($productMap, 0, 10) as $idx => $item) {
+            $rank = $idx + 1;
+            $stok = $item['stok_sisa'];
+            $statusStok = $stok <= 0 ? 'Habis' : ($stok <= 10 ? 'Menipis' : 'Aman');
+            $badge = $rank === 1 ? 'Best Seller #1' : ($rank <= 3 ? 'Top Performer' : 'Stabil');
+
+            $topProducts[] = [
+                'rank'              => $rank,
+                'id_produk'         => $item['id_produk'],
+                'nama_produk'       => $item['nama_produk'],
+                'sku'               => $item['sku'],
+                'kategori'          => $item['kategori'],
+                'harga_satuan'      => $item['harga_satuan'],
+                'unit_terjual'      => $item['unit_terjual'],
+                'total_omzet'       => $item['total_omzet'],
+                'kontribusi_persen' => $totalItemOmzet > 0 ? round(($item['total_omzet'] / $totalItemOmzet) * 100, 1) : 0,
+                'stok_sisa'         => $stok,
+                'status_stok'       => $statusStok,
+                'badge'             => $badge,
+            ];
+        }
+
+        // Urutkan Kategori Stats berdasarkan omzet tertinggi
+        usort($categoryMap, fn ($a, $b) => $b['omzet'] <=> $a['omzet']);
+        $kategoriStats = array_map(function ($cat) use ($totalItemOmzet) {
+            return [
+                'kategori'     => $cat['kategori'],
+                'unit_terjual' => $cat['unit_terjual'],
+                'omzet'        => $cat['omzet'],
+                'persen'       => $totalItemOmzet > 0 ? round(($cat['omzet'] / $totalItemOmzet) * 100, 1) : 0,
+            ];
+        }, $categoryMap);
+
+        return [
+            'periode_key'     => $periodeKey,
+            'periode_label'   => $periodeLabel,
+            'rentang_tanggal' => $startDate->format('d/m/Y') . ' - ' . $endDate->format('d/m/Y'),
+            'summary'         => [
+                'total_pendapatan'       => $totalPendapatan,
+                'total_pesanan_selesai'  => $totalPesanan,
+                'total_produk_terjual'   => $totalProduk,
+                'rata_rata_pesanan'      => $rataRata,
+                'estimasi_laba_bersih'   => $estimasiLaba,
+                'persentase_pertumbuhan' => $growth,
+                'status_pertumbuhan'     => $growth >= 0 ? 'positive' : 'negative',
+            ],
+            'chart'          => $chart,
+            'top_products'   => $topProducts,
+            'kategori_stats' => $kategoriStats,
+        ];
+    }
+
+    /**
+     * Membangun array labels, revenue, dan units untuk Chart.js sesuai periode.
+     */
+    private function buildChartData(string $periodeKey, Carbon $startDate, Carbon $endDate, $orders): array
+    {
+        $labels  = [];
+        $revenue = [];
+        $units   = [];
+
+        if ($periodeKey === 'mingguan') {
+            for ($d = $startDate->copy(); $d->lte($endDate); $d->addDay()) {
+                $key = $d->format('Y-m-d');
+                $labels[] = $d->translatedFormat('D (d)');
+                $dayOrders = $orders->filter(fn ($o) => Carbon::parse($o->tanggal_pesan ?? $o->created_at)->format('Y-m-d') === $key);
+                $revenue[] = (float) $dayOrders->sum('total_tagihan');
+                $units[]   = (int) $dayOrders->sum(fn ($o) => $o->detailPesanan->sum('kuantitas'));
+            }
+        } elseif ($periodeKey === 'bulanan') {
+            $buckets = [
+                'Minggu 1' => [1, 7],
+                'Minggu 2' => [8, 14],
+                'Minggu 3' => [15, 21],
+                'Minggu 4' => [22, 31],
+            ];
+            foreach ($buckets as $label => [$minDay, $maxDay]) {
+                $labels[] = $label;
+                $weekOrders = $orders->filter(function ($o) use ($minDay, $maxDay) {
+                    $day = (int) Carbon::parse($o->tanggal_pesan ?? $o->created_at)->format('j');
+                    return $day >= $minDay && $day <= $maxDay;
+                });
+                $revenue[] = (float) $weekOrders->sum('total_tagihan');
+                $units[]   = (int) $weekOrders->sum(fn ($o) => $o->detailPesanan->sum('kuantitas'));
+            }
+        } else {
+            for ($m = 1; $m <= 12; $m++) {
+                $labels[] = Carbon::createFromDate($startDate->year, $m, 1)->translatedFormat('M');
+                $monthOrders = $orders->filter(fn ($o) => (int) Carbon::parse($o->tanggal_pesan ?? $o->created_at)->format('n') === $m);
+                $revenue[] = (float) $monthOrders->sum('total_tagihan');
+                $units[]   = (int) $monthOrders->sum(fn ($o) => $o->detailPesanan->sum('kuantitas'));
+            }
+        }
+
+        return compact('labels', 'revenue', 'units');
+    }
+
+    /**
+     * Daftar transaksi SELESAI terkini dari database untuk audit rekapitulasi.
      */
     private function getRecentCompletedOrders(): array
     {
-        return [
-            [
-                'no_pesanan' => 'FA-ORD-20261116-0942',
-                'waktu' => '16 Nov 2026, 10:45',
-                'nama_pelanggan' => 'Jessica Laurent',
-                'item_ringkasan' => 'Structured Azure Wrap Blazer (S), Bias-Cut Silk Skirt (M)',
-                'total_tagihan' => 1034000,
-                'metode_pembayaran' => 'BCA Virtual Account',
-                'status' => 'Selesai',
-            ],
-            [
-                'no_pesanan' => 'FA-ORD-20261116-0938',
-                'waktu' => '16 Nov 2026, 09:20',
-                'nama_pelanggan' => 'Raymond Tan',
-                'item_ringkasan' => 'Midnight Velvet Evening Gown (M)',
-                'total_tagihan' => 1250000,
-                'metode_pembayaran' => 'Credit Card (Visa)',
-                'status' => 'Selesai',
-            ],
-            [
-                'no_pesanan' => 'FA-ORD-20261115-0912',
-                'waktu' => '15 Nov 2026, 18:30',
-                'nama_pelanggan' => 'Clara Anindita',
-                'item_ringkasan' => 'Draped Poplin Midi Dress (XS), Sage Linen Jumpsuit (L)',
-                'total_tagihan' => 648000,
-                'metode_pembayaran' => 'QRIS',
-                'status' => 'Selesai',
-            ],
-            [
-                'no_pesanan' => 'FA-ORD-20261115-0895',
-                'waktu' => '15 Nov 2026, 14:15',
-                'nama_pelanggan' => 'Kevin Pratama',
-                'item_ringkasan' => 'Tailored Wool Trench Coat (L), Coastal Knit Top (M)',
-                'total_tagihan' => 1139000,
-                'metode_pembayaran' => 'Mandiri Virtual Account',
-                'status' => 'Selesai',
-            ],
-            [
-                'no_pesanan' => 'FA-ORD-20261114-0871',
-                'waktu' => '14 Nov 2026, 16:50',
-                'nama_pelanggan' => 'Nadya Salsabila',
-                'item_ringkasan' => 'Structured Azure Wrap Blazer (M), Wide Leg Palazzo Pants (M)',
-                'total_tagihan' => 868000,
-                'metode_pembayaran' => 'BCA Virtual Account',
-                'status' => 'Selesai',
-            ],
-            [
-                'no_pesanan' => 'FA-ORD-20261114-0860',
-                'waktu' => '14 Nov 2026, 11:10',
-                'nama_pelanggan' => 'Devina Aurelia',
-                'item_ringkasan' => 'Sage Relaxed Linen Jumpsuit (XL), Coastal Knit Top (S)',
-                'total_tagihan' => 548000,
-                'metode_pembayaran' => 'GoPay / QRIS',
-                'status' => 'Selesai',
-            ],
-        ];
+        return Pesanan::with(['user', 'detailPesanan.varianSku.produk', 'pembayaran'])
+            ->where('status_pesanan', self::FINAL_ORDER_STATUS)
+            ->latest('id_pesanan')
+            ->limit(15)
+            ->get()
+            ->map(function ($order) {
+                $itemSummary = $order->detailPesanan->map(function ($d) {
+                    $nama = $d->varianSku?->produk?->nama_produk ?? 'Produk';
+                    $size = $d->varianSku?->ukuran ? " ({$d->varianSku->ukuran})" : '';
+                    $qty  = $d->kuantitas > 1 ? " x{$d->kuantitas}" : '';
+                    return $nama . $size . $qty;
+                })->implode(', ');
+
+                $metode = strtoupper(str_replace('_', ' ', $order->pembayaran?->metode_bayar ?? $order->metode_pembayaran_dipilih ?? 'Transfer'));
+
+                return [
+                    'no_pesanan'        => $order->kode_pesanan,
+                    'waktu'             => Carbon::parse($order->tanggal_pesan ?? $order->created_at)->translatedFormat('d M Y, H:i'),
+                    'nama_pelanggan'    => $order->user?->name ?? 'Pelanggan',
+                    'item_ringkasan'    => $itemSummary ?: '-',
+                    'total_tagihan'     => (float) $order->total_tagihan,
+                    'metode_pembayaran' => $metode,
+                    'status'            => 'Selesai',
+                ];
+            })
+            ->all();
     }
 
     /**
@@ -510,10 +306,7 @@ class LaporanController extends Controller
     }
 
     /**
-     * Fitur Ekspor Excel / Spreadsheet Resmi (.xls / XML Spreadsheet) (Tugas Teknis 2)
-     * Menghasilkan berkas spreadsheet Microsoft Excel asli dengan tabel rapi,
-     * sel multi-kolom terpisah, styling warna, border, dan format angka/mata uang.
-     * Tidak menggunakan format CSV agar tampilan tidak berantakan saat dibuka Owner.
+     * Fitur Ekspor Excel / Spreadsheet Resmi (.xls / XML Spreadsheet)
      */
     public function exportExcel(Request $request): Response
     {
@@ -551,20 +344,19 @@ class LaporanController extends Controller
         // ─── WORKSHEET 1: LAPORAN KEUANGAN & PRODUK TERLARIS ───
         $xml .= '<Worksheet ss:Name="Laporan Keuangan">' . "\n";
         $xml .= '<Table ss:DefaultRowHeight="20">' . "\n";
-        $xml .= '<Column ss:Width="45"/>' . "\n"; // Rank
-        $xml .= '<Column ss:Width="230"/>' . "\n"; // Nama Produk
-        $xml .= '<Column ss:Width="110"/>' . "\n"; // SKU
-        $xml .= '<Column ss:Width="105"/>' . "\n"; // Kategori
-        $xml .= '<Column ss:Width="115"/>' . "\n"; // Harga Satuan
-        $xml .= '<Column ss:Width="100"/>' . "\n"; // Volume Terjual
-        $xml .= '<Column ss:Width="130"/>' . "\n"; // Total Omzet
-        $xml .= '<Column ss:Width="85"/>' . "\n"; // Kontribusi
-        $xml .= '<Column ss:Width="75"/>' . "\n"; // Sisa Stok
-        $xml .= '<Column ss:Width="85"/>' . "\n"; // Status Stok
+        $xml .= '<Column ss:Width="45"/>' . "\n";
+        $xml .= '<Column ss:Width="230"/>' . "\n";
+        $xml .= '<Column ss:Width="110"/>' . "\n";
+        $xml .= '<Column ss:Width="105"/>' . "\n";
+        $xml .= '<Column ss:Width="115"/>' . "\n";
+        $xml .= '<Column ss:Width="100"/>' . "\n";
+        $xml .= '<Column ss:Width="130"/>' . "\n";
+        $xml .= '<Column ss:Width="85"/>' . "\n";
+        $xml .= '<Column ss:Width="75"/>' . "\n";
+        $xml .= '<Column ss:Width="85"/>' . "\n";
 
-        // Title & Info
         $xml .= '<Row ss:Height="28"><Cell ss:MergeAcross="9" ss:StyleID="Title"><Data ss:Type="String">FERVENT APPAREL — LAPORAN KEUANGAN &amp; STATISTIK PENJUALAN</Data></Cell></Row>' . "\n";
-        $xml .= '<Row ss:Height="18"><Cell ss:MergeAcross="9" ss:StyleID="Subtitle"><Data ss:Type="String">Periode: ' . htmlspecialchars($data['periode_label']) . ' (' . htmlspecialchars($data['rentang_tanggal']) . ') | Diunduh: ' . date('d F Y, H:i') . ' WIB</Data></Cell></Row>' . "\n";
+        $xml .= '<Row ss:Height="18"><Cell ss:MergeAcross="9" ss:StyleID="Subtitle"><Data ss:Type="String">Periode: ' . htmlspecialchars($data['periode_label']) . ' (' . htmlspecialchars($data['rentang_tanggal']) . ') | Hanya Pesanan Selesai | Diunduh: ' . date('d F Y, H:i') . ' WIB</Data></Cell></Row>' . "\n";
         $xml .= '<Row ss:Height="10"/>' . "\n";
 
         // I. REKAPITULASI KEUANGAN
@@ -576,11 +368,11 @@ class LaporanController extends Controller
         $xml .= '</Row>' . "\n";
 
         $kpis = [
-            ['Total Pendapatan (Gross Revenue)', $data['summary']['total_pendapatan'], 'CurrencyBold', '+' . $data['summary']['persentase_pertumbuhan'] . '% dibandingkan periode sebelumnya'],
-            ['Total Transaksi Selesai', $data['summary']['total_pesanan_selesai'], 'Number', '100% Pesanan Lunas & Terverifikasi'],
+            ['Total Pendapatan (Gross Revenue)', $data['summary']['total_pendapatan'], 'CurrencyBold', ($data['summary']['persentase_pertumbuhan'] >= 0 ? '+' : '') . $data['summary']['persentase_pertumbuhan'] . '% dibandingkan periode sebelumnya'],
+            ['Total Transaksi Selesai', $data['summary']['total_pesanan_selesai'], 'Number', '100% Pesanan Selesai & Final (Bukan Dikirim/Retur)'],
             ['Total Produk Terjual', $data['summary']['total_produk_terjual'], 'Number', 'Total unit fisik dari seluruh varian SKU'],
-            ['Rata-Rata Nilai Pesanan (AOV)', $data['summary']['rata_rata_pesanan'], 'Currency', 'Rata-rata belanja per keranjang pelanggan'],
-            ['Estimasi Laba Bersih', $data['summary']['estimasi_laba_bersih'], 'CurrencyBold', 'Estimasi margin laba bersih operasional'],
+            ['Rata-Rata Nilai Pesanan (AOV)', $data['summary']['rata_rata_pesanan'], 'Currency', 'Rata-rata belanja per transaksi selesai'],
+            ['Estimasi Laba Bersih', $data['summary']['estimasi_laba_bersih'], 'CurrencyBold', 'Estimasi margin laba bersih operasional (34%)'],
         ];
 
         foreach ($kpis as $kpi) {
@@ -649,15 +441,15 @@ class LaporanController extends Controller
         // ─── WORKSHEET 2: AUDIT TRANSAKSI SELESAI ───
         $xml .= '<Worksheet ss:Name="Audit Transaksi">' . "\n";
         $xml .= '<Table ss:DefaultRowHeight="20">' . "\n";
-        $xml .= '<Column ss:Width="160"/>' . "\n"; // No Pesanan
-        $xml .= '<Column ss:Width="130"/>' . "\n"; // Waktu
-        $xml .= '<Column ss:Width="130"/>' . "\n"; // Pelanggan
-        $xml .= '<Column ss:Width="280"/>' . "\n"; // Item Ringkasan
-        $xml .= '<Column ss:Width="140"/>' . "\n"; // Metode Pembayaran
-        $xml .= '<Column ss:Width="120"/>' . "\n"; // Total Tagihan
-        $xml .= '<Column ss:Width="90"/>' . "\n";  // Status
+        $xml .= '<Column ss:Width="160"/>' . "\n";
+        $xml .= '<Column ss:Width="130"/>' . "\n";
+        $xml .= '<Column ss:Width="130"/>' . "\n";
+        $xml .= '<Column ss:Width="280"/>' . "\n";
+        $xml .= '<Column ss:Width="140"/>' . "\n";
+        $xml .= '<Column ss:Width="120"/>' . "\n";
+        $xml .= '<Column ss:Width="90"/>' . "\n";
 
-        $xml .= '<Row ss:Height="26"><Cell ss:MergeAcross="6" ss:StyleID="Title"><Data ss:Type="String">AUDIT TRANSAKSI SELESAI TERKINI (SAMPLING VERIFIKASI)</Data></Cell></Row>' . "\n";
+        $xml .= '<Row ss:Height="26"><Cell ss:MergeAcross="6" ss:StyleID="Title"><Data ss:Type="String">AUDIT TRANSAKSI SELESAI TERKINI (VERIFIKASI DATABASE)</Data></Cell></Row>' . "\n";
         $xml .= '<Row ss:Height="10"/>' . "\n";
 
         $xml .= '<Row ss:Height="22">' . "\n";
@@ -684,19 +476,17 @@ class LaporanController extends Controller
 
         $xml .= '</Table>' . "\n";
         $xml .= '</Worksheet>' . "\n";
-
         $xml .= '</Workbook>' . "\n";
 
         return response($xml, 200, [
-            'Content-Type' => 'application/vnd.ms-excel; charset=UTF-8',
+            'Content-Type'        => 'application/vnd.ms-excel; charset=UTF-8',
             'Content-Disposition' => "attachment; filename=\"{$filename}\"",
-            'Cache-Control' => 'no-store, no-cache, must-revalidate',
+            'Cache-Control'       => 'no-store, no-cache, must-revalidate',
         ]);
     }
 
     /**
-     * Fitur Cetak / Export PDF (Tugas Teknis 2)
-     * Mengarahkan ke tampilan print stylesheet yang siap dicetak ke PDF secara bersih.
+     * Fitur Cetak / Export PDF
      */
     public function exportPdf(Request $request): View
     {

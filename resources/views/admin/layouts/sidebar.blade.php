@@ -81,8 +81,11 @@
         </a>
 
         {{-- Kategori --}}
-        <a href="#"
-           class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-300 hover:bg-white/8 hover:text-white transition-all duration-200"
+        @php
+            $isCategoriesActive = request()->is('admin/categories*');
+        @endphp
+        <a href="{{ route('admin.categories.index') }}"
+           class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all duration-200 {{ $isCategoriesActive ? 'bg-[#2563EB] text-white shadow-md shadow-blue-900/30 font-semibold' : 'text-slate-300 hover:bg-white/8 hover:text-white' }}"
            :class="!sidebarOpen && 'justify-center'"
         >
             <svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -106,8 +109,11 @@
         </a>
 
         {{-- Pelanggan --}}
-        <a href="#"
-           class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-300 hover:bg-white/8 hover:text-white transition-all duration-200"
+        @php
+            $isCustomersActive = request()->is('admin/customers*');
+        @endphp
+        <a href="{{ route('admin.customers.index') }}"
+           class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all duration-200 {{ $isCustomersActive ? 'bg-[#2563EB] text-white shadow-md shadow-blue-900/30 font-semibold' : 'text-slate-300 hover:bg-white/8 hover:text-white' }}"
            :class="!sidebarOpen && 'justify-center'"
         >
             <svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">

@@ -24,6 +24,7 @@ class User extends Authenticatable implements MustVerifyEmail
         'avatar',
         'role',
         'poin_reward',
+        'is_active',
     ];
 
     /**
@@ -43,6 +44,7 @@ class User extends Authenticatable implements MustVerifyEmail
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
             'poin_reward' => 'integer',
+            'is_active' => 'boolean',
         ];
     }
 
@@ -84,5 +86,13 @@ class User extends Authenticatable implements MustVerifyEmail
     public function alamatUtama()
     {
         return $this->hasOne(AlamatPengiriman::class, 'user_id', 'id')->where('is_utama', true);
+    }
+
+    /**
+     * Riwayat Mutasi Poin Reward (Ledger)
+     */
+    public function pointTransactions(): HasMany
+    {
+        return $this->hasMany(PointTransaction::class, 'user_id', 'id')->latest();
     }
 }

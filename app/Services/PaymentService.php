@@ -14,6 +14,11 @@ use Illuminate\Support\Facades\Log;
 
 class PaymentService
 {
+    public function __construct(
+        protected ?RewardPointService $rewardPointService = null
+    ) {
+        $this->rewardPointService = $rewardPointService ?? app(RewardPointService::class);
+    }
     /**
      * Memproses notifikasi callback dari Webhook Midtrans secara aman dan idempoten.
      *
@@ -117,6 +122,8 @@ class PaymentService
         $pembayaran->tgl_bayar = $settlementTime ? Carbon::parse($settlementTime) : now();
 
         $pesanan->status_pesanan = 'diproses';
+        // Catatan: Poin reward diberikan saat pesanan berstatus 'selesai' (diterima pelanggan)
+        // untuk menghindari clawback jika pesanan dibatalkan sebelum pengiriman selesai.
     }
 
     /**
@@ -130,6 +137,9 @@ class PaymentService
 
         $pembayaran->status_bayar = $reason;
         $pesanan->status_pesanan = 'dibatalkan';
+
+        // Tarik kembali poin reward jika sebelumnya sempat diberikan
+        $this->rewardPointService->revokeForOrder($pesanan);
 
         // Kembalikan kuantiti stok produk ke varian_skus
         $detailPesanans = DetailPesanan::where('pesanan_id', $pesanan->id_pesanan)->get();
