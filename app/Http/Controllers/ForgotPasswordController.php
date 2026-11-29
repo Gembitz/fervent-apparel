@@ -31,10 +31,11 @@ class ForgotPasswordController extends Controller
     public function sendOtp(Request $request): RedirectResponse
     {
         $request->validate([
-            'email' => ['required', 'email'],
+            'email' => ['required', 'string', 'email:rfc', 'regex:/^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/'],
         ], [
             'email.required' => 'Alamat email wajib diisi.',
-            'email.email' => 'Format alamat email tidak valid.',
+            'email.email'    => 'Format alamat email tidak valid.',
+            'email.regex'    => 'Alamat email harus menggunakan domain yang valid.',
         ]);
 
         $email = strtolower(trim($request->email));
@@ -48,15 +49,15 @@ class ForgotPasswordController extends Controller
             ])->withInput();
         }
 
-        RateLimiter::hit($throttleKey, 300);
-
-        $user = User::where('email', $email)->first();
+        $user = User::whereRaw('LOWER(email) = ?', [$email])->first();
 
         if (! $user) {
-            // Jangan bocorkan apakah email ada di database demi privasi pengguna
-            return redirect()->route('password.otp.form', ['email' => $email])
-                ->with('status', 'Jika email Anda terdaftar di sistem kami, kode OTP telah dikirimkan ke kotak masuk Anda.');
+            return back()->withErrors([
+                'email' => 'Alamat email tersebut belum terdaftar di sistem kami.',
+            ])->withInput();
         }
+
+        RateLimiter::hit($throttleKey, 300);
 
         // Generate 6-digit OTP kriptografis aman
         $otp = (string) random_int(100000, 999999);
@@ -91,10 +92,12 @@ class ForgotPasswordController extends Controller
      */
     public function showOtpForm(Request $request): View|RedirectResponse
     {
-        $email = $request->query('email', session('otp_email'));
+        $email = strtolower(trim((string) $request->query('email', session('otp_email'))));
 
-        if (! $email) {
-            return redirect()->route('password.request');
+        if (! $email || ! User::whereRaw('LOWER(email) = ?', [$email])->exists()) {
+            return redirect()->route('password.request')->withErrors([
+                'email' => 'Alamat email tidak terdaftar. Silakan masukkan email akun yang valid.',
+            ]);
         }
 
         return view('auth.verify-otp', ['email' => $email]);

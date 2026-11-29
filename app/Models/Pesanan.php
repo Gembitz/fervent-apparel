@@ -22,9 +22,16 @@ class Pesanan extends Model
         'tanggal_pesan',
         'status_pesanan',
         'total_tagihan',
+        'poin_diperoleh',
+        'poin_diberikan_at',
         'snap_token',
         'metode_pembayaran_dipilih',
         'catatan_pesanan',
+    ];
+
+    protected $casts = [
+        'poin_diperoleh'    => 'integer',
+        'poin_diberikan_at' => 'datetime',
     ];
 
     public function alamatPengiriman(): BelongsTo

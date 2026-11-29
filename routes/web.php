@@ -121,6 +121,25 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->group(function () {
     Route::get('/orders/{id}', [\App\Http\Controllers\AdminPesananController::class, 'show'])->name('admin.orders.show');
     Route::patch('/orders/{id}/status', [\App\Http\Controllers\AdminPesananController::class, 'updateStatus'])->name('admin.orders.update-status');
     Route::post('/orders/{id}/status', [\App\Http\Controllers\AdminPesananController::class, 'updateStatus']);
+
+    // ─── Manajemen Data Pelanggan (Admin) ───
+    Route::get('/customers', [\App\Http\Controllers\AdminPelangganController::class, 'index'])->name('admin.customers.index');
+    Route::post('/customers', [\App\Http\Controllers\AdminPelangganController::class, 'store'])->name('admin.customers.store');
+    Route::get('/customers/{id}', [\App\Http\Controllers\AdminPelangganController::class, 'show'])->name('admin.customers.show');
+    Route::put('/customers/{id}', [\App\Http\Controllers\AdminPelangganController::class, 'update'])->name('admin.customers.update');
+    Route::patch('/customers/{id}', [\App\Http\Controllers\AdminPelangganController::class, 'update'])->name('admin.customers.patch');
+    Route::patch('/customers/{id}/toggle-status', [\App\Http\Controllers\AdminPelangganController::class, 'toggleStatus'])->name('admin.customers.toggle-status');
+    Route::patch('/customers/{id}/points', [\App\Http\Controllers\AdminPelangganController::class, 'updatePoints'])->name('admin.customers.points');
+    Route::patch('/customers/{id}/verify-email', [\App\Http\Controllers\AdminPelangganController::class, 'verifyEmail'])->name('admin.customers.verify-email');
+    Route::delete('/customers/{id}', [\App\Http\Controllers\AdminPelangganController::class, 'destroy'])->name('admin.customers.destroy');
+
+    // ─── Manajemen Kategori Style & Kurasi Rekomendasi (Admin) ───
+    Route::get('/categories', [\App\Http\Controllers\AdminKategoriController::class, 'index'])->name('admin.categories.index');
+    Route::post('/categories', [\App\Http\Controllers\AdminKategoriController::class, 'store'])->name('admin.categories.store');
+    Route::put('/categories/{id}', [\App\Http\Controllers\AdminKategoriController::class, 'update'])->name('admin.categories.update');
+    Route::patch('/categories/{id}/toggle-recommendation', [\App\Http\Controllers\AdminKategoriController::class, 'toggleRecommendation'])->name('admin.categories.toggle-recommendation');
+    Route::post('/categories/{id}/assign-products', [\App\Http\Controllers\AdminKategoriController::class, 'assignProducts'])->name('admin.categories.assign-products');
+    Route::delete('/categories/{id}', [\App\Http\Controllers\AdminKategoriController::class, 'destroy'])->name('admin.categories.destroy');
 });
 
 // Profile & Order/Location Management

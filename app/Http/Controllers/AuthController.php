@@ -12,6 +12,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
@@ -60,7 +61,8 @@ class AuthController extends Controller
             ]);
         }
 
-        $user = User::where('email', strtolower(trim($credentials['email'])))->first();
+        $normalizedEmail = strtolower(trim($credentials['email']));
+        $user = User::whereRaw('LOWER(email) = ?', [$normalizedEmail])->first();
 
         if (! $user || ! Hash::check($credentials['password'], $user->password)) {
             RateLimiter::hit($throttleKey, 60);
@@ -74,6 +76,18 @@ class AuthController extends Controller
 
             return back()->withInput($request->only('email', 'remember'))->withErrors([
                 'email' => 'Email atau kata sandi yang Anda masukkan salah.',
+            ]);
+        }
+
+        // Cek apakah akun dinonaktifkan oleh admin
+        if (isset($user->is_active) && ! $user->is_active) {
+            $inactiveMsg = 'Akun Anda sedang dinonaktifkan. Silakan hubungi layanan pelanggan.';
+            if ($request->wantsJson()) {
+                return response()->json(['status' => 'error', 'message' => $inactiveMsg], 403);
+            }
+
+            return back()->withInput($request->only('email', 'remember'))->withErrors([
+                'email' => $inactiveMsg,
             ]);
         }
 
@@ -124,16 +138,27 @@ class AuthController extends Controller
             'email' => strtolower(trim($validated['email'])),
             'password' => Hash::make($validated['password']),
             'role' => $validated['role'] ?? 'pelanggan',
+            'is_active' => true,
         ]);
 
-        // Memicu event Registered agar notifikasi email verifikasi otomatis dikirimkan
-        event(new Registered($user));
+        // Memicu event Registered secara aman agar kegagalan SMTP tidak menggagalkan registrasi & auto-login
+        $emailSent = true;
+        try {
+            event(new Registered($user));
+        } catch (\Throwable $e) {
+            $emailSent = false;
+            Log::warning("Gagal mengirim email verifikasi ke {$user->email}: " . $e->getMessage());
+        }
 
         if (! $request->wantsJson()) {
             Auth::login($user);
             $request->session()->regenerate();
 
-            return redirect()->route('verification.notice')->with('success', 'Akun berhasil dibuat! Silakan cek kotak masuk email Anda untuk melakukan verifikasi.');
+            $msg = $emailSent
+                ? 'Akun berhasil dibuat! Silakan cek kotak masuk email Anda untuk melakukan verifikasi.'
+                : 'Akun berhasil dibuat dan Anda sudah masuk! Pengiriman email verifikasi sedang terkendala, silakan coba kirim ulang nanti.';
+
+            return redirect()->route('verification.notice')->with('success', $msg);
         }
 
         $token = $user->createToken('auth_token')->plainTextToken;

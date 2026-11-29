@@ -15,16 +15,22 @@ class Kategori extends Model
 
     protected $fillable = [
         'nama_kategori',
+        'slug',
         'trend_style',
         'bahan',
         'diskon',
         'voucher',
+        'deskripsi',
+        'is_recommended',
+        'urutan_rekomendasi',
     ];
 
     protected function casts(): array
     {
         return [
-            'diskon' => 'decimal:2',
+            'diskon'             => 'decimal:2',
+            'is_recommended'     => 'boolean',
+            'urutan_rekomendasi' => 'integer',
         ];
     }
 

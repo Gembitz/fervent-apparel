@@ -71,32 +71,32 @@
     {{-- ══════════════════════════════════════════════════════════════════════ --}}
     {{-- PAGE HEADER & ACTION CONTROLS --}}
     {{-- ══════════════════════════════════════════════════════════════════════ --}}
-    <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 mb-6">
+    <div class="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-4 pb-6 mb-6 border-b border-slate-200/80">
         <div>
-            <div class="flex items-center gap-2.5">
-                <h1 class="text-xl sm:text-2xl font-bold text-[#1B2A4A] tracking-tight">Laporan Keuangan & Statistik Penjualan</h1>
-                <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold tracking-wider uppercase bg-emerald-100 text-emerald-800 border border-emerald-200">
-                    Owner Executive View
+            <div class="flex items-center gap-3">
+                <h1 class="text-2xl sm:text-[26px] font-semibold text-[#0F172A] tracking-tight">Laporan Keuangan</h1>
+                <span class="px-2.5 py-0.5 rounded-md text-xs font-medium bg-slate-100 text-slate-600 border border-slate-200/80">
+                    Ringkasan Eksekutif
                 </span>
             </div>
             <p class="text-sm text-slate-500 mt-1">
-                Rekapitulasi pendapatan kotor, laba bersih, volume transaksi selesai, dan analisis performa penjualan per item produk.
+                Ikhtisar pendapatan, margin operasional, volume pesanan selesai, dan kinerja penjualan produk.
             </p>
         </div>
 
         {{-- Export & Print Buttons --}}
-        <div class="flex flex-wrap items-center gap-2.5 print:hidden">
+        <div class="flex flex-wrap items-center gap-2 print:hidden">
             {{-- Tombol Ekspor Excel (.xlsx Spreadsheet Resmi) --}}
             <button
                 type="button"
                 @click="exportToExcel()"
                 :disabled="isExporting"
-                class="inline-flex items-center gap-2 px-4 py-2.5 bg-white border border-slate-200 hover:border-slate-300 text-slate-700 hover:text-[#1B2A4A] rounded-xl text-xs font-bold uppercase tracking-wider transition shadow-xs hover:shadow-sm disabled:opacity-50"
+                class="inline-flex items-center gap-2 px-3.5 py-2 bg-white border border-slate-200 hover:border-slate-300 hover:bg-slate-50 text-slate-700 hover:text-[#0F172A] rounded-lg text-xs font-semibold transition disabled:opacity-50"
                 title="Unduh laporan dalam format Microsoft Excel Spreadsheet (.xlsx)"
             >
                 <template x-if="!isExporting">
                     <svg class="w-4 h-4 text-emerald-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
                     </svg>
                 </template>
                 <template x-if="isExporting">
@@ -105,18 +105,18 @@
                         <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path>
                     </svg>
                 </template>
-                <span x-text="isExporting ? 'Memproses Excel...' : 'Ekspor Excel (.xlsx)'"></span>
+                <span x-text="isExporting ? 'Memproses Excel...' : 'Ekspor Excel'"></span>
             </button>
 
             {{-- Tombol Cetak PDF --}}
             <button
                 type="button"
                 @click="printReport()"
-                class="inline-flex items-center gap-2 px-4 py-2.5 bg-[#1B2A4A] hover:bg-[#152038] text-white rounded-xl text-xs font-bold uppercase tracking-wider transition shadow-sm hover:shadow"
+                class="inline-flex items-center gap-2 px-3.5 py-2 bg-[#1B2A4A] hover:bg-[#111C33] text-white rounded-lg text-xs font-semibold transition"
                 title="Cetak atau simpan laporan ke PDF (A4 Clean View)"
             >
-                <svg class="w-4 h-4 text-blue-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/>
+                <svg class="w-4 h-4 text-slate-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/>
                 </svg>
                 Cetak PDF
             </button>
@@ -125,11 +125,11 @@
             <a
                 :href="'{{ url('/admin/reports/export/pdf') }}?periode=' + currentPeriode + '&print=1'"
                 target="_blank"
-                class="p-2.5 bg-white border border-slate-200 hover:border-slate-300 text-slate-500 hover:text-[#1B2A4A] rounded-xl text-xs transition"
+                class="p-2 bg-white border border-slate-200 hover:border-slate-300 hover:bg-slate-50 text-slate-500 hover:text-[#0F172A] rounded-lg text-xs transition"
                 title="Buka Lembar Cetak PDF A4 Resmi di Tab Baru"
             >
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/>
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/>
                 </svg>
             </a>
         </div>
@@ -138,66 +138,61 @@
     {{-- ══════════════════════════════════════════════════════════════════════ --}}
     {{-- PERIOD FILTER BAR (AC #1: MINGGU / BULAN / TAHUN / KUSTOM) --}}
     {{-- ══════════════════════════════════════════════════════════════════════ --}}
-    <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-4 mb-6 print:hidden">
-        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+    <div class="bg-white rounded-xl border border-slate-200/90 px-4 py-3 mb-6 print:hidden">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
             
             {{-- Tabs Periode: Mingguan / Bulanan / Tahunan / Kustom --}}
-            <div class="flex flex-wrap items-center gap-1.5 p-1 bg-slate-100/80 rounded-xl w-fit">
+            <div class="flex flex-wrap items-center gap-1 p-1 bg-slate-100 rounded-lg w-fit">
                 <button
                     type="button"
                     @click="setPeriode('mingguan')"
-                    class="px-4 py-2 rounded-lg text-xs font-bold transition-all duration-200"
+                    class="px-3.5 py-1.5 rounded-md text-xs font-semibold transition"
                     :class="currentPeriode === 'mingguan'
-                        ? 'bg-white text-[#1B2A4A] shadow-xs'
-                        : 'text-slate-600 hover:text-[#1B2A4A]'"
+                        ? 'bg-white text-[#0F172A] shadow-xs'
+                        : 'text-slate-600 hover:text-[#0F172A]'"
                 >
-                    📅 Mingguan
+                    Mingguan
                 </button>
                 <button
                     type="button"
                     @click="setPeriode('bulanan')"
-                    class="px-4 py-2 rounded-lg text-xs font-bold transition-all duration-200"
+                    class="px-3.5 py-1.5 rounded-md text-xs font-semibold transition"
                     :class="currentPeriode === 'bulanan'
-                        ? 'bg-white text-[#1B2A4A] shadow-xs'
-                        : 'text-slate-600 hover:text-[#1B2A4A]'"
+                        ? 'bg-white text-[#0F172A] shadow-xs'
+                        : 'text-slate-600 hover:text-[#0F172A]'"
                 >
-                    🗓️ Bulanan
+                    Bulanan
                 </button>
                 <button
                     type="button"
                     @click="setPeriode('tahunan')"
-                    class="px-4 py-2 rounded-lg text-xs font-bold transition-all duration-200"
+                    class="px-3.5 py-1.5 rounded-md text-xs font-semibold transition"
                     :class="currentPeriode === 'tahunan'
-                        ? 'bg-white text-[#1B2A4A] shadow-xs'
-                        : 'text-slate-600 hover:text-[#1B2A4A]'"
+                        ? 'bg-white text-[#0F172A] shadow-xs'
+                        : 'text-slate-600 hover:text-[#0F172A]'"
                 >
-                    📊 Tahunan
+                    Tahunan
                 </button>
                 <button
                     type="button"
                     @click="showCustomDateModal = !showCustomDateModal"
-                    class="px-4 py-2 rounded-lg text-xs font-bold transition-all duration-200 flex items-center gap-1.5"
+                    class="px-3.5 py-1.5 rounded-md text-xs font-semibold transition flex items-center gap-1.5"
                     :class="isCustomRangeActive
-                        ? 'bg-[#1B2A4A] text-white shadow-xs'
-                        : 'text-slate-600 hover:text-[#1B2A4A]'"
+                        ? 'bg-[#1B2A4A] text-white'
+                        : 'text-slate-600 hover:text-[#0F172A]'"
                 >
                     <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
                     </svg>
                     <span>Rentang Kustom</span>
                 </button>
             </div>
 
             {{-- Keterangan Periode Aktif & Status Sinkronisasi --}}
-            <div class="flex items-center gap-3 text-xs">
-                <div class="flex items-center gap-2 px-3 py-1.5 bg-blue-50 text-[#2563EB] rounded-xl font-medium border border-blue-100">
-                    <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
-                    </svg>
-                    <span class="font-bold" x-text="activeData.periode_label"></span>
-                </div>
-                <span class="text-slate-400 hidden sm:inline">•</span>
-                <span class="text-slate-500 hidden sm:inline" x-text="'Rentang: ' + activeData.rentang_tanggal"></span>
+            <div class="flex items-center gap-2.5 text-xs text-slate-600">
+                <span class="font-semibold text-[#0F172A]" x-text="activeData.periode_label"></span>
+                <span class="text-slate-300 hidden sm:inline">|</span>
+                <span class="text-slate-500 hidden sm:inline tabular-nums" x-text="activeData.rentang_tanggal"></span>
             </div>
 
         </div>
@@ -259,150 +254,111 @@
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
 
         {{-- Card 1: Total Pendapatan Kotor --}}
-        <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-sm hover:shadow-md transition-shadow relative overflow-hidden">
-            <div class="flex items-start justify-between">
-                <div>
-                    <span class="text-[11px] font-bold tracking-wider uppercase text-slate-400 block">Total Pendapatan</span>
-                    <p class="text-2xl font-extrabold text-[#1B2A4A] mt-1.5 tracking-tight" x-text="formatRupiah(activeData.summary.total_pendapatan)"></p>
-                    <div class="flex items-center gap-1.5 mt-2">
-                        <span class="inline-flex items-center text-[11px] font-bold text-emerald-600 bg-emerald-50 px-1.5 py-0.5 rounded-md">
-                            <svg class="w-3 h-3 mr-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 10l7-7m0 0l7 7m-7-7v18"/>
-                            </svg>
-                            <span x-text="'+' + activeData.summary.persentase_pertumbuhan + '%'"></span>
-                        </span>
-                        <span class="text-[11px] text-slate-400">vs periode lalu</span>
-                    </div>
-                </div>
-                <div class="w-11 h-11 rounded-2xl bg-blue-50 text-[#2563EB] flex items-center justify-center shrink-0">
-                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
-                    </svg>
-                </div>
+        <div class="bg-white rounded-xl border border-slate-200/90 p-5 flex flex-col justify-between">
+            <div class="flex items-center justify-between">
+                <span class="text-xs font-medium text-slate-500">Total Pendapatan</span>
+                <span class="inline-flex items-center text-[11px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200/60 px-2 py-0.5 rounded-md tabular-nums">
+                    <span x-text="'+' + activeData.summary.persentase_pertumbuhan + '%'"></span>
+                </span>
             </div>
-            <div class="absolute bottom-0 left-0 right-0 h-1 bg-gradient-to-r from-[#2563EB] to-blue-400"></div>
+            <p class="text-2xl font-bold text-[#0F172A] mt-3 tracking-tight tabular-nums" x-text="formatRupiah(activeData.summary.total_pendapatan)"></p>
+            <p class="text-xs text-slate-400 mt-1.5">Dibandingkan periode sebelumnya</p>
         </div>
 
         {{-- Card 2: Total Transaksi Selesai --}}
-        <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-sm hover:shadow-md transition-shadow relative overflow-hidden">
-            <div class="flex items-start justify-between">
-                <div>
-                    <span class="text-[11px] font-bold tracking-wider uppercase text-slate-400 block">Transaksi Selesai</span>
-                    <p class="text-2xl font-extrabold text-[#1B2A4A] mt-1.5 tracking-tight" x-text="activeData.summary.total_pesanan_selesai.toLocaleString('id-ID') + ' Pesanan'"></p>
-                    <div class="flex items-center gap-1.5 mt-2">
-                        <span class="inline-flex items-center text-[11px] font-bold text-emerald-600 bg-emerald-50 px-1.5 py-0.5 rounded-md">
-                            100% Lunas
-                        </span>
-                        <span class="text-[11px] text-slate-400">Pesanan terkirim</span>
-                    </div>
-                </div>
-                <div class="w-11 h-11 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
-                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
-                    </svg>
-                </div>
+        <div class="bg-white rounded-xl border border-slate-200/90 p-5 flex flex-col justify-between">
+            <div class="flex items-center justify-between">
+                <span class="text-xs font-medium text-slate-500">Transaksi Selesai</span>
+                <span class="text-[11px] font-medium text-slate-500 bg-slate-100 px-2 py-0.5 rounded-md">Lunas</span>
             </div>
-            <div class="absolute bottom-0 left-0 right-0 h-1 bg-gradient-to-r from-emerald-500 to-teal-400"></div>
+            <p class="text-2xl font-bold text-[#0F172A] mt-3 tracking-tight tabular-nums" x-text="activeData.summary.total_pesanan_selesai.toLocaleString('id-ID') + ' Pesanan'"></p>
+            <p class="text-xs text-slate-400 mt-1.5">Pesanan telah diterima pelanggan</p>
         </div>
 
         {{-- Card 3: Total Produk Terjual --}}
-        <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-sm hover:shadow-md transition-shadow relative overflow-hidden">
-            <div class="flex items-start justify-between">
-                <div>
-                    <span class="text-[11px] font-bold tracking-wider uppercase text-slate-400 block">Total Produk Terjual</span>
-                    <p class="text-2xl font-extrabold text-[#1B2A4A] mt-1.5 tracking-tight" x-text="activeData.summary.total_produk_terjual.toLocaleString('id-ID') + ' Unit'"></p>
-                    <div class="flex items-center gap-1.5 mt-2">
-                        <span class="inline-flex items-center text-[11px] font-bold text-blue-600 bg-blue-50 px-1.5 py-0.5 rounded-md">
-                            Semua Varian
-                        </span>
-                        <span class="text-[11px] text-slate-400">Item fisik terjual</span>
-                    </div>
-                </div>
-                <div class="w-11 h-11 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0">
-                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/>
-                    </svg>
-                </div>
+        <div class="bg-white rounded-xl border border-slate-200/90 p-5 flex flex-col justify-between">
+            <div class="flex items-center justify-between">
+                <span class="text-xs font-medium text-slate-500">Produk Terjual</span>
+                <span class="text-[11px] font-medium text-slate-500 bg-slate-100 px-2 py-0.5 rounded-md">Semua Varian</span>
             </div>
-            <div class="absolute bottom-0 left-0 right-0 h-1 bg-gradient-to-r from-indigo-500 to-purple-400"></div>
+            <p class="text-2xl font-bold text-[#0F172A] mt-3 tracking-tight tabular-nums" x-text="activeData.summary.total_produk_terjual.toLocaleString('id-ID') + ' Unit'"></p>
+            <p class="text-xs text-slate-400 mt-1.5">Total kuantitas item fisik terjual</p>
         </div>
 
         {{-- Card 4: Rata-rata Nilai Pesanan & Estimasi Laba --}}
-        <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-sm hover:shadow-md transition-shadow relative overflow-hidden">
-            <div class="flex items-start justify-between">
-                <div>
-                    <span class="text-[11px] font-bold tracking-wider uppercase text-slate-400 block">Rata-Rata Pesanan (AOV)</span>
-                    <p class="text-2xl font-extrabold text-[#1B2A4A] mt-1.5 tracking-tight" x-text="formatRupiah(activeData.summary.rata_rata_pesanan)"></p>
-                    <div class="flex items-center gap-1.5 mt-2">
-                        <span class="text-[11px] text-slate-500">Estimasi Laba Bersih:</span>
-                        <span class="text-[11px] font-bold text-emerald-600" x-text="formatRupiah(activeData.summary.estimasi_laba_bersih)"></span>
-                    </div>
-                </div>
-                <div class="w-11 h-11 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center shrink-0">
-                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/>
-                    </svg>
-                </div>
+        <div class="bg-white rounded-xl border border-slate-200/90 p-5 flex flex-col justify-between">
+            <div class="flex items-center justify-between">
+                <span class="text-xs font-medium text-slate-500">Rata-Rata Pesanan (AOV)</span>
+                <span class="text-[11px] font-medium text-slate-500 bg-slate-100 px-2 py-0.5 rounded-md">Per Order</span>
             </div>
-            <div class="absolute bottom-0 left-0 right-0 h-1 bg-gradient-to-r from-amber-500 to-yellow-400"></div>
+            <p class="text-2xl font-bold text-[#0F172A] mt-3 tracking-tight tabular-nums" x-text="formatRupiah(activeData.summary.rata_rata_pesanan)"></p>
+            <p class="text-xs text-slate-500 mt-1.5 tabular-nums">
+                Est. Laba Bersih: <span class="font-semibold text-emerald-700" x-text="formatRupiah(activeData.summary.estimasi_laba_bersih)"></span>
+            </p>
         </div>
 
     </div>
 
     {{-- ══════════════════════════════════════════════════════════════════════ --}}
-    {{-- TAMBAHAN FITUR: ANALISIS MARGIN KEUNTUNGAN & EFISIENSI BIAYA (USER STORY) --}}
+    {{-- ANALISIS MARGIN KEUNTUNGAN & EFISIENSI BIAYA --}}
     {{-- ══════════════════════════════════════════════════════════════════════ --}}
-    <div class="bg-gradient-to-r from-slate-900 via-[#1B2A4A] to-[#142038] text-white rounded-2xl p-5 sm:p-6 mb-6 shadow-md">
-        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-4">
+    <div class="bg-[#0F172A] text-white rounded-xl border border-slate-800 p-5 sm:p-6 mb-6">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-5">
             <div>
-                <div class="flex items-center gap-2">
-                    <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-                    <h2 class="text-sm font-bold uppercase tracking-wider text-slate-200">
-                        Analisis Keuntungan & Efisiensi Biaya Operasional
-                    </h2>
-                </div>
+                <h2 class="text-base font-semibold text-white tracking-tight">
+                    Struktur Margin & Efisiensi Biaya
+                </h2>
                 <p class="text-xs text-slate-400 mt-0.5">
-                    Rincian estimasi Harga Pokok Penjualan (HPP), laba kotor, biaya operasional, dan margin laba bersih.
+                    Proporsi estimasi HPP, biaya operasional, dan laba bersih dari total omzet periode aktif.
                 </p>
             </div>
-            <div class="flex items-center gap-2 text-xs">
-                <span class="px-3 py-1 bg-white/10 rounded-xl font-mono text-emerald-300 font-bold">
-                    Net Margin: 34.0%
+            <div class="flex items-center gap-2 text-xs tabular-nums">
+                <span class="px-3 py-1 bg-white/8 border border-white/10 rounded-lg text-slate-200 font-medium">
+                    Gross Margin <strong class="text-white ml-1">42.0%</strong>
                 </span>
-                <span class="px-3 py-1 bg-white/10 rounded-xl font-mono text-blue-300 font-bold">
-                    Gross Margin: 42.0%
+                <span class="px-3 py-1 bg-emerald-500/15 border border-emerald-400/20 rounded-lg text-emerald-300 font-medium">
+                    Net Margin <strong class="text-emerald-200 ml-1">34.0%</strong>
                 </span>
             </div>
         </div>
 
         {{-- Breakdown Progress Bar --}}
-        <div class="space-y-3">
-            <div class="w-full bg-slate-800 rounded-full h-3 overflow-hidden flex">
-                <div class="bg-blue-500 h-3" style="width: 58%" title="HPP / COGS (58%)"></div>
-                <div class="bg-amber-500 h-3" style="width: 8%" title="Biaya Operasional & Gateway (8%)"></div>
-                <div class="bg-emerald-500 h-3" style="width: 34%" title="Laba Bersih (34%)"></div>
+        <div class="space-y-4">
+            <div class="w-full bg-slate-800 rounded-full h-2.5 overflow-hidden flex gap-0.5">
+                <div class="bg-slate-400 h-2.5" style="width: 58%" title="HPP / COGS (58%)"></div>
+                <div class="bg-amber-400 h-2.5" style="width: 8%" title="Biaya Operasional & Gateway (8%)"></div>
+                <div class="bg-emerald-500 h-2.5" style="width: 34%" title="Laba Bersih (34%)"></div>
             </div>
 
-            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs pt-1">
-                <div class="bg-white/5 p-3 rounded-xl border border-white/10">
-                    <span class="text-[10px] text-slate-400 uppercase font-semibold">Omzet Kotor</span>
-                    <p class="text-sm font-bold text-white mt-0.5" x-text="formatRupiah(activeData.summary.total_pendapatan)"></p>
-                    <span class="text-[10px] text-blue-400">100% Nilai Transaksi</span>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 pt-1 border-t border-white/10">
+                <div class="pt-3">
+                    <span class="text-xs text-slate-400 block">Omzet Kotor</span>
+                    <p class="text-base font-semibold text-white mt-1 tabular-nums" x-text="formatRupiah(activeData.summary.total_pendapatan)"></p>
+                    <span class="text-[11px] text-slate-400">100% nilai transaksi</span>
                 </div>
-                <div class="bg-white/5 p-3 rounded-xl border border-white/10">
-                    <span class="text-[10px] text-slate-400 uppercase font-semibold">Estimasi HPP (COGS 58%)</span>
-                    <p class="text-sm font-bold text-slate-200 mt-0.5" x-text="formatRupiah(Math.round(activeData.summary.total_pendapatan * 0.58))"></p>
-                    <span class="text-[10px] text-slate-400">Bahan, Jahit, & Produksi</span>
+                <div class="pt-3">
+                    <span class="text-xs text-slate-400 flex items-center gap-1.5">
+                        <span class="w-2 h-2 rounded-full bg-slate-400"></span>
+                        Estimasi HPP (58%)
+                    </span>
+                    <p class="text-base font-semibold text-slate-200 mt-1 tabular-nums" x-text="formatRupiah(Math.round(activeData.summary.total_pendapatan * 0.58))"></p>
+                    <span class="text-[11px] text-slate-400">Bahan, jahit & produksi</span>
                 </div>
-                <div class="bg-white/5 p-3 rounded-xl border border-white/10">
-                    <span class="text-[10px] text-slate-400 uppercase font-semibold">Biaya Operasional (8%)</span>
-                    <p class="text-sm font-bold text-amber-300 mt-0.5" x-text="formatRupiah(Math.round(activeData.summary.total_pendapatan * 0.08))"></p>
-                    <span class="text-[10px] text-amber-400/80">Packaging & Payment Gateway</span>
+                <div class="pt-3">
+                    <span class="text-xs text-slate-400 flex items-center gap-1.5">
+                        <span class="w-2 h-2 rounded-full bg-amber-400"></span>
+                        Biaya Operasional (8%)
+                    </span>
+                    <p class="text-base font-semibold text-amber-300 mt-1 tabular-nums" x-text="formatRupiah(Math.round(activeData.summary.total_pendapatan * 0.08))"></p>
+                    <span class="text-[11px] text-slate-400">Packaging & payment gateway</span>
                 </div>
-                <div class="bg-white/5 p-3 rounded-xl border border-white/10">
-                    <span class="text-[10px] text-slate-400 uppercase font-semibold">Laba Bersih Operasional</span>
-                    <p class="text-sm font-bold text-emerald-400 mt-0.5" x-text="formatRupiah(activeData.summary.estimasi_laba_bersih)"></p>
-                    <span class="text-[10px] text-emerald-300">Net Profit Siap Distribusi</span>
+                <div class="pt-3">
+                    <span class="text-xs text-slate-400 flex items-center gap-1.5">
+                        <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                        Laba Bersih (34%)
+                    </span>
+                    <p class="text-base font-semibold text-emerald-400 mt-1 tabular-nums" x-text="formatRupiah(activeData.summary.estimasi_laba_bersih)"></p>
+                    <span class="text-[11px] text-emerald-300/80">Net profit operasional</span>
                 </div>
             </div>
         </div>
