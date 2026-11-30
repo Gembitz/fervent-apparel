@@ -105,9 +105,18 @@ class ProductController extends Controller
 
         // 2. Filter Kategori (Bisa berupa single slug/string atau array kategori)
         $selectedCategories = [];
-        if ($catParam === 'new-release' || $catParam === 'new release') {
-            // New Release: tampilkan produk bertanda NEW atau produk-produk terbaru
-            $query->orderByDesc('id_produk');
+        $isNewRelease = ($catParam === 'new-release' || $catParam === 'new release' || $request->routeIs('new-release.*'));
+
+        if ($isNewRelease) {
+            // New Release: hanya ambil maksimal 10 produk paling baru yang ditambahkan
+            $latestTenIds = Produk::where('status', 'active')
+                ->orderByDesc('created_at')
+                ->orderByDesc('id_produk')
+                ->limit(10)
+                ->pluck('id_produk')
+                ->all();
+
+            $query->whereIn('id_produk', $latestTenIds);
         } elseif ($catParam === 'women' || $catParam === 'wanita') {
             // Women: tampilkan semua produk koleksi wanita (kecualikan produk khusus pria)
             $query->where(function (Builder $q) {
@@ -203,15 +212,20 @@ class ProductController extends Controller
                 break;
             case 'newest':
             default:
-                $query->orderBy('id_produk', 'desc');
+                $query->orderByDesc('created_at')->orderByDesc('id_produk');
                 break;
+        }
+
+        // Batasi maksimal 10 produk terbaru untuk halaman New Release
+        if ($isNewRelease) {
+            $query->limit(10);
         }
 
         // Ambil hasil produk
         $produkCollection = $query->get();
 
         // Transformasikan model Produk ke format array yang diharapkan oleh view & komponen
-        $products = $produkCollection->map(function ($p) {
+        $products = $produkCollection->map(function ($p) use ($isNewRelease) {
             $colors = $p->varianSkus->pluck('warna')->filter()->unique()->values()->all();
             $sizes = $p->varianSkus->pluck('ukuran')->filter()->unique()->values()->all();
 
@@ -226,7 +240,7 @@ class ProductController extends Controller
                 'rating' => (float) $p->rating,
                 'reviews' => rand(40, 250),
                 'colors' => !empty($colors) ? $colors : ['#1B2A4A'],
-                'badge' => $p->badge,
+                'badge' => $isNewRelease ? ($p->badge ?: 'NEW') : $p->badge,
                 'category' => $p->kategori?->nama_kategori ?? 'Koleksi',
                 'sizes' => !empty($sizes) ? $sizes : ['S', 'M', 'L'],
                 'image' => $p->gambar_url ?: ($p->gambar ?: 'https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?auto=format&fit=crop&w=800&q=80'),
@@ -289,7 +303,8 @@ class ProductController extends Controller
             'selectedBahan',
             'priceMin',
             'priceMax',
-            'sortBy'
+            'sortBy',
+            'isNewRelease'
         ));
     }
 

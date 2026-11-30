@@ -26,9 +26,25 @@ class CartController extends Controller
             return [];
         }
 
-        $cartRecords = Keranjang::with(['produk.varianSkus', 'varianSku'])
+        $cartRecords = Keranjang::with(['produk.kategori', 'produk.varianSkus', 'varianSku'])
             ->where('user_id', $user->id)
             ->get();
+
+        $colorNames = [
+            '#1B2A4A' => 'Navy Blue',
+            '#2563EB' => 'Azure Blue',
+            '#111827' => 'Jet Black',
+            '#1E1E1E' => 'Charcoal Black',
+            '#FFFFFF' => 'Pure White',
+            '#F9FAFB' => 'Ivory White',
+            '#F3F4F6' => 'Pearl Grey',
+            '#F5F5DC' => 'Warm Cream',
+            '#6B7280' => 'Slate Grey',
+            '#78716C' => 'Warm Taupe',
+            '#78350F' => 'Cognac Brown',
+            '#DC2626' => 'Crimson Red',
+            '#059669' => 'Emerald Green',
+        ];
 
         $cart = [];
         foreach ($cartRecords as $record) {
@@ -38,22 +54,40 @@ class CartController extends Controller
             }
 
             $variant = $record->varianSku;
-            $stock = $variant ? $variant->stok_fisik : 20;
+            $stock = $variant
+                ? (int) $variant->stok_fisik
+                : ($product->varianSkus->isNotEmpty() ? (int) $product->varianSkus->sum('stok_fisik') : 20);
+            $isAvailable = ($product->status === 'active') && ($stock > 0);
             $cartKey = $record->produk_id . '_' . ($record->varian_sku_id ?: 'default');
+            $colorHex = $variant ? $variant->warna : '#1B2A4A';
+            $catName = $product->kategori?->nama_kategori ?? 'Editorial Collection';
+            $lowerTest = strtolower($product->nama_produk . ' ' . $catName);
+
+            $slot = 'upper';
+            if (str_contains($lowerTest, 'pant') || str_contains($lowerTest, 'celana') || str_contains($lowerTest, 'skirt') || str_contains($lowerTest, 'rok') || str_contains($lowerTest, 'trouser') || str_contains($lowerTest, 'chino') || str_contains($lowerTest, 'denim') || str_contains($lowerTest, 'jeans') || str_contains($lowerTest, 'palazzo')) {
+                $slot = 'lower';
+            } elseif (str_contains($lowerTest, 'bag') || str_contains($lowerTest, 'tas') || str_contains($lowerTest, 'backpack') || str_contains($lowerTest, 'heel') || str_contains($lowerTest, 'shoe') || str_contains($lowerTest, 'sepatu') || str_contains($lowerTest, 'belt') || str_contains($lowerTest, 'scarf') || str_contains($lowerTest, 'sunglass') || str_contains($lowerTest, 'aksesoris') || str_contains($lowerTest, 'accessories')) {
+                $slot = 'accessory';
+            }
 
             $cart[$cartKey] = [
                 'id_keranjang'    => $record->id_keranjang,
                 'id'              => $product->id_produk,
                 'variant_id'      => $variant ? $variant->id_varian : null,
                 'name'            => $product->nama_produk,
+                'brand'           => $product->brand ?: 'FERVENT ATELIER',
+                'category'        => $catName,
+                'slot'            => $slot,
                 'sku'             => $product->sku,
                 'price'           => (float) $product->harga_dasar,
                 'formatted_price' => 'Rp' . number_format($product->harga_dasar, 0, ',', '.'),
-                'image'           => $product->gambar ?: 'https://images.unsplash.com/photo-1584273143981-41c073dfe8f8?auto=format&fit=crop&w=600&q=80',
+                'image'           => $product->gambar_url ?: ($product->gambar ?: 'https://images.unsplash.com/photo-1584273143981-41c073dfe8f8?auto=format&fit=crop&w=600&q=80'),
                 'size'            => $variant ? $variant->ukuran : 'M',
-                'color'           => $variant ? $variant->warna : '#1B2A4A',
+                'color'           => $colorHex,
+                'color_name'      => $colorNames[strtoupper($colorHex)] ?? 'Signature Tone',
                 'quantity'        => $record->kuantitas,
                 'stock'           => $stock,
+                'is_available'    => $isAvailable,
                 'weight'          => 500, // 500 gram per item
                 'cart_key'        => $cartKey,
             ];
@@ -74,18 +108,46 @@ class CartController extends Controller
         if (!Auth::check()) {
             $request->session()->forget('cart');
             $cartItems = [];
+            $recommendedProducts = [];
 
             return response()
-                ->view('cart.index', compact('cartItems'))
+                ->view('cart.index', compact('cartItems', 'recommendedProducts'))
                 ->header('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0')
                 ->header('Pragma', 'no-cache');
         }
 
         $cart = $this->getUserCart();
         $cartItems = array_values($cart);
+        $inCartProductIds = collect($cartItems)->pluck('id')->unique()->all();
+
+        // Ambil produk nyata yang tersedia (status active & stok > 0) sebagai rekomendasi pelengkap
+        $recommendedProducts = Produk::with(['kategori', 'varianSkus'])
+            ->where('status', 'active')
+            ->when(!empty($inCartProductIds), fn ($q) => $q->whereNotIn('id_produk', $inCartProductIds))
+            ->get()
+            ->filter(function (Produk $p) {
+                $totalStok = $p->varianSkus->isNotEmpty() ? (int) $p->varianSkus->sum('stok_fisik') : 10;
+                return $totalStok > 0;
+            })
+            ->take(4)
+            ->map(function (Produk $p) {
+                $totalStok = $p->varianSkus->isNotEmpty() ? (int) $p->varianSkus->sum('stok_fisik') : 10;
+                return [
+                    'id'         => $p->id_produk,
+                    'name'       => $p->nama_produk,
+                    'brand'      => $p->brand ?: 'FERVENT ATELIER',
+                    'category'   => $p->kategori?->nama_kategori ?? 'Koleksi Tersedia',
+                    'badge'      => 'STOK: ' . $totalStok,
+                    'stock'      => $totalStok,
+                    'price'      => (float) $p->harga_dasar,
+                    'image'      => $p->gambar_url ?: ($p->gambar ?: 'https://images.unsplash.com/photo-1584273143981-41c073dfe8f8?auto=format&fit=crop&w=600&q=80'),
+                ];
+            })
+            ->values()
+            ->all();
 
         return response()
-            ->view('cart.index', compact('cartItems'))
+            ->view('cart.index', compact('cartItems', 'recommendedProducts'))
             ->header('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0')
             ->header('Pragma', 'no-cache');
     }
