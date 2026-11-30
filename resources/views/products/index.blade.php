@@ -6,14 +6,15 @@
 <div class="bg-[#FBFBFB]">
 
     {{-- ===== BREADCRUMB & HERO / COLLECTION HEADER ===== --}}
+    @php $isNewReleasePage = !empty($isNewRelease); @endphp
     <x-hero-section
-        title="Koleksi Katalog Busana"
-        subtitle="Busana kontemporer pilihan dengan siluet presisi, material premium, dan detail editorial yang dirancang untuk wanita dan pria modern."
-        tag="CURATED CAPSULE 2025"
+        :title="$isNewReleasePage ? 'New Release — 10 Produk Terbaru' : 'Koleksi Katalog Busana'"
+        :subtitle="$isNewReleasePage ? 'Menampilkan 10 produk paling baru yang ditambahkan ke katalog resmi FERVENT APPAREL.' : 'Busana kontemporer pilihan dengan siluet presisi, material premium, dan detail editorial yang dirancang untuk wanita dan pria modern.'"
+        :tag="$isNewReleasePage ? 'JUST DROPPED • 10 PRODUK TERBARU' : 'CURATED CAPSULE 2025'"
         :count="count($products)"
         :breadcrumb="[
             ['label' => 'Beranda', 'url' => url('/')],
-            ['label' => 'Katalog Produk', 'url' => null]
+            ['label' => $isNewReleasePage ? 'New Release (10 Produk Terbaru)' : 'Katalog Produk', 'url' => null]
         ]"
     >
         {{-- Quick Filters --}}

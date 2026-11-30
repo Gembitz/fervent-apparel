@@ -121,13 +121,42 @@ class SaleAndProductConnectivityTest extends TestCase
     }
 
     /**
-     * Test halaman New Release (/new-release) dapat diakses.
+     * Test halaman New Release (/new-release) dapat diakses dan hanya menampilkan maksimal 10 produk paling baru ditambahkan.
      */
     public function test_new_release_page_loads(): void
     {
+        $kategori = Kategori::first() ?? Kategori::create(['nama_kategori' => 'Dresses']);
+
+        // Pastikan ada lebih dari 10 produk di database dan tambahkan 1 produk paling baru
+        for ($i = 1; $i <= 11; $i++) {
+            Produk::firstOrCreate(
+                ['sku' => 'NR-TEST-' . $i],
+                [
+                    'kategori_id' => $kategori->id_kategori,
+                    'nama_produk' => 'Koleksi Lama Ke-' . $i,
+                    'brand'       => 'FERVENT ATELIER',
+                    'harga_dasar' => 300000 + ($i * 10000),
+                    'status'      => 'active',
+                ]
+            );
+        }
+
+        $newestProduk = Produk::create([
+            'kategori_id' => $kategori->id_kategori,
+            'sku'         => 'NR-LATEST-999',
+            'nama_produk' => 'Jaket Editorial Terbaru Paling Akhir',
+            'brand'       => 'FERVENT STUDIO',
+            'harga_dasar' => 599000,
+            'status'      => 'active',
+        ]);
+
         $response = $this->get(route('new-release.index'));
 
         $response->assertStatus(200);
+        $response->assertSee($newestProduk->nama_produk);
+        $productsInView = $response->viewData('products');
+        $this->assertLessThanOrEqual(10, count($productsInView));
+        $this->assertEquals($newestProduk->id_produk, $productsInView[0]['id']);
     }
 
     /**

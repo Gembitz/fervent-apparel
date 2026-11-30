@@ -49,6 +49,13 @@
             <span>Virtual Try-On</span>
         </button>
 
+        {{-- Product Badge (NEW / TRENDING / SALE) --}}
+        @if(!empty($product['badge']))
+            <span class="absolute top-11 left-3 z-10 text-[9px] font-bold tracking-widest uppercase px-2.5 py-0.5 rounded-full shadow-md pointer-events-none {{ strtoupper($product['badge']) === 'SALE' ? 'bg-[#DC2626] text-white' : (strtoupper($product['badge']) === 'NEW' ? 'bg-[#2563EB] text-white' : 'bg-[#1B2A4A] text-white') }}">
+                {{ $product['badge'] }}
+            </span>
+        @endif
+
         {{-- Discount Percentage --}}
         @if(!empty($product['discount']))
             <span class="absolute top-3 right-3 bg-[#DC2626] text-white text-[10px] font-extrabold w-10 h-10 rounded-full flex items-center justify-center shadow-lg z-10 pointer-events-none">

@@ -583,16 +583,76 @@
         </div>
     </section>
 
-    {{-- ===== NEW RELEASE SECTION ===== --}}
+    {{-- ===== NEW RELEASE SECTION (10 PRODUK PALING BARU DITAMBAHKAN) ===== --}}
     <section class="bg-slate-50 py-16 px-4 sm:px-6 lg:px-8 fade-in-up" id="new-release">
         <div class="max-w-7xl mx-auto">
             <div class="section-heading">
-                <p>Just Dropped</p>
+                <p>Just Dropped • 10 Produk Terbaru</p>
                 <h2>New Release</h2>
                 <div class="divider"></div>
             </div>
 
-            <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 md:gap-6">
+            <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4 md:gap-5">
+                @if(!empty($newReleaseProducts))
+                    @foreach($newReleaseProducts as $nrProduct)
+                        <div class="product-card" x-data="{ wishlisted: false }">
+                            <div class="product-card-img">
+                                <button
+                                    type="button"
+                                    @click.prevent.stop="$dispatch('anywear-tryon', {
+                                        id: {{ (int) $nrProduct['id'] }},
+                                        name: '{{ addslashes($nrProduct['name']) }}',
+                                        image: '{{ $nrProduct['image'] }}',
+                                        brand: '{{ addslashes($nrProduct['brand']) }}',
+                                        price: '{{ number_format($nrProduct['price'], 0, ',', '.') }}',
+                                        url: '{{ route('products.show', $nrProduct['slug']) }}'
+                                    })"
+                                    class="absolute top-3 left-3 z-20 bg-white/95 hover:bg-white text-slate-900 px-2.5 py-1 rounded-full text-[10px] font-bold tracking-tight shadow-md border border-slate-200/90 flex items-center gap-1 transition-all duration-200 hover:scale-105 active:scale-95 cursor-pointer backdrop-blur-xs group"
+                                    title="Coba Baju di Kamera Real-Time"
+                                >
+                                    <span class="text-xs font-bold leading-none text-slate-800 group-hover:rotate-90 transition-transform duration-200">+</span>
+                                    <span>Virtual Try-On</span>
+                                </button>
+                                @if(!empty($nrProduct['discount']))
+                                    <span class="product-badge badge-sale" style="top: 42px;">-{{ $nrProduct['discount'] }}%</span>
+                                @else
+                                    <span class="product-badge badge-new" style="top: 42px;">{{ $nrProduct['badge'] ?? 'New' }}</span>
+                                @endif
+                                <button type="button" @click="wishlisted = !wishlisted" class="wishlist-btn" :class="wishlisted ? '!bg-red-50 !text-[#DC2626]' : ''" title="Tambah ke Favorit">
+                                    <svg class="w-4 h-4" :fill="wishlisted ? '#DC2626' : 'none'" :stroke="wishlisted ? '#DC2626' : '#1B2A4A'" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"/></svg>
+                                </button>
+                                <a href="{{ route('products.show', $nrProduct['slug']) }}">
+                                    <img src="{{ $nrProduct['image'] }}" alt="{{ $nrProduct['name'] }}" loading="lazy">
+                                </a>
+                                <div class="quick-actions">
+                                    <button type="button" onclick="quickAddToCart({{ (int) $nrProduct['id'] }}, '{{ addslashes($nrProduct['name']) }}')" class="quick-action-btn">+ Keranjang</button>
+                                    <a href="{{ route('products.show', $nrProduct['slug']) }}" class="quick-action-btn text-center leading-normal">Lihat</a>
+                                </div>
+                            </div>
+                            <div class="product-card-body">
+                                <p class="text-xs text-slate-400 font-semibold tracking-wider uppercase mb-1 truncate">{{ $nrProduct['category'] }}</p>
+                                <a href="{{ route('products.show', $nrProduct['slug']) }}" class="hover:text-[#2563EB] transition">
+                                    <h3 class="text-sm font-bold text-[#1B2A4A] leading-snug mb-1 line-clamp-1">{{ $nrProduct['name'] }}</h3>
+                                </a>
+                                <div class="flex items-center gap-2">
+                                    <span class="text-sm font-bold {{ !empty($nrProduct['discount']) ? 'text-[#DC2626]' : 'text-[#1B2A4A]' }}">
+                                        Rp {{ number_format($nrProduct['price'], 0, ',', '.') }}
+                                    </span>
+                                    @if(!empty($nrProduct['originalPrice']))
+                                        <span class="text-xs text-slate-400 line-through">
+                                            Rp {{ number_format($nrProduct['originalPrice'], 0, ',', '.') }}
+                                        </span>
+                                    @endif
+                                </div>
+                                <div class="flex items-center gap-1 mt-2">
+                                    @foreach(array_slice($nrProduct['colors'] ?? ['#1B2A4A'], 0, 4) as $hex)
+                                        <div class="w-4 h-4 rounded-full border-2 border-slate-200 cursor-pointer" style="background-color: {{ $hex }};" title="{{ $hex }}"></div>
+                                    @endforeach
+                                </div>
+                            </div>
+                        </div>
+                    @endforeach
+                @else
                 {{-- Product 1 --}}
                 <div class="product-card" x-data="{ wishlisted: false }">
                     <div class="product-card-img">
@@ -779,12 +839,13 @@
                         </div>
                     </div>
                 </div>
+                @endif
             </div>
 
             {{-- View All Button --}}
             <div class="text-center mt-10">
-                <a href="{{ route('products.index', ['category' => 'new-release']) }}" class="inline-block px-10 py-3.5 bg-[#1B2A4A] text-white text-xs font-bold tracking-[0.2em] uppercase rounded-lg hover:bg-[#243B66] transition-all duration-300 hover:shadow-lg hover:shadow-navy-800/20 hover:-translate-y-0.5">
-                    Lihat Semua Produk Baru
+                <a href="{{ route('new-release.index') }}" class="inline-block px-10 py-3.5 bg-[#1B2A4A] text-white text-xs font-bold tracking-[0.2em] uppercase rounded-lg hover:bg-[#243B66] transition-all duration-300 hover:shadow-lg hover:shadow-navy-800/20 hover:-translate-y-0.5">
+                    Lihat Semua 10 Produk Terbaru
                 </a>
             </div>
         </div>
