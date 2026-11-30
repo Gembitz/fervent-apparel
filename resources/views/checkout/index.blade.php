@@ -39,32 +39,26 @@
         submitError: '',
 
         init() {
+            const isLoggedIn = {{ Auth::check() ? 'true' : 'false' }};
+            if (!isLoggedIn) {
+                this.items = [];
+                this.selectedVoucher = null;
+                this.voucherInput = '';
+                try {
+                    localStorage.removeItem('fervent_cart');
+                    localStorage.removeItem('fervent_checkout_items');
+                    localStorage.removeItem('fervent_voucher');
+                } catch(e) {}
+                return;
+            }
+
             // Muat item belanja dari localStorage
             try {
                 let saved = JSON.parse(localStorage.getItem('fervent_checkout_items'));
                 if (!saved || saved.length === 0) {
                     saved = JSON.parse(localStorage.getItem('fervent_cart') || '[]');
                 }
-                if (!Array.isArray(saved) || saved.length === 0) {
-                    // Seed fallback
-                    saved = [
-                        {
-                            id: 9,
-                            name: 'MCM Stark Side Studs Backpack in Visetos Black',
-                            brand: 'MCM',
-                            sku: 'MCM-STK-4239575',
-                            price: 18500000,
-                            originalPrice: 21500000,
-                            discount: 14,
-                            image: 'https://images.unsplash.com/photo-1553062407-98eeb64c6a62?auto=format&fit=crop&w=800&q=80',
-                            size: 'Medium (40cm)',
-                            color: '#111827',
-                            colorName: 'Black / Noir',
-                            quantity: 1,
-                        }
-                    ];
-                }
-                this.items = saved;
+                this.items = Array.isArray(saved) ? saved : [];
             } catch(e) {
                 this.items = [];
             }

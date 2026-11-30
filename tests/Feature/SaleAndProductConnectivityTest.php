@@ -148,4 +148,33 @@ class SaleAndProductConnectivityTest extends TestCase
             'status' => 'success',
         ]);
     }
+
+    /**
+     * Test halaman keranjang belanja otomatis ter-reset (kosong) ketika pengguna logout.
+     */
+    public function test_cart_resets_when_user_logs_out(): void
+    {
+        $user = User::factory()->create();
+        $produk = Produk::where('status', 'active')->first();
+
+        // 1. User login & tambah produk ke keranjang
+        $this->actingAs($user)->postJson(route('cart.add'), [
+            'produk_id' => $produk->id_produk,
+            'quantity'  => 2,
+        ])->assertStatus(200);
+
+        $this->actingAs($user)->get(route('cart.index'))
+            ->assertStatus(200)
+            ->assertSee($produk->nama_produk);
+
+        // 2. User logout
+        $this->actingAs($user)->post(route('logout'));
+
+        // 3. Halaman keranjang harus kosong (0 item) dan tidak menyimpan item user sebelumnya
+        $this->get(route('cart.index'))
+            ->assertStatus(200)
+            ->assertSee('Keranjang Anda Kosong')
+            ->assertSee('Keranjang Belanja (0)')
+            ->assertDontSee($produk->nama_produk);
+    }
 }

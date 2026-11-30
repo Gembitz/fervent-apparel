@@ -17,16 +17,18 @@
           searchOpen: false,
           isLoggedIn: {{ auth()->check() ? 'true' : 'false' }},
           cartCount: {{ auth()->check() ? (int) \App\Models\Keranjang::where('user_id', auth()->id())->sum('kuantitas') : 0 }},
-          updateCartCount() {
-              if (this.isLoggedIn) {
-                  // Jika ada event custom dari Cart
+          updateCartCount(event = null) {
+              if (!this.isLoggedIn) {
+                  this.cartCount = 0;
+                  try {
+                      localStorage.removeItem('fervent_cart');
+                      localStorage.removeItem('fervent_checkout_items');
+                      localStorage.removeItem('fervent_voucher');
+                  } catch(e) {}
                   return;
               }
-              try {
-                  const cart = JSON.parse(localStorage.getItem('fervent_cart') || '[]');
-                  this.cartCount = cart.reduce((sum, item) => sum + (parseInt(item.quantity) || 1), 0);
-              } catch(e) {
-                  this.cartCount = 0;
+              if (event && event.detail && typeof event.detail.count === 'number') {
+                  this.cartCount = event.detail.count;
               }
           },
           currentUser: {{ Js::from(auth()->check() ? [
@@ -39,25 +41,40 @@
           ] : null) }},
           init() {
               this.updateCartCount();
-              window.addEventListener('cart-updated', () => this.updateCartCount());
+              window.addEventListener('cart-updated', (e) => this.updateCartCount(e));
               window.addEventListener('storage', () => this.updateCartCount());
+              window.addEventListener('pageshow', (e) => {
+                  if (e.persisted) {
+                      window.location.reload();
+                  }
+              });
 
               @if(auth()->check())
                   try {
                       localStorage.setItem('fervent_current_user', JSON.stringify(this.currentUser));
                   } catch(e) {}
               @else
+                  this.cartCount = 0;
                   try {
                       localStorage.removeItem('fervent_current_user');
+                      localStorage.removeItem('claimed_vouchers');
+                      localStorage.removeItem('fervent_cart');
+                      localStorage.removeItem('fervent_checkout_items');
+                      localStorage.removeItem('fervent_voucher');
                   } catch(e) {}
               @endif
           },
           logoutUser() {
               try {
                   localStorage.removeItem('fervent_current_user');
+                  localStorage.removeItem('claimed_vouchers');
+                  localStorage.removeItem('fervent_cart');
+                  localStorage.removeItem('fervent_checkout_items');
+                  localStorage.removeItem('fervent_voucher');
               } catch(e) {}
               this.isLoggedIn = false;
               this.currentUser = null;
+              this.cartCount = 0;
               document.getElementById('logout-form').submit();
           }
       }">
@@ -103,6 +120,9 @@
 
     {{-- Footer --}}
     @include('layout.footer')
+
+    {{-- AI Virtual Fitting Room Modal & Decart AI Anywear Widget --}}
+    @include('components.ai-tryon-modal')
 
     @stack('scripts')
 </body>

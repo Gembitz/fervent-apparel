@@ -108,6 +108,11 @@ class ProductController extends Controller
         if ($catParam === 'new-release' || $catParam === 'new release') {
             // New Release: tampilkan produk bertanda NEW atau produk-produk terbaru
             $query->orderByDesc('id_produk');
+        } elseif ($catParam === 'women' || $catParam === 'wanita') {
+            // Women: tampilkan semua produk koleksi wanita (kecualikan produk khusus pria)
+            $query->where(function (Builder $q) {
+                $q->whereNull('sku')->orWhere('sku', 'NOT LIKE', 'FM-%');
+            });
         } elseif ($request->has('categories')) {
             $selectedCategories = (array) $request->query('categories');
         } elseif ($category) {
@@ -224,7 +229,7 @@ class ProductController extends Controller
                 'badge' => $p->badge,
                 'category' => $p->kategori?->nama_kategori ?? 'Koleksi',
                 'sizes' => !empty($sizes) ? $sizes : ['S', 'M', 'L'],
-                'image' => $p->gambar ?: 'https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?auto=format&fit=crop&w=800&q=80',
+                'image' => $p->gambar_url ?: ($p->gambar ?: 'https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?auto=format&fit=crop&w=800&q=80'),
                 'description' => $p->deskripsi,
             ];
         })->all();
