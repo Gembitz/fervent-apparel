@@ -22,6 +22,7 @@ class CartController extends Controller
     {
         $user = Auth::user();
         if (!$user) {
+            session()->forget('cart');
             return [];
         }
 
@@ -65,18 +66,28 @@ class CartController extends Controller
     }
 
     /**
-     * Tampilkan halaman keranjang belanja (Wajib Login).
+     * Tampilkan halaman keranjang belanja.
+     * Jika pengguna sudah logout / belum login, keranjang dipastikan kosong (0 item).
      */
     public function index(Request $request)
     {
         if (!Auth::check()) {
-            return redirect()->route('login')->with('error', 'Silakan masuk ke akun Anda terlebih dahulu untuk melihat dan mengelola keranjang belanja.');
+            $request->session()->forget('cart');
+            $cartItems = [];
+
+            return response()
+                ->view('cart.index', compact('cartItems'))
+                ->header('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0')
+                ->header('Pragma', 'no-cache');
         }
 
         $cart = $this->getUserCart();
         $cartItems = array_values($cart);
 
-        return view('cart.index', compact('cartItems'));
+        return response()
+            ->view('cart.index', compact('cartItems'))
+            ->header('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0')
+            ->header('Pragma', 'no-cache');
     }
 
     /**

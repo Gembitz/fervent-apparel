@@ -41,4 +41,11 @@ return [
         'redirect' => env('GOOGLE_REDIRECT_URI', 'http://127.0.0.1:8000/auth/google/callback'),
     ],
 
+    // Decart AI (Anywear / Lucy V-TON) - virtual try-on real-time
+    'decart' => [
+        'key'      => env('DECART_API_KEY'),
+        'base_url' => env('DECART_BASE_URL', 'https://api.decart.ai'),
+        'model'    => env('DECART_TRYON_MODEL', 'lucy-vton-latest'),
+    ],
+
 ];

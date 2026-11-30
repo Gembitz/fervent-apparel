@@ -17,6 +17,12 @@ use Illuminate\Support\Facades\Route;
 
 Route::get('/', [HomeController::class, 'index'])->name('home');
 Route::get('/sale', [SaleController::class, 'index'])->name('sale.index');
+
+// Decart AI virtual try-on: token klien berumur pendek (API key tetap di server)
+Route::get('/tryon/decart/status', [\App\Http\Controllers\DecartTryOnController::class, 'status'])->name('tryon.decart.status');
+Route::post('/tryon/decart/token', [\App\Http\Controllers\DecartTryOnController::class, 'token'])
+    ->middleware('throttle:20,1')
+    ->name('tryon.decart.token');
 Route::get('/new-release', [ProductController::class, 'index'])->defaults('category', 'new-release')->name('new-release.index');
 Route::get('/collections/{category?}', [ProductController::class, 'index'])->name('products.index');
 Route::get('/products/{slug}', [ProductController::class, 'show'])->name('products.show');

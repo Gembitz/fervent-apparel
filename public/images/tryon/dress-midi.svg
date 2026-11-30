@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 550" width="500" height="550">
+  <defs>
+    <filter id="dressShadow" x="-10%" y="-10%" width="125%" height="125%">
+      <feDropShadow dx="0" dy="12" stdDeviation="14" flood-color="#000000" flood-opacity="0.35"/>
+    </filter>
+
+    <linearGradient id="terracottaDress" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#EA580C"/>
+      <stop offset="50%" stop-color="#C2410C"/>
+      <stop offset="100%" stop-color="#9A3412"/>
+    </linearGradient>
+  </defs>
+
+  <g filter="url(#dressShadow)">
+    <!-- Elegant Sleeveless / Strapped Bodice & Flowing Skirt -->
+    <path d="
+      M 195,35
+      C 180,45 130,55 105,75
+      L 125,185
+      C 130,220 145,280 150,300
+      L 90,525
+      C 90,535 100,540 112,540
+      L 388,540
+      C 400,540 410,535 410,525
+      L 350,300
+      C 355,280 370,220 375,185
+      L 395,75
+      C 370,55 320,45 305,35
+      C 285,65 215,65 195,35
+      Z
+    " fill="url(#terracottaDress)" stroke="#9A3412" stroke-width="1.2" />
+
+    <!-- Draped Pleat Folds Across Bodice -->
+    <path d="M 125,185 Q 250,220 375,185" stroke="#7C2D12" stroke-width="1.5" fill="none" opacity="0.6"/>
+    <path d="M 140,240 Q 250,265 360,240" stroke="#7C2D12" stroke-width="1.5" fill="none" opacity="0.6"/>
+
+    <!-- Tie Belt at Waist -->
+    <rect x="150" y="290" width="200" height="15" rx="3" fill="#7C2D12" opacity="0.9"/>
+    <circle cx="250" cy="297" r="9" fill="#EA580C" stroke="#7C2D12"/>
+
+    <!-- Flowing Skirt Vertical Folds -->
+    <path d="M 175,305 Q 160,420 150,535" stroke="#7C2D12" stroke-width="1.8" fill="none" opacity="0.4"/>
+    <path d="M 225,305 Q 220,420 220,535" stroke="#7C2D12" stroke-width="1.8" fill="none" opacity="0.4"/>
+    <path d="M 275,305 Q 280,420 280,535" stroke="#7C2D12" stroke-width="1.8" fill="none" opacity="0.4"/>
+    <path d="M 325,305 Q 340,420 350,535" stroke="#7C2D12" stroke-width="1.8" fill="none" opacity="0.4"/>
+  </g>
+</svg>

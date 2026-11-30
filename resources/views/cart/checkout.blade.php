@@ -635,11 +635,13 @@
                     this.selectAddress(primary);
                 }
 
-                // Muat voucher yang sudah diklaim dari localStorage
+                // Muat voucher yang sudah diklaim oleh akun yang sedang login
                 try {
-                    const stored = localStorage.getItem('claimed_vouchers');
+                    const userVoucherKey = '{{ auth()->check() ? 'claimed_vouchers_user_' . auth()->id() : '' }}';
+                    const stored = userVoucherKey ? localStorage.getItem(userVoucherKey) : null;
                     if (stored) {
-                        this.claimedVoucherPills = JSON.parse(stored);
+                        const parsed = JSON.parse(stored);
+                        this.claimedVoucherPills = Array.isArray(parsed) ? [...new Set(parsed)] : [];
                         if (this.claimedVoucherPills.length > 0 && !this.appliedVoucher) {
                             this.applyVoucher(this.claimedVoucherPills[0], false);
                         }
