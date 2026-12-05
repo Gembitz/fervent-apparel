@@ -6,48 +6,89 @@
 <div class="bg-[#FBFBFB]">
 
     {{-- ===== BREADCRUMB & HERO / COLLECTION HEADER ===== --}}
-    @php $isNewReleasePage = !empty($isNewRelease); @endphp
+    @php
+        $isNewReleasePage = !empty($isNewRelease);
+        $isWomenPage = ($activeGender ?? '') === 'women';
+        $isMenPage = ($activeGender ?? '') === 'men';
+        $filterBaseUrl = $isWomenPage
+            ? url('/collections/women')
+            : ($isNewReleasePage ? route('new-release.index') : route('products.index'));
+
+        $heroTitle = $isNewReleasePage
+            ? 'New Release — 10 Produk Terbaru'
+            : ($isWomenPage
+                ? 'Koleksi Busana Wanita (Women)'
+                : ($isMenPage ? 'Koleksi Busana Pria (Men)' : 'Koleksi Katalog Busana'));
+
+        $heroSubtitle = $isNewReleasePage
+            ? 'Menampilkan 10 produk paling baru yang ditambahkan ke katalog resmi FERVENT APPAREL.'
+            : ($isWomenPage
+                ? 'Kurasi eksklusif busana khusus wanita — kemeja, blouse, dress, rok, blazer, dan outerwear pilihan FERVENT APPAREL.'
+                : 'Busana kontemporer pilihan dengan siluet presisi, material premium, dan detail editorial yang dirancang untuk wanita dan pria modern.');
+
+        $heroTag = $isNewReleasePage
+            ? 'JUST DROPPED • 10 PRODUK TERBARU'
+            : ($isWomenPage ? "WOMEN'S EXCLUSIVE EDITION" : 'CURATED CAPSULE 2025');
+
+        $heroBreadcrumb = $isNewReleasePage
+            ? 'New Release (10 Produk Terbaru)'
+            : ($isWomenPage ? 'Koleksi Wanita (Women)' : 'Katalog Produk');
+    @endphp
     <x-hero-section
-        :title="$isNewReleasePage ? 'New Release — 10 Produk Terbaru' : 'Koleksi Katalog Busana'"
-        :subtitle="$isNewReleasePage ? 'Menampilkan 10 produk paling baru yang ditambahkan ke katalog resmi FERVENT APPAREL.' : 'Busana kontemporer pilihan dengan siluet presisi, material premium, dan detail editorial yang dirancang untuk wanita dan pria modern.'"
-        :tag="$isNewReleasePage ? 'JUST DROPPED • 10 PRODUK TERBARU' : 'CURATED CAPSULE 2025'"
+        :title="$heroTitle"
+        :subtitle="$heroSubtitle"
+        :tag="$heroTag"
         :count="count($products)"
         :breadcrumb="[
             ['label' => 'Beranda', 'url' => url('/')],
-            ['label' => $isNewReleasePage ? 'New Release (10 Produk Terbaru)' : 'Katalog Produk', 'url' => null]
+            ['label' => $heroBreadcrumb, 'url' => null]
         ]"
     >
         {{-- Quick Filters --}}
         <div class="flex flex-wrap items-center gap-2">
             <a
-                href="{{ route('products.index') }}"
+                href="{{ $filterBaseUrl }}"
                 class="inline-flex items-center gap-1.5 text-xs font-semibold tracking-wide uppercase px-4 py-2 rounded-full border transition-all duration-300 {{ !request('badge') && !request('q') && empty($selectedCategories) ? 'bg-[#1B2A4A] text-white border-[#1B2A4A] shadow-md' : 'bg-white text-slate-600 border-slate-200 hover:border-[#1B2A4A] hover:text-[#1B2A4A]' }}"
             >
-                Semua Produk
+                {{ $isWomenPage ? 'Semua Women' : 'Semua Produk' }}
             </a>
+            @if(!$isWomenPage && !$isNewReleasePage)
+                <a
+                    href="{{ url('/collections/women') }}"
+                    class="inline-flex items-center gap-1.5 text-xs font-semibold tracking-wide uppercase px-4 py-2 rounded-full border transition-all duration-300 bg-white text-slate-600 border-slate-200 hover:border-[#1B2A4A] hover:text-[#1B2A4A]"
+                >
+                    Khusus Wanita
+                </a>
+                <a
+                    href="{{ route('men.index') }}"
+                    class="inline-flex items-center gap-1.5 text-xs font-semibold tracking-wide uppercase px-4 py-2 rounded-full border transition-all duration-300 bg-white text-slate-600 border-slate-200 hover:border-[#1B2A4A] hover:text-[#1B2A4A]"
+                >
+                    Khusus Pria
+                </a>
+            @endif
             <a
-                href="{{ route('products.index', array_merge(request()->query(), ['badge' => 'SALE'])) }}"
+                href="{{ $filterBaseUrl . '?' . http_build_query(array_merge(request()->query(), ['badge' => 'SALE'])) }}"
                 class="inline-flex items-center gap-1.5 text-xs font-semibold tracking-wide uppercase px-4 py-2 rounded-full border transition-all duration-300 {{ request('badge') === 'SALE' ? 'bg-[#1B2A4A] text-white border-[#1B2A4A] shadow-md' : 'bg-white text-slate-600 border-slate-200 hover:border-[#1B2A4A] hover:text-[#1B2A4A]' }}"
             >
                 <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A2 2 0 013 12V7a4 4 0 014-4z"/></svg>
                 On Sale
             </a>
             <a
-                href="{{ route('products.index', array_merge(request()->query(), ['badge' => 'NEW'])) }}"
+                href="{{ $filterBaseUrl . '?' . http_build_query(array_merge(request()->query(), ['badge' => 'NEW'])) }}"
                 class="inline-flex items-center gap-1.5 text-xs font-semibold tracking-wide uppercase px-4 py-2 rounded-full border transition-all duration-300 {{ request('badge') === 'NEW' ? 'bg-[#1B2A4A] text-white border-[#1B2A4A] shadow-md' : 'bg-white text-slate-600 border-slate-200 hover:border-[#1B2A4A] hover:text-[#1B2A4A]' }}"
             >
                 <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
                 New Arrival
             </a>
             <a
-                href="{{ route('products.index', array_merge(request()->query(), ['badge' => 'TRENDING'])) }}"
+                href="{{ $filterBaseUrl . '?' . http_build_query(array_merge(request()->query(), ['badge' => 'TRENDING'])) }}"
                 class="inline-flex items-center gap-1.5 text-xs font-semibold tracking-wide uppercase px-4 py-2 rounded-full border transition-all duration-300 {{ request('badge') === 'TRENDING' ? 'bg-[#1B2A4A] text-white border-[#1B2A4A] shadow-md' : 'bg-white text-slate-600 border-slate-200 hover:border-[#1B2A4A] hover:text-[#1B2A4A]' }}"
             >
                 <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
                 Trending
             </a>
             <a
-                href="{{ route('products.index', array_merge(request()->query(), ['price_max' => 350000])) }}"
+                href="{{ $filterBaseUrl . '?' . http_build_query(array_merge(request()->query(), ['price_max' => 350000])) }}"
                 class="inline-flex items-center gap-1.5 text-xs font-semibold tracking-wide uppercase px-4 py-2 rounded-full border transition-all duration-300 {{ request('price_max') == 350000 ? 'bg-[#1B2A4A] text-white border-[#1B2A4A] shadow-md' : 'bg-white text-slate-600 border-slate-200 hover:border-[#1B2A4A] hover:text-[#1B2A4A]' }}"
             >
                 <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
@@ -78,7 +119,7 @@
                 {{-- Filter Form --}}
                 <form
                     id="filterForm"
-                    action="{{ route('products.index') }}"
+                    action="{{ $filterBaseUrl }}"
                     method="GET"
                     class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden transition-all duration-500"
                     :class="drawerOpen ? 'max-h-[3000px] opacity-100' : 'max-h-0 opacity-0 lg:max-h-[3000px] lg:opacity-100'"
@@ -94,7 +135,7 @@
                         <div class="flex items-center justify-between">
                             <h3 class="text-xs font-bold tracking-widest uppercase text-[#1B2A4A]">Filter Produk</h3>
                             <a
-                                href="{{ route('products.index') }}"
+                                href="{{ $filterBaseUrl }}"
                                 class="text-[10px] text-[#2563EB] hover:text-blue-700 font-semibold uppercase tracking-wider transition"
                             >
                                 Reset Semua

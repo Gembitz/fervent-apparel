@@ -3,8 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Models\Produk;
+use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
-use Illuminate\Support\Str;
 
 class SaleController extends Controller
 {
@@ -12,7 +12,7 @@ class SaleController extends Controller
      * Menampilkan halaman Flash Sale dengan tier diskon 20%, 40%, 50%, dan 60%,
      * countdown timer real-time, serta bagian klaim voucher toko eksklusif.
      */
-    public function index(Request $request)
+    public function index(Request $request): View
     {
         // 1. Ambil produk dari database untuk melengkapi data riil
         $dbProducts = Produk::with(['kategori', 'varianSkus'])

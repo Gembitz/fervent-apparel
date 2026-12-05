@@ -275,6 +275,162 @@ class AuthController extends Controller
     }
 
     /**
+     * Tampilkan halaman profil pengguna beserta daftar alamat & riwayat pesanan (Web).
+     */
+    public function profile(): View
+    {
+        $user = Auth::user();
+        $userAddresses = \App\Models\AlamatPengiriman::where('user_id', $user->id)
+            ->orderByDesc('is_utama')
+            ->orderBy('id_alamat', 'asc')
+            ->get();
+
+        if ($userAddresses->isEmpty()) {
+            $default = \App\Models\AlamatPengiriman::create([
+                'user_id'         => $user->id,
+                'label'           => 'Rumah Utama',
+                'nama_penerima'   => $user->name,
+                'nomor_telepon'   => $user->nomor_telepon ?? '0812-3456-7890',
+                'provinsi'        => 'Jawa Tengah',
+                'kota'            => 'Semarang',
+                'kecamatan'       => 'Semarang Tengah',
+                'kode_pos'        => '50135',
+                'alamat_lengkap'  => 'Jl. Pandanaran No. 58, RT 02 / RW 04',
+                'catatan_patokan' => 'Pagar putih dekat minimarket',
+                'koordinat_gps'   => '-6.9904, 110.4229',
+                'is_utama'        => true,
+            ]);
+            $userAddresses = collect([$default]);
+        }
+
+        $ordersRaw = \App\Models\Pesanan::with([
+            'detailPesanan.varianSku.produk.kategori',
+            'pembayaran',
+            'pengiriman',
+            'alamatPengiriman',
+            'returAktif',
+        ])
+            ->where('user_id', $user->id)
+            ->latest('id_pesanan')
+            ->get();
+
+        $formattedOrders = $ordersRaw->map(function ($order) {
+            $statusPesanan = strtolower($order->status_pesanan ?? 'pending');
+            $statusBayar = strtolower($order->pembayaran?->status_bayar ?? 'unpaid');
+            $retur = $order->returAktif;
+
+            $category = 'packed';
+            $statusLabel = 'Dikemas (Sedang Disiapkan)';
+
+            if (in_array($statusPesanan, ['dibatalkan', 'cancelled', 'kadaluarsa', 'expire'])) {
+                $category = 'cancelled';
+                $statusLabel = 'Dibatalkan';
+            } elseif (in_array($statusPesanan, ['pengembalian', 'return', 'refund'])) {
+                $category = 'return';
+                $statusLabel = $retur?->status_label ?? 'Pengembalian Barang / Dana';
+            } elseif ($statusPesanan === 'selesai' || in_array($statusBayar, ['selesai', 'completed'])) {
+                $category = 'delivered';
+                $statusLabel = 'Pesanan Selesai';
+            } elseif ($statusPesanan === 'dikirim' || in_array($order->pengiriman?->status_pengiriman, ['shipping', 'dikirim', 'on_delivery'])) {
+                $category = 'shipping';
+                $statusLabel = 'Sedang Dikirim';
+            } elseif ($statusPesanan === 'diproses' || in_array($statusBayar, ['paid', 'settlement'])) {
+                $category = 'packed';
+                $statusLabel = 'Dikemas (Siap Dikirim)';
+            } else {
+                $category = 'unpaid';
+                $statusLabel = 'Belum Bayar (Menunggu Pembayaran)';
+            }
+
+            $items = $order->detailPesanan->map(function ($detail) {
+                $prod = $detail->varianSku?->produk;
+                $var = $detail->varianSku;
+                $subtotalVal = (float) ($detail->subtotal_harga ?: (($prod?->harga_dasar ?? 0) * $detail->kuantitas));
+
+                return [
+                    'detail_id'      => $detail->id_detail_pesanan,
+                    'name'           => $prod?->nama_produk ?? 'Pakaian Fervent',
+                    'category'       => $prod?->kategori?->nama_kategori ?? 'Koleksi Fervent',
+                    'color'          => $var?->warna ?? '#1B2A4A',
+                    'size'           => $var?->ukuran ?? 'All Size',
+                    'qty'            => (int) $detail->kuantitas,
+                    'price'          => (float) ($prod?->harga_dasar ?? 0),
+                    'subtotal'       => $subtotalVal,
+                    'priceFormatted' => 'Rp' . number_format($subtotalVal, 0, ',', '.'),
+                    'image'          => $prod?->gambar_url ?: 'https://images.unsplash.com/photo-1584273143981-41c073dfe8f8?auto=format&fit=crop&w=300&q=80',
+                ];
+            })->values()->all();
+
+            $metode = strtoupper(str_replace('_', ' ', $order->pembayaran?->metode_bayar ?? $order->metode_pembayaran_dipilih ?? 'QRIS'));
+            $shippingCost = (float) ($order->pengiriman?->ongkos_kirim ?? 0);
+            $paidTotalWithPoints = (float) $order->total_tagihan + (float) ($order->potongan_poin ?? 0);
+            $maxRefundable = max(0, $paidTotalWithPoints - $shippingCost);
+            if ($maxRefundable <= 0 && $paidTotalWithPoints > 0) {
+                $maxRefundable = $paidTotalWithPoints;
+            }
+
+            $hasActiveReturn = $retur && in_array($retur->status_retur, ['menunggu_konfirmasi', 'disetujui', 'barang_dikirim', 'refund_selesai'], true);
+            $canReturn = in_array($statusPesanan, ['dikirim', 'selesai'], true) && ! $hasActiveReturn;
+            $canConfirmReceived = ($statusPesanan === 'dikirim');
+
+            return [
+                'id'                 => $order->id_pesanan,
+                'kode_pesanan'       => $order->kode_pesanan,
+                'date'               => $order->created_at ? $order->created_at->translatedFormat('d M Y, H:i') . ' WIB' : date('d M Y, H:i') . ' WIB',
+                'status'             => $category,
+                'statusPesanan'      => $statusPesanan,
+                'statusBayar'        => $statusBayar,
+                'statusLabel'        => $statusLabel,
+                'courier'            => $order->pengiriman?->nama_kurir ?: 'JNE Express',
+                'trackingNumber'     => $order->pengiriman?->nomor_resi ?: ('FRV' . date('Ymd', strtotime($order->created_at)) . $order->id_pesanan),
+                'estimatedArrival'   => 'Estimasi 2-3 hari kerja',
+                'total'              => (float) $order->total_tagihan,
+                'shippingCost'       => $shippingCost,
+                'maxRefundable'      => $maxRefundable,
+                'totalFormatted'     => 'Rp' . number_format($order->total_tagihan, 0, ',', '.'),
+                'paymentMethod'      => $metode,
+                'poinDigunakan'      => (int) ($order->poin_digunakan ?? 0),
+                'vaNumber'           => $order->pembayaran?->va_number ?: ($order->pembayaran?->bill_key ?? null),
+                'qrCodeUrl'          => $order->pembayaran?->qr_code_url ?? null,
+                'paymentUrl'         => route('checkout.success', ['id' => $order->id_pesanan]),
+                'canReturn'          => $canReturn,
+                'canConfirmReceived' => $canConfirmReceived,
+                'retur'              => $retur ? [
+                    'id_retur'             => $retur->id_retur,
+                    'kode_retur'           => $retur->kode_retur,
+                    'alasan'               => $retur->alasan,
+                    'deskripsi'            => $retur->deskripsi,
+                    'metode_refund'        => $retur->metode_refund,
+                    'metode_refund_label'  => $retur->metode_refund_label,
+                    'tujuan_penyedia'      => $retur->tujuan_penyedia,
+                    'tujuan_nomor'         => $retur->tujuan_nomor,
+                    'tujuan_nama'          => $retur->tujuan_nama,
+                    'nominal_refund'       => (float) $retur->nominal_refund,
+                    'nominal_formatted'    => 'Rp' . number_format($retur->nominal_refund, 0, ',', '.'),
+                    'poin_refund'          => (int) $retur->poin_refund,
+                    'status_retur'         => $retur->status_retur,
+                    'status_label'         => $retur->status_label,
+                    'resi_retur'           => $retur->resi_retur,
+                    'kurir_retur'          => $retur->kurir_retur,
+                    'referensi_refund'     => $retur->referensi_refund,
+                    'catatan_admin'        => $retur->catatan_admin,
+                    'bukti_foto_url'       => $retur->bukti_foto_url,
+                    'dana_dikembalikan_at' => $retur->dana_dikembalikan_at?->translatedFormat('d M Y, H:i') . ' WIB',
+                    'created_at'           => $retur->created_at?->translatedFormat('d M Y, H:i') . ' WIB',
+                ] : null,
+                'items'              => $items,
+            ];
+        })->values()->all();
+
+        $pointTransactions = \App\Models\PointTransaction::where('user_id', $user->id)
+            ->latest('id')
+            ->limit(20)
+            ->get();
+
+        return view('auth.profile', compact('userAddresses', 'formattedOrders', 'pointTransactions'));
+    }
+
+    /**
      * Mendapatkan profil pengguna yang sedang login (API).
      */
     public function me(Request $request): JsonResponse

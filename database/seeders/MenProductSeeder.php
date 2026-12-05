@@ -6,7 +6,6 @@ use App\Models\Kategori;
 use App\Models\Produk;
 use App\Models\VarianSku;
 use Illuminate\Database\Seeder;
-use Illuminate\Support\Str;
 
 class MenProductSeeder extends Seeder
 {
@@ -15,13 +14,62 @@ class MenProductSeeder extends Seeder
      */
     public function run(): void
     {
-        $kategoriMen = Kategori::firstOrCreate(
-            ['nama_kategori' => "Men's Collection"],
+        $kategoriKemejaMen = Kategori::updateOrCreate(
+            ['nama_kategori' => 'Kemeja Men'],
             [
-                'trend_style' => 'Tailored Masculine & Smart Casual',
-                'bahan'       => 'Oxford Cotton, Wool Blend, Twill Chino, Pique Cotton'
+                'slug'        => 'kemeja-men',
+                'gender'      => 'men',
+                'trend_style' => 'Tailored Masculine / Smart Casual',
+                'bahan'       => 'Oxford Cotton / Flannel',
             ]
         );
+        $kategoriBlazerMen = Kategori::updateOrCreate(
+            ['nama_kategori' => 'Blazer Men'],
+            [
+                'slug'        => 'blazer-men',
+                'gender'      => 'men',
+                'trend_style' => 'Old Money / Tailored Masculine',
+                'bahan'       => 'Wool Blend',
+            ]
+        );
+        $kategoriCelanaMen = Kategori::updateOrCreate(
+            ['nama_kategori' => 'Celana Men'],
+            [
+                'slug'        => 'celana-men',
+                'gender'      => 'men',
+                'trend_style' => 'Smart Casual / Streetwear',
+                'bahan'       => 'Twill Chino / Selvedge Denim',
+            ]
+        );
+        $kategoriKaosMen = Kategori::updateOrCreate(
+            ['nama_kategori' => 'Kaos & Polo Men'],
+            [
+                'slug'        => 'kaos-polo-men',
+                'gender'      => 'men',
+                'trend_style' => 'Streetwear / Smart Casual',
+                'bahan'       => 'Pique Cotton / Heavy Combed Cotton',
+            ]
+        );
+        $kategoriOuterwearMen = Kategori::updateOrCreate(
+            ['nama_kategori' => 'Outerwear Men'],
+            [
+                'slug'        => 'outerwear-men',
+                'gender'      => 'men',
+                'trend_style' => 'Streetwear / Workwear',
+                'bahan'       => 'Corduroy / Water-Repellent Nylon',
+            ]
+        );
+
+        $skuCategoryMap = [
+            'FRV-MEN-001' => $kategoriKemejaMen->id_kategori,
+            'FRV-MEN-002' => $kategoriBlazerMen->id_kategori,
+            'FRV-MEN-003' => $kategoriCelanaMen->id_kategori,
+            'FRV-MEN-004' => $kategoriKaosMen->id_kategori,
+            'FRV-MEN-005' => $kategoriOuterwearMen->id_kategori,
+            'FRV-MEN-006' => $kategoriKaosMen->id_kategori,
+            'FRV-MEN-007' => $kategoriKemejaMen->id_kategori,
+            'FRV-MEN-008' => $kategoriCelanaMen->id_kategori,
+        ];
 
         $menProducts = [
             [
@@ -185,7 +233,7 @@ class MenProductSeeder extends Seeder
             $variants = $data['variants'] ?? [];
             unset($data['variants']);
 
-            $data['kategori_id'] = $kategoriMen->id_kategori;
+            $data['kategori_id'] = $skuCategoryMap[$data['sku']] ?? $kategoriKemejaMen->id_kategori;
 
             $product = Produk::updateOrCreate(
                 ['sku' => $data['sku']],

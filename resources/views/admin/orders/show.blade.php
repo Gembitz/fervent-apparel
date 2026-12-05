@@ -85,6 +85,21 @@
             </div>
         </div>
 
+        @if($pesanan->returAktif)
+            <div class="mt-4 p-4 rounded-2xl bg-purple-50 border border-purple-200 flex flex-wrap items-center justify-between gap-3 text-xs">
+                <div>
+                    <span class="font-extrabold text-purple-900 uppercase tracking-wider">Pesanan Memiliki Pengajuan Retur ({{ $pesanan->returAktif->kode_retur }})</span>
+                    <p class="text-purple-700 mt-0.5">
+                        Status: <strong>{{ $pesanan->returAktif->status_label }}</strong> &bull;
+                        Metode Refund: <strong>{{ $pesanan->returAktif->metode_refund_label }}</strong> (Rp{{ number_format($pesanan->returAktif->nominal_refund, 0, ',', '.') }})
+                    </p>
+                </div>
+                <a href="{{ route('admin.returns.show', $pesanan->returAktif->id_retur) }}" class="px-4 py-2 bg-purple-700 hover:bg-purple-800 text-white font-bold rounded-xl transition">
+                    Kelola Retur &amp; Refund &rarr;
+                </a>
+            </div>
+        @endif
+
         {{-- Info Grid --}}
         <div class="grid grid-cols-1 md:grid-cols-3 gap-6 py-6 border-b border-slate-100 text-xs">
             {{-- Data Pelanggan --}}

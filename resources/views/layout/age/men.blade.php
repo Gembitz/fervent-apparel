@@ -5,12 +5,14 @@
 @section('content')
 
 @php
-// ===== AMBIL PRODUK PRIA DARI DATABASE (Kategori: Men's Collection) =====
+// ===== AMBIL PRODUK PRIA DARI DATABASE (Hanya Kategori Khusus Men: gender = 'men') =====
 $dbMenList = \App\Models\Produk::with(['kategori', 'varianSkus'])
-    ->whereHas('kategori', function($q) {
-        $q->where('nama_kategori', 'LIKE', '%Men%');
+    ->whereHas('kategori', function ($q) {
+        $q->where('gender', 'men');
     })
     ->where('status', 'active')
+    ->orderByDesc('created_at')
+    ->orderByDesc('id_produk')
     ->get();
 
 if ($dbMenList->isNotEmpty()) {
@@ -25,6 +27,7 @@ if ($dbMenList->isNotEmpty()) {
             'name'          => $p->nama_produk,
             'slug'          => \Illuminate\Support\Str::slug($p->nama_produk) . '-' . $p->id_produk,
             'brand'         => $p->brand ?: 'FERVENT MEN',
+            'category'      => $p->kategori?->nama_kategori ?? 'Kemeja Men',
             'price'         => (int) round($p->harga_dasar),
             'originalPrice' => $orig,
             'discount'      => $disc,
@@ -162,14 +165,23 @@ if ($dbMenList->isNotEmpty()) {
     ];
 }
 
-$menCategories = [
-    ['name' => 'Kemeja & Shirt',    'count' => 42],
-    ['name' => 'Celana & Trouser',  'count' => 38],
-    ['name' => 'Blazer & Jas',      'count' => 19],
-    ['name' => 'Kaos & T-Shirt',    'count' => 61],
-    ['name' => 'Jaket & Outerwear', 'count' => 27],
-    ['name' => 'Aksesoris',         'count' => 15],
-];
+$dbMenCategories = \App\Models\Kategori::where('gender', 'men')
+    ->withCount(['produks' => fn ($q) => $q->where('status', 'active')])
+    ->orderBy('nama_kategori')
+    ->get();
+
+$menCategories = $dbMenCategories->isNotEmpty()
+    ? $dbMenCategories->map(fn ($k) => [
+        'name'  => $k->nama_kategori,
+        'count' => $k->produks_count,
+    ])->all()
+    : [
+        ['name' => 'Kemeja Men',      'count' => 2],
+        ['name' => 'Blazer Men',      'count' => 1],
+        ['name' => 'Celana Men',      'count' => 2],
+        ['name' => 'Kaos & Polo Men', 'count' => 2],
+        ['name' => 'Outerwear Men',   'count' => 1],
+    ];
 
 $menSizes = ['S', 'M', 'L', 'XL', 'XXL', '28', '30', '32', '34', '36'];
 
@@ -441,6 +453,7 @@ $badgeColors = [
 
                         <div
                             x-data="{ hovered: false, wishlisted: false }"
+                            x-show="matchesFilter(@js($product['category'] ?? ''), {{ (int) ($product['price'] ?? 0) }}, @js($product['sizes'] ?? []), @js($product['colors'] ?? []))"
                             @mouseenter="hovered = true"
                             @mouseleave="hovered = false"
                             class="group relative bg-white rounded-2xl overflow-hidden shadow-sm hover:shadow-xl transition-all duration-500 flex flex-col border border-slate-100 hover:border-slate-200"
@@ -723,6 +736,21 @@ $badgeColors = [
                 }
             },
 
+            matchesFilter(category, price, sizes, colors) {
+                if (this.selectedCategories.length > 0 && !this.selectedCategories.includes(category)) {
+                    return false;
+                }
+                if (price < this.priceMin || price > this.priceMax) {
+                    return false;
+                }
+                if (this.selectedSizes.length > 0 && !sizes.some(s => this.selectedSizes.includes(s))) {
+                    return false;
+                }
+                if (this.selectedColors.length > 0 && !colors.some(c => this.selectedColors.includes(c))) {
+                    return false;
+                }
+                return true;
+            },
             toggleSize(size) {
                 const idx = this.selectedSizes.indexOf(size);
                 if (idx > -1) {

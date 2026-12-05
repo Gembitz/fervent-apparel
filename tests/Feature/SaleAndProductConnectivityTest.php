@@ -206,4 +206,66 @@ class SaleAndProductConnectivityTest extends TestCase
             ->assertSee('Keranjang Belanja (0)')
             ->assertDontSee($produk->nama_produk);
     }
+
+    /**
+     * Test halaman Women tidak tercampur produk Men dan halaman Men tidak tercampur produk Women.
+     */
+    public function test_women_and_men_pages_strictly_separate_products_by_gender(): void
+    {
+        $womenResponse = $this->get('/collections/women');
+        $womenResponse->assertStatus(200);
+        $womenResponse->assertSee('Structured Azure Wrap Blazer');
+        $womenResponse->assertDontSee('Celana Chino Tapered Fit');
+        $womenResponse->assertDontSee('Blazer Structured Modern Fit');
+
+        // Verifikasi langsung data produk yang dikirim ke view Women tidak berisi produk Men
+        $womenProducts = collect($womenResponse->viewData('products'))->pluck('name')->all();
+        $this->assertContains('Structured Azure Wrap Blazer', $womenProducts);
+        $this->assertNotContains('Kemeja Oxford Premium Slim Fit', $womenProducts);
+        $this->assertNotContains('Celana Chino Tapered Fit', $womenProducts);
+
+        $menResponse = $this->get(route('men.index'));
+        $menResponse->assertStatus(200);
+        $menResponse->assertSee('Kemeja Oxford Premium Slim Fit');
+        $menResponse->assertSee('Kemeja Men');
+        $menResponse->assertDontSee('Structured Azure Wrap Blazer');
+    }
+
+    /**
+     * Test galeri foto produk hanya menampilkan foto utama + foto galeri manual (tanpa foto dummy acak)
+     * serta video produk dirender dengan autoplay & loop.
+     */
+    public function test_product_gallery_uses_manual_images_only_and_video_autoplays_with_loop(): void
+    {
+        $kategoriMen = Kategori::where('gender', 'men')->firstOrFail();
+
+        $produk = Produk::create([
+            'kategori_id'   => $kategoriMen->id_kategori,
+            'nama_produk'   => 'Denim Selvedge Manual Gallery',
+            'brand'         => 'FERVENT DENIM',
+            'sku'           => 'FRV-MEN-999',
+            'harga_dasar'   => 499000,
+            'status'        => 'active',
+            'gambar'        => 'https://example.com/main-jeans.jpg',
+            'galeri_gambar' => [
+                'https://example.com/back-jeans.jpg',
+                'https://example.com/detail-jeans.jpg',
+            ],
+            'video'         => 'https://example.com/jeans-lookbook.mp4',
+        ]);
+
+        // Pastikan gallery_images hanya berisi 3 foto (1 utama + 2 manual), tanpa foto dummy acak
+        $this->assertSame([
+            'https://example.com/main-jeans.jpg',
+            'https://example.com/back-jeans.jpg',
+            'https://example.com/detail-jeans.jpg',
+        ], $produk->gallery_images);
+
+        $response = $this->get(route('products.show', $produk->slug));
+        $response->assertStatus(200);
+        $response->assertSee('https://example.com/jeans-lookbook.mp4', false);
+        $response->assertSee('autoplay', false);
+        $response->assertSee('loop', false);
+        $response->assertDontSee('photo-1515886657613-9f3515b0c78f', false);
+    }
 }

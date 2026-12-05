@@ -24,6 +24,8 @@ class Pesanan extends Model
         'total_tagihan',
         'poin_diperoleh',
         'poin_diberikan_at',
+        'poin_digunakan',
+        'potongan_poin',
         'snap_token',
         'metode_pembayaran_dipilih',
         'catatan_pesanan',
@@ -32,6 +34,8 @@ class Pesanan extends Model
     protected $casts = [
         'poin_diperoleh'    => 'integer',
         'poin_diberikan_at' => 'datetime',
+        'poin_digunakan'    => 'integer',
+        'potongan_poin'     => 'decimal:2',
     ];
 
     public function alamatPengiriman(): BelongsTo
@@ -62,5 +66,15 @@ class Pesanan extends Model
     public function pengiriman(): HasOne
     {
         return $this->hasOne(Pengiriman::class, 'id_pesanan', 'id_pesanan');
+    }
+
+    public function returPesanans(): HasMany
+    {
+        return $this->hasMany(ReturPesanan::class, 'pesanan_id', 'id_pesanan')->latest('id_retur');
+    }
+
+    public function returAktif(): HasOne
+    {
+        return $this->hasOne(ReturPesanan::class, 'pesanan_id', 'id_pesanan')->latestOfMany('id_retur');
     }
 }
