@@ -75,6 +75,13 @@
         <input type="text" name="search" value="{{ request('search') }}" placeholder="Cari nama kategori, style (Vintage, Punk, Cyberpunk, Koboy)..."
             class="flex-1 rounded-lg border border-slate-200 px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500">
 
+        <select name="gender" class="rounded-lg border border-slate-200 px-3 py-2 text-sm bg-white text-slate-700">
+            <option value="">Semua Gender</option>
+            <option value="women" {{ request('gender') === 'women' ? 'selected' : '' }}>Khusus Wanita (Women)</option>
+            <option value="men" {{ request('gender') === 'men' ? 'selected' : '' }}>Khusus Pria (Men)</option>
+            <option value="unisex" {{ request('gender') === 'unisex' ? 'selected' : '' }}>Unisex</option>
+        </select>
+
         <select name="style" class="rounded-lg border border-slate-200 px-3 py-2 text-sm bg-white text-slate-700">
             <option value="all">Semua Style</option>
             @foreach($stylePresets as $preset)
@@ -101,6 +108,19 @@
                     <div class="flex items-start justify-between gap-3">
                         <div>
                             <div class="flex items-center gap-2 flex-wrap">
+                                @if($kat->gender === 'men')
+                                    <span class="px-2.5 py-0.5 rounded-md text-[11px] font-bold bg-blue-50 text-blue-700 border border-blue-200/80 uppercase">
+                                        Men (Pria)
+                                    </span>
+                                @elseif($kat->gender === 'unisex')
+                                    <span class="px-2.5 py-0.5 rounded-md text-[11px] font-bold bg-purple-50 text-purple-700 border border-purple-200/80 uppercase">
+                                        Unisex
+                                    </span>
+                                @else
+                                    <span class="px-2.5 py-0.5 rounded-md text-[11px] font-bold bg-rose-50 text-rose-700 border border-rose-200/80 uppercase">
+                                        Women (Wanita)
+                                    </span>
+                                @endif
                                 <span class="px-2.5 py-0.5 rounded-md text-[11px] font-semibold bg-slate-100 text-[#0F172A] border border-slate-200/80">
                                     {{ $kat->trend_style ?: 'Umum' }}
                                 </span>
@@ -209,15 +229,23 @@
                     <input type="hidden" name="_method" value="PUT">
                 </template>
 
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                     <div>
                         <label class="block text-xs font-semibold text-slate-600 mb-1">Nama Kategori</label>
-                        <input type="text" name="nama_kategori" x-model="form.nama_kategori" required placeholder="Misal: Koleksi Vintage 90s"
+                        <input type="text" name="nama_kategori" x-model="form.nama_kategori" required placeholder="Misal: Kemeja Men / Kemeja Women"
                             class="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm">
                     </div>
                     <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Khusus Gender</label>
+                        <select name="gender" x-model="form.gender" required class="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm bg-white">
+                            <option value="women">Women (Wanita)</option>
+                            <option value="men">Men (Pria)</option>
+                            <option value="unisex">Unisex</option>
+                        </select>
+                    </div>
+                    <div>
                         <label class="block text-xs font-semibold text-slate-600 mb-1">Jenis Style</label>
-                        <input type="text" name="trend_style" x-model="form.trend_style" list="stylePresetsList" required placeholder="Vintage, Punk, Cyberpunk, Koboy..."
+                        <input type="text" name="trend_style" x-model="form.trend_style" list="stylePresetsList" required placeholder="Vintage, Minimalist..."
                             class="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm">
                         <datalist id="stylePresetsList">
                             @foreach($stylePresets as $preset)
@@ -332,6 +360,7 @@ function categoryStyleManager() {
         formAction: '{{ route('admin.categories.store') }}',
         form: {
             nama_kategori: '',
+            gender: 'women',
             trend_style: '',
             bahan: '',
             diskon: 0,
@@ -354,6 +383,7 @@ function categoryStyleManager() {
             this.formAction = '{{ route('admin.categories.store') }}';
             this.form = {
                 nama_kategori: '',
+                gender: 'women',
                 trend_style: '',
                 bahan: '',
                 diskon: 0,
@@ -369,6 +399,7 @@ function categoryStyleManager() {
             this.formAction = '{{ url('/admin/categories') }}/' + kat.id_kategori;
             this.form = {
                 nama_kategori: kat.nama_kategori || '',
+                gender: kat.gender || 'women',
                 trend_style: kat.trend_style || '',
                 bahan: kat.bahan || '',
                 diskon: kat.diskon || 0,

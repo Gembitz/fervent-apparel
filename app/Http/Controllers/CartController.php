@@ -7,13 +7,58 @@ use App\Models\Keranjang;
 use App\Models\Produk;
 use App\Models\VarianSku;
 use App\Services\RajaOngkirService;
+use Illuminate\Contracts\View\View;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Auth;
 
 class CartController extends Controller
 {
+    /**
+     * Pemetaan kode warna HEX ke nama warna tampilan.
+     *
+     * @var array<string, string>
+     */
+    private const COLOR_NAMES = [
+        '#1B2A4A' => 'Navy Blue',
+        '#2563EB' => 'Azure Blue',
+        '#111827' => 'Jet Black',
+        '#1E1E1E' => 'Charcoal Black',
+        '#FFFFFF' => 'Pure White',
+        '#F9FAFB' => 'Ivory White',
+        '#F3F4F6' => 'Pearl Grey',
+        '#F5F5DC' => 'Warm Cream',
+        '#6B7280' => 'Slate Grey',
+        '#78716C' => 'Warm Taupe',
+        '#78350F' => 'Cognac Brown',
+        '#DC2626' => 'Crimson Red',
+        '#059669' => 'Emerald Green',
+    ];
+
+    /**
+     * Tentukan kategori slot Combine Fashion (upper, lower, atau accessory).
+     */
+    private function resolveCombineSlot(string $productName, string $categoryName): string
+    {
+        $haystack = strtolower($productName . ' ' . $categoryName);
+
+        foreach (['pant', 'celana', 'skirt', 'rok', 'trouser', 'chino', 'denim', 'jeans', 'palazzo'] as $kw) {
+            if (str_contains($haystack, $kw)) {
+                return 'lower';
+            }
+        }
+
+        foreach (['bag', 'tas', 'backpack', 'heel', 'shoe', 'sepatu', 'belt', 'scarf', 'sunglass', 'aksesoris', 'accessories'] as $kw) {
+            if (str_contains($haystack, $kw)) {
+                return 'accessory';
+            }
+        }
+
+        return 'upper';
+    }
+
     /**
      * Helper untuk mengambil data keranjang belanja milik pengguna yang sedang login dari Database.
      * Mengembalikan array dengan key 'produk_id_varian_id' agar kompatibel penuh dengan view dan alpine.
@@ -21,8 +66,9 @@ class CartController extends Controller
     protected function getUserCart(): array
     {
         $user = Auth::user();
-        if (!$user) {
+        if (! $user) {
             session()->forget('cart');
+
             return [];
         }
 
@@ -30,26 +76,10 @@ class CartController extends Controller
             ->where('user_id', $user->id)
             ->get();
 
-        $colorNames = [
-            '#1B2A4A' => 'Navy Blue',
-            '#2563EB' => 'Azure Blue',
-            '#111827' => 'Jet Black',
-            '#1E1E1E' => 'Charcoal Black',
-            '#FFFFFF' => 'Pure White',
-            '#F9FAFB' => 'Ivory White',
-            '#F3F4F6' => 'Pearl Grey',
-            '#F5F5DC' => 'Warm Cream',
-            '#6B7280' => 'Slate Grey',
-            '#78716C' => 'Warm Taupe',
-            '#78350F' => 'Cognac Brown',
-            '#DC2626' => 'Crimson Red',
-            '#059669' => 'Emerald Green',
-        ];
-
         $cart = [];
         foreach ($cartRecords as $record) {
             $product = $record->produk;
-            if (!$product) {
+            if (! $product) {
                 continue;
             }
 
@@ -61,14 +91,7 @@ class CartController extends Controller
             $cartKey = $record->produk_id . '_' . ($record->varian_sku_id ?: 'default');
             $colorHex = $variant ? $variant->warna : '#1B2A4A';
             $catName = $product->kategori?->nama_kategori ?? 'Editorial Collection';
-            $lowerTest = strtolower($product->nama_produk . ' ' . $catName);
-
-            $slot = 'upper';
-            if (str_contains($lowerTest, 'pant') || str_contains($lowerTest, 'celana') || str_contains($lowerTest, 'skirt') || str_contains($lowerTest, 'rok') || str_contains($lowerTest, 'trouser') || str_contains($lowerTest, 'chino') || str_contains($lowerTest, 'denim') || str_contains($lowerTest, 'jeans') || str_contains($lowerTest, 'palazzo')) {
-                $slot = 'lower';
-            } elseif (str_contains($lowerTest, 'bag') || str_contains($lowerTest, 'tas') || str_contains($lowerTest, 'backpack') || str_contains($lowerTest, 'heel') || str_contains($lowerTest, 'shoe') || str_contains($lowerTest, 'sepatu') || str_contains($lowerTest, 'belt') || str_contains($lowerTest, 'scarf') || str_contains($lowerTest, 'sunglass') || str_contains($lowerTest, 'aksesoris') || str_contains($lowerTest, 'accessories')) {
-                $slot = 'accessory';
-            }
+            $slot = $this->resolveCombineSlot($product->nama_produk, $catName);
 
             $cart[$cartKey] = [
                 'id_keranjang'    => $record->id_keranjang,
@@ -84,16 +107,15 @@ class CartController extends Controller
                 'image'           => $product->gambar_url ?: ($product->gambar ?: 'https://images.unsplash.com/photo-1584273143981-41c073dfe8f8?auto=format&fit=crop&w=600&q=80'),
                 'size'            => $variant ? $variant->ukuran : 'M',
                 'color'           => $colorHex,
-                'color_name'      => $colorNames[strtoupper($colorHex)] ?? 'Signature Tone',
+                'color_name'      => self::COLOR_NAMES[strtoupper($colorHex)] ?? 'Signature Tone',
                 'quantity'        => $record->kuantitas,
                 'stock'           => $stock,
                 'is_available'    => $isAvailable,
-                'weight'          => 500, // 500 gram per item
+                'weight'          => 500,
                 'cart_key'        => $cartKey,
             ];
         }
 
-        // Sinkronkan juga ke session untuk redundansi fallback
         session()->put('cart', $cart);
 
         return $cart;
@@ -103,7 +125,7 @@ class CartController extends Controller
      * Tampilkan halaman keranjang belanja.
      * Jika pengguna sudah logout / belum login, keranjang dipastikan kosong (0 item).
      */
-    public function index(Request $request)
+    public function index(Request $request): Response
     {
         if (!Auth::check()) {
             $request->session()->forget('cart');

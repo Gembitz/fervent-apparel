@@ -13,6 +13,7 @@ class RewardPointService
 {
     public const MIN_ELIGIBLE_AMOUNT = 100_000;
     public const BASE_UNIT_AMOUNT    = 10_000; // 1 base poin per Rp10.000
+    public const POINT_VALUE_IDR     = 1;      // 1 Poin = Rp1 saat pencairan refund / belanja ulang
     public const POINT_EXPIRY_MONTHS = 12;
 
     /**
@@ -198,6 +199,131 @@ class RewardPointService
             }
 
             return $newBalance;
+        });
+    }
+
+    /**
+     * Mengkreditkan dana pengembalian retur dalam bentuk Poin Belanja (1 Poin = Rp1).
+     */
+    public function creditRefundPoints(User $user, Pesanan $pesanan, int $pointsAmount, string $kodeRetur): int
+    {
+        if ($pointsAmount <= 0) {
+            return 0;
+        }
+
+        return DB::transaction(function () use ($user, $pesanan, $pointsAmount, $kodeRetur) {
+            $lockedUser = User::where('id', $user->id)->lockForUpdate()->firstOrFail();
+
+            // Pastikan idempoten: satu retur tidak dikreditkan dua kali
+            $alreadyCredited = PointTransaction::where('user_id', $lockedUser->id)
+                ->where('pesanan_id', $pesanan->id_pesanan)
+                ->where('type', 'refund_point')
+                ->where('description', 'LIKE', "%{$kodeRetur}%")
+                ->exists();
+
+            if ($alreadyCredited) {
+                return (int) $lockedUser->poin_reward;
+            }
+
+            $newBalance = (int) $lockedUser->poin_reward + $pointsAmount;
+            $lockedUser->poin_reward = $newBalance;
+            $lockedUser->save();
+
+            PointTransaction::create([
+                'user_id'       => $lockedUser->id,
+                'pesanan_id'    => $pesanan->id_pesanan,
+                'type'          => 'refund_point',
+                'points'        => $pointsAmount,
+                'balance_after' => $newBalance,
+                'description'   => "Pengembalian dana retur #{$kodeRetur} (Pesanan #{$pesanan->kode_pesanan}) ke Poin Belanja",
+                'expired_at'    => now()->addMonths(self::POINT_EXPIRY_MONTHS),
+            ]);
+
+            Log::info("Refund poin retur dikreditkan: +{$pointsAmount} poin untuk user #{$lockedUser->id} ({$kodeRetur}).");
+
+            return $newBalance;
+        });
+    }
+
+    /**
+     * Menggunakan Poin Belanja pelanggan sebagai potongan pembayaran di Checkout (1 Poin = Rp1).
+     *
+     * @throws \RuntimeException Jika saldo poin tidak mencukupi
+     */
+    public function redeemForOrder(User $user, Pesanan $pesanan, int $pointsToRedeem): int
+    {
+        if ($pointsToRedeem <= 0) {
+            return 0;
+        }
+
+        return DB::transaction(function () use ($user, $pesanan, $pointsToRedeem) {
+            $lockedUser = User::where('id', $user->id)->lockForUpdate()->firstOrFail();
+            $currentBalance = (int) $lockedUser->poin_reward;
+
+            if ($currentBalance < $pointsToRedeem) {
+                throw new \RuntimeException("Saldo Poin Anda tidak mencukupi (tersedia {$currentBalance} poin).");
+            }
+
+            $newBalance = $currentBalance - $pointsToRedeem;
+            $lockedUser->poin_reward = $newBalance;
+            $lockedUser->save();
+
+            PointTransaction::create([
+                'user_id'       => $lockedUser->id,
+                'pesanan_id'    => $pesanan->id_pesanan,
+                'type'          => 'redeem',
+                'points'        => -$pointsToRedeem,
+                'balance_after' => $newBalance,
+                'description'   => "Pemakaian Poin Belanja untuk pesanan #{$pesanan->kode_pesanan}",
+                'expired_at'    => null,
+            ]);
+
+            Log::info("Redeem poin checkout: -{$pointsToRedeem} poin dari user #{$lockedUser->id} (Pesanan {$pesanan->kode_pesanan}).");
+
+            return $newBalance;
+        });
+    }
+
+    /**
+     * Mengembalikan Poin Belanja yang sempat terpakai jika pesanan Midtrans dibatalkan/kedaluwarsa.
+     */
+    public function refundRedeemedPointsForOrder(Pesanan $pesanan): int
+    {
+        $used = (int) ($pesanan->poin_digunakan ?? 0);
+        if (! $pesanan->user_id || $used <= 0) {
+            return 0;
+        }
+
+        return DB::transaction(function () use ($pesanan, $used) {
+            $alreadyRefunded = PointTransaction::where('user_id', $pesanan->user_id)
+                ->where('pesanan_id', $pesanan->id_pesanan)
+                ->where('type', 'refund_redeem')
+                ->exists();
+
+            if ($alreadyRefunded) {
+                return 0;
+            }
+
+            $lockedUser = User::where('id', $pesanan->user_id)->lockForUpdate()->first();
+            if (! $lockedUser) {
+                return 0;
+            }
+
+            $newBalance = (int) $lockedUser->poin_reward + $used;
+            $lockedUser->poin_reward = $newBalance;
+            $lockedUser->save();
+
+            PointTransaction::create([
+                'user_id'       => $lockedUser->id,
+                'pesanan_id'    => $pesanan->id_pesanan,
+                'type'          => 'refund_redeem',
+                'points'        => $used,
+                'balance_after' => $newBalance,
+                'description'   => "Pengembalian Poin Belanja karena pesanan #{$pesanan->kode_pesanan} dibatalkan/kedaluwarsa",
+                'expired_at'    => now()->addMonths(self::POINT_EXPIRY_MONTHS),
+            ]);
+
+            return $used;
         });
     }
 }

@@ -97,6 +97,8 @@
         {{-- Pesanan --}}
         @php
             $isOrdersActive = request()->is('admin/orders*');
+            $isReturnsActive = request()->is('admin/returns*');
+            $pendingReturnsCount = \App\Models\ReturPesanan::where('status_retur', 'menunggu_konfirmasi')->count();
         @endphp
         <a href="{{ route('admin.orders.index') }}"
            class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all duration-200 {{ $isOrdersActive ? 'bg-[#2563EB] text-white shadow-md shadow-blue-900/30 font-semibold' : 'text-slate-300 hover:bg-white/8 hover:text-white' }}"
@@ -106,6 +108,22 @@
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01"/>
             </svg>
             <span x-show="sidebarOpen" x-cloak>Pesanan</span>
+        </a>
+
+        {{-- Retur & Pengembalian Dana --}}
+        <a href="{{ route('admin.returns.index') }}"
+           class="flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl text-sm font-medium transition-all duration-200 {{ $isReturnsActive ? 'bg-[#2563EB] text-white shadow-md shadow-blue-900/30 font-semibold' : 'text-slate-300 hover:bg-white/8 hover:text-white' }}"
+           :class="!sidebarOpen && 'justify-center'"
+        >
+            <span class="flex items-center gap-3 min-w-0">
+                <svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M3 10h10a8 8 0 018 8v2M3 10l6 6m-6-6l6-6"/>
+                </svg>
+                <span x-show="sidebarOpen" x-cloak class="truncate">Retur &amp; Refund</span>
+            </span>
+            @if($pendingReturnsCount > 0)
+                <span x-show="sidebarOpen" x-cloak class="px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-400 text-[#1B2A4A]">{{ $pendingReturnsCount }}</span>
+            @endif
         </a>
 
         {{-- Pelanggan --}}

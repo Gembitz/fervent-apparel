@@ -3,14 +3,28 @@
 namespace App\Http\Controllers;
 
 use App\Models\Produk;
+use Illuminate\Contracts\View\View;
 use Illuminate\Support\Str;
 
 class HomeController extends Controller
 {
-    public function index()
+    /**
+     * Tampilkan halaman Beranda utama beserta 10 produk paling baru (New Release).
+     */
+    public function index(): View
     {
-        // Ambil 10 produk paling baru yang ditambahkan untuk bagian New Release di Beranda
-        $newReleaseProducts = [];
+        $newReleaseProducts = $this->getLatestTenProducts();
+
+        return view('layout.age.home', compact('newReleaseProducts'));
+    }
+
+    /**
+     * Ambil maksimal 10 produk aktif paling baru yang ditambahkan ke database.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    private function getLatestTenProducts(): array
+    {
         try {
             $latestProduks = Produk::with(['kategori', 'varianSkus'])
                 ->where('status', 'active')
@@ -19,27 +33,33 @@ class HomeController extends Controller
                 ->limit(10)
                 ->get();
 
-            $newReleaseProducts = $latestProduks->map(function (Produk $p) {
-                $colors = $p->varianSkus->pluck('warna')->filter()->unique()->values()->all();
+            return $latestProduks->map(function (Produk $product): array {
+                $colors = $product->varianSkus
+                    ->pluck('warna')
+                    ->filter()
+                    ->unique()
+                    ->values()
+                    ->all();
+
+                $hasDiscount = $product->harga_coret
+                    && (float) $product->harga_coret > (float) $product->harga_dasar;
 
                 return [
-                    'id'            => $p->id_produk,
-                    'name'          => $p->nama_produk,
-                    'slug'          => Str::slug($p->nama_produk) . '-' . $p->id_produk,
-                    'brand'         => $p->brand ?: 'FERVENT ATELIER',
-                    'category'      => $p->kategori?->nama_kategori ?? 'New Arrival',
-                    'price'         => (float) $p->harga_dasar,
-                    'originalPrice' => ($p->harga_coret && (float) $p->harga_coret > (float) $p->harga_dasar) ? (float) $p->harga_coret : null,
-                    'discount'      => ($p->diskon && (int) $p->diskon > 0) ? (int) $p->diskon : null,
-                    'badge'         => $p->badge ?: 'NEW',
-                    'colors'        => !empty($colors) ? $colors : ['#1B2A4A', '#111827'],
-                    'image'         => $p->gambar_url ?: ($p->gambar ?: asset('images/products/blazer-navy.jpg')),
+                    'id'            => $product->id_produk,
+                    'name'          => $product->nama_produk,
+                    'slug'          => Str::slug($product->nama_produk) . '-' . $product->id_produk,
+                    'brand'         => $product->brand ?: 'FERVENT ATELIER',
+                    'category'      => $product->kategori?->nama_kategori ?? 'New Arrival',
+                    'price'         => (float) $product->harga_dasar,
+                    'originalPrice' => $hasDiscount ? (float) $product->harga_coret : null,
+                    'discount'      => ($product->diskon && (int) $product->diskon > 0) ? (int) $product->diskon : null,
+                    'badge'         => $product->badge ?: 'NEW',
+                    'colors'        => ! empty($colors) ? $colors : ['#1B2A4A', '#111827'],
+                    'image'         => $product->gambar_url ?: ($product->gambar ?: asset('images/products/blazer-navy.jpg')),
                 ];
             })->all();
-        } catch (\Throwable $e) {
-            $newReleaseProducts = [];
+        } catch (\Throwable) {
+            return [];
         }
-
-        return view('layout.age.home', compact('newReleaseProducts'));
     }
 }

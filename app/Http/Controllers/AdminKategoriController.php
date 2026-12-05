@@ -42,15 +42,20 @@ class AdminKategoriController extends Controller
         if ($request->filled('search')) {
             $search = trim($request->query('search'));
             $query->where(function ($q) use ($search) {
-                $q->where('nama_kategori', 'ILIKE', "%{$search}%")
-                  ->orWhere('trend_style', 'ILIKE', "%{$search}%")
-                  ->orWhere('bahan', 'ILIKE', "%{$search}%");
+                $q->where('nama_kategori', 'LIKE', "%{$search}%")
+                  ->orWhere('trend_style', 'LIKE', "%{$search}%")
+                  ->orWhere('bahan', 'LIKE', "%{$search}%");
             });
+        }
+
+        // Filter berdasarkan gender (women / men / unisex)
+        if ($request->filled('gender') && in_array($request->query('gender'), ['women', 'men', 'unisex'], true)) {
+            $query->where('gender', $request->query('gender'));
         }
 
         // Filter berdasarkan jenis style
         if ($request->filled('style') && $request->query('style') !== 'all') {
-            $query->where('trend_style', 'ILIKE', '%' . trim($request->query('style')) . '%');
+            $query->where('trend_style', 'LIKE', '%' . trim($request->query('style')) . '%');
         }
 
         // Filter status rekomendasi
@@ -99,6 +104,7 @@ class AdminKategoriController extends Controller
     {
         $validated = $request->validate([
             'nama_kategori'      => ['required', 'string', 'max:120'],
+            'gender'             => ['required', 'string', 'in:women,men,unisex'],
             'trend_style'        => ['required', 'string', 'max:100'],
             'bahan'              => ['nullable', 'string', 'max:120'],
             'diskon'             => ['nullable', 'numeric', 'min:0', 'max:100'],
@@ -108,6 +114,7 @@ class AdminKategoriController extends Controller
             'urutan_rekomendasi' => ['nullable', 'integer', 'min:0', 'max:999'],
         ], [
             'nama_kategori.required' => 'Nama kategori wajib diisi.',
+            'gender.required'        => 'Target gender (Women / Men / Unisex) wajib dipilih.',
             'trend_style.required'   => 'Jenis style wajib dipilih atau diisi.',
         ]);
 
@@ -121,6 +128,7 @@ class AdminKategoriController extends Controller
         $kategori = Kategori::create([
             'nama_kategori'      => trim($validated['nama_kategori']),
             'slug'               => $slug,
+            'gender'             => $validated['gender'],
             'trend_style'        => trim($validated['trend_style']),
             'bahan'              => $validated['bahan'] ?? null,
             'diskon'             => $validated['diskon'] ?? 0,
@@ -148,6 +156,7 @@ class AdminKategoriController extends Controller
 
         $validated = $request->validate([
             'nama_kategori'      => ['required', 'string', 'max:120'],
+            'gender'             => ['required', 'string', 'in:women,men,unisex'],
             'trend_style'        => ['required', 'string', 'max:100'],
             'bahan'              => ['nullable', 'string', 'max:120'],
             'diskon'             => ['nullable', 'numeric', 'min:0', 'max:100'],
@@ -159,6 +168,7 @@ class AdminKategoriController extends Controller
 
         $kategori->update([
             'nama_kategori'      => trim($validated['nama_kategori']),
+            'gender'             => $validated['gender'],
             'trend_style'        => trim($validated['trend_style']),
             'bahan'              => $validated['bahan'] ?? null,
             'diskon'             => $validated['diskon'] ?? 0,

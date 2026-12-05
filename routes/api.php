@@ -2,19 +2,20 @@
 
 use App\Http\Controllers\AlamatPengirimanController;
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\MidtransWebhookController;
+use App\Http\Controllers\RajaOngkirController;
+use App\Http\Controllers\WilayahController;
 use Illuminate\Support\Facades\Route;
 
 /*
 |--------------------------------------------------------------------------
-| Authentication Routes
+| Authentication Routes (API)
 |--------------------------------------------------------------------------
 */
 Route::prefix('auth')->group(function () {
-    // Publik (Tanpa token)
     Route::post('/register', [AuthController::class, 'register']);
     Route::post('/login', [AuthController::class, 'login']);
 
-    // Terproteksi (Wajib Bearer Token)
     Route::middleware('auth:sanctum')->group(function () {
         Route::get('/me', [AuthController::class, 'me']);
         Route::post('/logout', [AuthController::class, 'logout']);
@@ -40,9 +41,6 @@ Route::middleware('auth:sanctum')->prefix('alamat-pengiriman')->group(function (
 | RajaOngkir Logistic Routes (API)
 |--------------------------------------------------------------------------
 */
-use App\Http\Controllers\RajaOngkirController;
-use App\Http\Controllers\WilayahController;
-
 Route::prefix('rajaongkir')->group(function () {
     Route::get('/provinces', [RajaOngkirController::class, 'getProvinces']);
     Route::get('/cities/{provinceId}', [RajaOngkirController::class, 'getCities']);
@@ -66,7 +64,4 @@ Route::prefix('wilayah')->group(function () {
 | Payment Gateway & Webhook Callback (Midtrans)
 |--------------------------------------------------------------------------
 */
-use App\Http\Controllers\MidtransWebhookController;
-
 Route::post('/payment/webhook', [MidtransWebhookController::class, 'handle']);
-
