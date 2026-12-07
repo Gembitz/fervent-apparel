@@ -4,41 +4,73 @@
 
 @push('styles')
 <style>
-    /* ===== Hero Section ===== */
+    /* ===== Hero Section (Ukuran, Rasio, & Warna Asli + HD) ===== */
     .hero-section {
         position: relative;
         overflow: hidden;
-        height: 85vh;
-        min-height: 500px;
-        max-height: 800px;
+        width: 100%;
+        aspect-ratio: 1024 / 571;
+        height: auto;
+        background: transparent;
     }
-    .hero-section img {
+    .hero-slider-track {
+        display: flex;
+        width: 400%;
+        height: 100%;
+        will-change: transform;
+    }
+    .hero-slide {
+        flex: 0 0 25%;
+        width: 25%;
+        height: 100%;
+    }
+    .hero-slide img {
         width: 100%;
         height: 100%;
-        object-fit: cover;
-        transition: transform 8s ease-out;
-    }
-    .hero-section:hover img {
-        transform: scale(1.04);
-    }
-    .hero-overlay {
-        position: absolute;
-        inset: 0;
-        background: linear-gradient(
-            to bottom,
-            rgba(27, 42, 74, 0.15) 0%,
-            rgba(27, 42, 74, 0.55) 60%,
-            rgba(16, 27, 48, 0.85) 100%
-        );
+        object-fit: contain;
+        object-position: center;
+        display: block;
+        image-rendering: auto;
     }
     .hero-content {
         position: absolute;
-        bottom: 0;
+        bottom: 2.5rem;
         left: 0;
         right: 0;
-        padding: 3rem 1.5rem 4rem;
+        z-index: 3;
+        padding: 0 1.5rem;
         text-align: center;
         color: white;
+        pointer-events: none;
+    }
+    .hero-content .hero-btn {
+        pointer-events: auto;
+        background: rgba(16, 27, 48, 0.72);
+        backdrop-filter: blur(6px);
+    }
+    .hero-dots {
+        position: absolute;
+        bottom: 1.35rem;
+        left: 50%;
+        transform: translateX(-50%);
+        z-index: 4;
+        display: flex;
+        align-items: center;
+        gap: 0.55rem;
+    }
+    .hero-dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 9999px;
+        background: rgba(255, 255, 255, 0.45);
+        border: none;
+        padding: 0;
+        cursor: pointer;
+        transition: all 0.3s ease;
+    }
+    .hero-dot.active {
+        width: 26px;
+        background: #FFFFFF;
     }
     .hero-content h1 {
         font-family: 'Playfair Display', serif;
@@ -433,16 +465,43 @@
 
 @section('content')
 
-    {{-- ===== HERO BANNER SECTION ===== --}}
-    <section class="hero-section" id="hero-banner">
-        <img src="{{ asset('images/banners/hero-1.jpg') }}" alt="Fervent Apparel - Contemporary Luxury Fashion" loading="eager">
-        <div class="hero-overlay"></div>
+    {{-- ===== HERO BANNER SECTION (Auto-Sliding 3 Thumbnail Berulang Tanpa Henti) ===== --}}
+    <section class="hero-section" id="hero-banner" x-data="heroSlider()">
+        <div
+            class="hero-slider-track"
+            :style="`transform: translateX(-${currentSlide * 25}%); transition: ${useTransition ? 'transform 0.9s cubic-bezier(0.25, 0.46, 0.45, 0.94)' : 'none'};`"
+        >
+            <div class="hero-slide">
+                <img src="{{ asset('images/banners/hero-slide-1.jpg') }}?v=hd" alt="Fervent Apparel - Editorial Collection 1" loading="eager" decoding="sync">
+            </div>
+            <div class="hero-slide">
+                <img src="{{ asset('images/banners/hero-slide-2.jpg') }}?v=hd" alt="Fervent Apparel - Winter Collection 2" loading="eager" decoding="sync">
+            </div>
+            <div class="hero-slide">
+                <img src="{{ asset('images/banners/hero-slide-3.jpg') }}?v=hd" alt="Fervent Apparel - Urban Newsstand Editorial 3" loading="eager" decoding="sync">
+            </div>
+            {{-- Clone slide pertama untuk transisi berputar mulus tanpa mundur --}}
+            <div class="hero-slide" aria-hidden="true">
+                <img src="{{ asset('images/banners/hero-slide-1.jpg') }}?v=hd" alt="" loading="lazy" decoding="sync">
+            </div>
+        </div>
+
         <div class="hero-content">
-            <p>Autumn / Winter 2025 Collection</p>
-            <h1>Redefine Your Elegance</h1>
             <a href="#new-release" class="hero-btn">
                 <span>Discover Now</span>
             </a>
+        </div>
+
+        <div class="hero-dots" aria-label="Navigasi Slide Banner">
+            <template x-for="dotIdx in [0, 1, 2]" :key="dotIdx">
+                <button
+                    type="button"
+                    class="hero-dot"
+                    :class="{ 'active': (currentSlide % 3) === dotIdx }"
+                    @click="goTo(dotIdx)"
+                    :aria-label="'Slide ' + (dotIdx + 1)"
+                ></button>
+            </template>
         </div>
     </section>
 
@@ -971,6 +1030,55 @@
 
 @push('scripts')
 <script>
+    // ===== Hero Continuous Auto-Slider Logic =====
+    function heroSlider() {
+        return {
+            currentSlide: 0,
+            totalRealSlides: 3,
+            useTransition: true,
+            isResetting: false,
+            timer: null,
+
+            init() {
+                this.startAutoSlide();
+            },
+
+            startAutoSlide() {
+                if (this.timer) clearInterval(this.timer);
+                this.timer = setInterval(() => {
+                    this.next();
+                }, 3500);
+            },
+
+            next() {
+                if (this.isResetting) return;
+                this.useTransition = true;
+                this.currentSlide++;
+
+                if (this.currentSlide === this.totalRealSlides) {
+                    this.isResetting = true;
+                    setTimeout(() => {
+                        this.useTransition = false;
+                        this.currentSlide = 0;
+                        requestAnimationFrame(() => {
+                            requestAnimationFrame(() => {
+                                this.useTransition = true;
+                                this.isResetting = false;
+                            });
+                        });
+                    }, 920);
+                }
+            },
+
+            goTo(index) {
+                this.isResetting = false;
+                this.useTransition = true;
+                this.currentSlide = index;
+                this.startAutoSlide();
+            }
+        };
+    }
+
     // ===== Brand Slider Logic =====
     function brandSlider() {
         return {

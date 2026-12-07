@@ -631,17 +631,36 @@
 
                 {{-- Tab 4: Ulasan & Penilaian Pembeli --}}
                 <div x-show="activeTab === 'reviews'" id="customer-reviews" class="space-y-8">
+                    {{-- Flash & Validation Alerts --}}
+                    @if(session('success'))
+                        <div class="rounded-2xl border border-emerald-200 bg-emerald-50 px-5 py-4 text-xs sm:text-sm text-emerald-800 font-medium">
+                            {{ session('success') }}
+                        </div>
+                    @endif
+                    @if(session('error'))
+                        <div class="rounded-2xl border border-red-200 bg-red-50 px-5 py-4 text-xs sm:text-sm text-red-700 font-medium">
+                            {{ session('error') }}
+                        </div>
+                    @endif
+                    @if($errors->has('rating') || $errors->has('komentar'))
+                        <div class="rounded-2xl border border-red-200 bg-red-50 px-5 py-4 text-xs sm:text-sm text-red-700 space-y-1">
+                            @foreach($errors->only(['rating', 'komentar']) as $error)
+                                <p>{{ $error }}</p>
+                            @endforeach
+                        </div>
+                    @endif
+
                     {{-- Review Score Breakdown Header --}}
                     <div class="bg-slate-50 rounded-2xl p-6 sm:p-8 border border-slate-200">
                         <div class="grid grid-cols-1 md:grid-cols-3 gap-6 items-center">
                             {{-- Score Big --}}
                             <div class="text-center md:border-r border-slate-200 pr-4">
                                 <div class="text-4xl sm:text-5xl font-extrabold text-[#1B2A4A] mb-1">
-                                    {{ $product['rating'] }}
+                                    {{ number_format($product['rating'], 1) }}
                                 </div>
                                 <div class="flex items-center justify-center text-amber-400 gap-1 mb-1">
                                     @for($i = 1; $i <= 5; $i++)
-                                        <svg class="w-4 h-4 fill-current" viewBox="0 0 20 20"><path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"/></svg>
+                                        <svg class="w-4 h-4 {{ $i <= round($product['rating']) ? 'fill-current text-amber-400' : 'fill-current text-slate-300' }}" viewBox="0 0 20 20"><path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"/></svg>
                                     @endfor
                                 </div>
                                 <span class="text-xs text-slate-500">Berdasarkan {{ $product['reviews'] }} ulasan pembeli</span>
@@ -651,36 +670,118 @@
                             <div class="space-y-1.5 text-xs text-slate-600">
                                 @foreach($ratingStats['stars'] as $star => $pct)
                                     <div class="flex items-center gap-2">
-                                        <span class="w-12 text-slate-500 font-semibold">{{ $star }} Bintang</span>
+                                        <span class="w-14 text-slate-500 font-semibold">{{ $star }} Bintang</span>
                                         <div class="flex-1 h-2 bg-slate-200 rounded-full overflow-hidden">
                                             <div class="h-full bg-amber-400 rounded-full" style="width: {{ $pct }}%;"></div>
                                         </div>
-                                        <span class="w-8 text-right text-slate-500 font-mono">{{ $pct }}%</span>
+                                        <span class="w-9 text-right text-slate-500 font-mono">{{ $pct }}%</span>
                                     </div>
                                 @endforeach
                             </div>
 
-                            {{-- Aspect Scores --}}
+                            {{-- Verified Purchase Policy Summary --}}
                             <div class="space-y-2 md:border-l border-slate-200 pl-4 text-xs">
-                                <span class="font-bold text-slate-800 uppercase tracking-wider block mb-2">Aspek Kepuasan Pembeli:</span>
-                                @foreach($ratingStats['aspects'] as $aspect)
-                                    <div class="flex items-center justify-between pb-1 border-b border-slate-200/60">
-                                        <span class="text-slate-600">{{ $aspect['label'] }}</span>
-                                        <span class="font-bold text-emerald-700">{{ $aspect['score'] }}</span>
-                                    </div>
-                                @endforeach
+                                <span class="font-bold text-slate-800 uppercase tracking-wider block">Ulasan Terverifikasi</span>
+                                <p class="text-slate-600 leading-relaxed">
+                                    {{ $ratingStats['satisfaction'] }}. Setiap ulasan hanya dapat dikirim oleh pengguna yang telah login dan membeli produk ini (maksimal 1 ulasan per produk).
+                                </p>
                             </div>
                         </div>
                     </div>
 
+                    {{-- Form Tulis Ulasan Produk --}}
+                    <div class="border border-slate-200 rounded-2xl p-6 bg-white">
+                        <h3 class="text-sm sm:text-base font-bold text-[#1B2A4A] mb-3">Tulis Ulasan Anda</h3>
+
+                        @guest
+                            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-slate-50 border border-slate-200 rounded-xl p-4">
+                                <p class="text-xs sm:text-sm text-slate-600">
+                                    Silakan login terlebih dahulu dan pastikan Anda telah membeli produk ini untuk memberikan ulasan.
+                                </p>
+                                <a href="{{ route('login') }}" class="inline-flex items-center justify-center bg-[#1B2A4A] hover:bg-[#111C33] text-white text-xs font-bold uppercase tracking-wider px-4 py-2.5 rounded-xl shrink-0 transition-colors">
+                                    Login untuk Mengulas
+                                </a>
+                            </div>
+                        @else
+                            @if($userReview)
+                                <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-4 space-y-1.5">
+                                    <div class="flex items-center justify-between">
+                                        <span class="text-xs font-bold text-emerald-800">Anda sudah mengulas produk ini (1 ulasan per produk)</span>
+                                        <span class="text-xs font-bold text-amber-600">{{ $userReview->rating }} / 5 Bintang</span>
+                                    </div>
+                                    @if($userReview->komentar)
+                                        <p class="text-xs text-slate-700">"{{ $userReview->komentar }}"</p>
+                                    @endif
+                                </div>
+                            @elseif(!$hasPurchased)
+                                <div class="bg-amber-50 border border-amber-200 rounded-xl p-4 text-xs sm:text-sm text-amber-800">
+                                    Ulasan hanya tersedia untuk pembeli yang sudah melakukan pembelian dan pembayaran produk ini.
+                                </div>
+                            @elseif($produk)
+                                <form action="{{ route('products.reviews.store', $produk->id_produk) }}" method="POST" class="space-y-4">
+                                    @csrf
+                                    <div>
+                                        <label class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-2">
+                                            Rating Bintang <span class="text-red-500">*</span>
+                                        </label>
+                                        <input type="hidden" name="rating" :value="reviewRating">
+                                        <div class="flex items-center gap-2">
+                                            @for($star = 1; $star <= 5; $star++)
+                                                <button
+                                                    type="button"
+                                                    @click="reviewRating = {{ $star }}"
+                                                    class="p-1.5 rounded-lg border transition-colors"
+                                                    :class="reviewRating >= {{ $star }} ? 'border-amber-300 bg-amber-50 text-amber-400' : 'border-slate-200 bg-white text-slate-300 hover:text-amber-300'"
+                                                    aria-label="Beri {{ $star }} bintang"
+                                                >
+                                                    <svg class="w-6 h-6 fill-current" viewBox="0 0 20 20"><path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"/></svg>
+                                                </button>
+                                            @endfor
+                                            <span class="text-xs font-semibold text-slate-600 ml-2" x-text="reviewRating + ' dari 5 Bintang'"></span>
+                                        </div>
+                                    </div>
+
+                                    <div>
+                                        <div class="flex items-center justify-between mb-1.5">
+                                            <label for="komentar" class="text-xs font-bold uppercase tracking-wider text-slate-700">
+                                                Komentar (Opsional)
+                                            </label>
+                                            <span class="text-[11px] font-mono text-slate-400">
+                                                <span x-text="(reviewComment || '').length"></span>/500 karakter
+                                            </span>
+                                        </div>
+                                        <textarea
+                                            id="komentar"
+                                            name="komentar"
+                                            rows="3"
+                                            maxlength="500"
+                                            x-model="reviewComment"
+                                            placeholder="Bagikan pengalaman Anda mengenai bahan, ukuran, atau kenyamanan produk ini (maksimal 500 karakter)..."
+                                            class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-xs sm:text-sm text-slate-800 focus:border-[#1B2A4A] focus:ring-[#1B2A4A]"
+                                        >{{ old('komentar') }}</textarea>
+                                    </div>
+
+                                    <div class="flex justify-end">
+                                        <button
+                                            type="submit"
+                                            class="bg-[#1B2A4A] hover:bg-[#111C33] text-white text-xs font-bold uppercase tracking-wider px-5 py-2.5 rounded-xl transition-colors"
+                                        >
+                                            Kirim Ulasan
+                                        </button>
+                                    </div>
+                                </form>
+                            @endif
+                        @endguest
+                    </div>
+
                     {{-- Reviews List --}}
                     <div class="space-y-4">
-                        @foreach($reviews as $rev)
+                        @forelse($reviews as $rev)
                             <div class="border border-slate-200 rounded-2xl p-5 bg-white space-y-2.5">
                                 <div class="flex items-center justify-between">
                                     <div class="flex items-center gap-2">
                                         <div class="w-8 h-8 rounded-full bg-[#1B2A4A] text-white font-bold text-xs flex items-center justify-center">
-                                            {{ substr($rev['author'], 0, 1) }}
+                                            {{ strtoupper(substr($rev['author'], 0, 1)) }}
                                         </div>
                                         <div>
                                             <span class="font-bold text-slate-800 text-xs sm:text-sm block">{{ $rev['author'] }}</span>
@@ -694,22 +795,25 @@
 
                                 <div class="flex items-center gap-2">
                                     <div class="flex items-center text-amber-400">
-                                        @for($i = 1; $i <= $rev['rating']; $i++)
-                                            <svg class="w-3.5 h-3.5 fill-current" viewBox="0 0 20 20"><path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"/></svg>
+                                        @for($i = 1; $i <= 5; $i++)
+                                            <svg class="w-3.5 h-3.5 fill-current {{ $i <= $rev['rating'] ? 'text-amber-400' : 'text-slate-300' }}" viewBox="0 0 20 20"><path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"/></svg>
                                         @endfor
                                     </div>
-                                    <span class="text-[11px] text-slate-500 font-mono">{{ $rev['variant'] }}</span>
+                                    <span class="text-xs font-bold text-slate-700">{{ $rev['title'] }}</span>
                                 </div>
 
-                                <h4 class="text-xs sm:text-sm font-bold text-slate-800">{{ $rev['title'] }}</h4>
-                                <p class="text-xs text-slate-600 leading-relaxed">{{ $rev['comment'] }}</p>
-
-                                <div class="pt-2 text-[11px] text-slate-400 flex items-center gap-2">
-                                    <span>Apakah ulasan ini membantu?</span>
-                                    <button type="button" class="text-slate-600 hover:text-[#1B2A4A] font-semibold">👍 Ya ({{ $rev['helpful'] }})</button>
-                                </div>
+                                @if(!empty($rev['comment']))
+                                    <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">{{ $rev['comment'] }}</p>
+                                @else
+                                    <p class="text-xs italic text-slate-400">Pembeli memberikan penilaian bintang tanpa komentar tertulis.</p>
+                                @endif
                             </div>
-                        @endforeach
+                        @empty
+                            <div class="border border-dashed border-slate-300 rounded-2xl p-8 text-center bg-slate-50/70">
+                                <p class="text-sm font-semibold text-slate-700">Belum ada ulasan untuk produk ini.</p>
+                                <p class="text-xs text-slate-500 mt-1">Jadilah pembeli pertama yang membagikan pengalaman Anda!</p>
+                            </div>
+                        @endforelse
                     </div>
                 </div>
 
@@ -965,13 +1069,18 @@ function productDetail() {
         selectedSize: '{{ $defaultSize }}',
         selectedColor: '{{ $defaultColor }}',
         quantity: 1,
-        activeTab: 'details',
+        activeTab: @js(($errors->has('rating') || $errors->has('komentar') || session('success') || session('error')) ? 'reviews' : 'details'),
+        reviewRating: {{ (int) old('rating', 5) }},
+        reviewComment: @js(old('komentar', '')),
         sizeGuideOpen: false,
         lightboxOpen: false,
         wishlisted: false,
         toastMessage: '',
         showToast: false,
         init() {
+            if (window.location.hash === '#customer-reviews') {
+                this.activeTab = 'reviews';
+            }
             if (this.hasVideo && this.activeImageIndex === 'video') {
                 this.$nextTick(() => this.playProductVideo());
             }

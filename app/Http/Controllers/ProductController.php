@@ -3,9 +3,12 @@
 namespace App\Http\Controllers;
 
 use App\Models\Kategori;
+use App\Models\Pesanan;
 use App\Models\Produk;
+use App\Models\UlasanProduk;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Str;
 
 class ProductController extends Controller
@@ -439,6 +442,19 @@ class ProductController extends Controller
             ];
         })->all();
 
+        // Ambil ulasan asli dari database beserta statistik rating
+        $dbReviews = $produk
+            ? UlasanProduk::with('user')
+                ->where('produk_id', $produk->id_produk)
+                ->latest('id_ulasan')
+                ->get()
+            : collect();
+
+        $totalReviews = $dbReviews->count();
+        $averageRating = $totalReviews > 0
+            ? round((float) $dbReviews->avg('rating'), 1)
+            : ($produk && $produk->rating > 0 ? round((float) $produk->rating, 1) : 0.0);
+
         // Siapkan struktur array $product untuk kompatibilitas
         $colors = $produk ? $produk->varianSkus->pluck('warna')->filter()->unique()->values()->all() : ['#1B2A4A'];
         $sizes = $produk ? $produk->varianSkus->pluck('ukuran')->filter()->unique()->values()->all() : ['S', 'M', 'L'];
@@ -451,8 +467,8 @@ class ProductController extends Controller
             'price' => $produk ? (int) round($produk->harga_dasar) : 489000,
             'originalPrice' => ($produk?->harga_coret && $produk->harga_coret > 0) ? (int) round($produk->harga_coret) : null,
             'discount' => ($produk?->diskon && $produk->diskon > 0) ? (int) $produk->diskon : null,
-            'rating' => $produk && $produk->rating > 0 ? round($produk->rating, 1) : 4.9,
-            'reviews' => $produk ? (68 + ($produk->id_produk * 17)) : 128,
+            'rating' => $averageRating,
+            'reviews' => $totalReviews,
             'colors' => ! empty($colors) ? $colors : ['#1B2A4A'],
             'badge' => $produk?->badge ?? 'EXCLUSIVE',
             'category' => $produk?->kategori?->nama_kategori ?? 'Accessories',
@@ -463,58 +479,64 @@ class ProductController extends Controller
             'total_stok' => $produk?->total_stok ?? 10,
         ];
 
-        // Data ulasan pembeli terverifikasi produk eksklusif
-        $reviews = [
-            [
-                'author' => 'Natasha Wijaya',
+        $reviews = $dbReviews->map(function (UlasanProduk $rev) {
+            return [
+                'id' => $rev->id_ulasan,
+                'author' => $rev->user?->name ?? 'Pembeli FERVENT',
                 'badge' => 'Pembeli Terverifikasi',
-                'rating' => 5,
-                'date' => '3 hari yang lalu',
-                'variant' => 'Varian: ' . ($sizes[0] ?? 'Medium') . ' | Warna: ' . ($colors[0] ?? '#111827'),
-                'title' => 'Kualitas 100% Original, Sangat Puas!',
-                'comment' => 'Pengiriman super cepat dan packing sangat aman dengan dustbag dan box kokoh. Material kanvas dan hardware stud mewahnya luar biasa presisi. Garansi retur 30 hari juga bikin tenang belanja di FERVENT.',
-                'helpful' => 38,
-            ],
-            [
-                'author' => 'Dimas Arya Pratama',
-                'badge' => 'Pembeli Terverifikasi',
-                'rating' => 5,
-                'date' => '1 minggu yang lalu',
-                'variant' => 'Varian: ' . ($sizes[1] ?? $sizes[0] ?? 'Medium') . ' | Warna: ' . ($colors[0] ?? '#111827'),
-                'title' => 'Sesuai ekspektasi, packaging eksklusif',
-                'comment' => 'Barang original dengan kartu autentikasi resmi. Dipakai untuk traveling maupun harian sangat fungsional dan berkelas. Sangat sepadan dengan harganya.',
-                'helpful' => 24,
-            ],
-            [
-                'author' => 'Clarissa Stephanie',
-                'badge' => 'Pembeli Terverifikasi',
-                'rating' => 5,
-                'date' => '2 minggu yang lalu',
-                'variant' => 'Varian: ' . ($sizes[0] ?? 'All Size'),
-                'title' => 'Desain ikonik dan siluet mewah',
-                'comment' => 'Bisa cicilan 0% dan dapat cashback voucher. Detail jahitannya rapi banget, recommended seller!',
-                'helpful' => 19,
-            ],
-        ];
+                'rating' => (int) $rev->rating,
+                'date' => $rev->created_at ? $rev->created_at->diffForHumans() : 'Baru saja',
+                'title' => match ((int) $rev->rating) {
+                    5 => 'Sangat Memuaskan',
+                    4 => 'Kualitas Bagus',
+                    3 => 'Cukup Baik',
+                    2 => 'Kurang Sesuai Ekspektasi',
+                    default => 'Perlu Perbaikan',
+                },
+                'comment' => $rev->komentar,
+            ];
+        })->all();
+
+        $starBreakdown = [];
+        foreach ([5, 4, 3, 2, 1] as $star) {
+            $count = $dbReviews->where('rating', $star)->count();
+            $starBreakdown[$star] = $totalReviews > 0 ? (int) round(($count / $totalReviews) * 100) : 0;
+        }
+
+        $positiveCount = $dbReviews->where('rating', '>=', 4)->count();
+        $satisfactionPct = $totalReviews > 0 ? (int) round(($positiveCount / $totalReviews) * 100) : 0;
 
         $ratingStats = [
-            'average' => $product['rating'],
-            'total' => $product['reviews'],
-            'satisfaction' => '98% Pembeli Puas',
-            'stars' => [
-                5 => 88,
-                4 => 9,
-                3 => 2,
-                2 => 1,
-                1 => 0,
-            ],
-            'aspects' => [
-                ['label' => 'Kualitas Bahan', 'score' => '4.9 / 5.0'],
-                ['label' => 'Kesesuaian Ukuran', 'score' => '96% Benar-benar Pas'],
-                ['label' => 'Kecepatan Pengiriman', 'score' => '99% Sangat Cepat'],
-            ],
+            'average' => $averageRating,
+            'total' => $totalReviews,
+            'satisfaction' => $totalReviews > 0 ? $satisfactionPct . '% Pembeli Puas' : 'Belum Ada Ulasan',
+            'stars' => $starBreakdown,
         ];
 
-        return view('products.show', compact('produk', 'product', 'relatedProducts', 'reviews', 'ratingStats'));
+        $currentUser = Auth::user();
+        $hasPurchased = false;
+        $userReview = null;
+        if ($currentUser && $produk) {
+            $hasPurchased = Pesanan::where('user_id', $currentUser->id)
+                ->whereIn('status_pesanan', UlasanController::ELIGIBLE_ORDER_STATUSES)
+                ->whereHas('detailPesanan.varianSku', function ($query) use ($produk) {
+                    $query->where('produk_id', $produk->id_produk);
+                })
+                ->exists();
+
+            $userReview = $dbReviews->firstWhere('user_id', $currentUser->id);
+        }
+        $canWriteReview = $currentUser && $hasPurchased && ! $userReview;
+
+        return view('products.show', compact(
+            'produk',
+            'product',
+            'relatedProducts',
+            'reviews',
+            'ratingStats',
+            'hasPurchased',
+            'userReview',
+            'canWriteReview'
+        ));
     }
 }

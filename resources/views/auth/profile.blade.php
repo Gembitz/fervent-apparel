@@ -335,8 +335,20 @@
                                             <span>Jumlah: <strong class="text-slate-700" x-text="item.qty + ' barang'"></strong></span>
                                         </div>
                                     </div>
-                                    <div class="text-right shrink-0">
-                                        <span class="font-bold text-xs sm:text-sm text-[#1B2A4A]" x-text="item.priceFormatted"></span>
+                                    <div class="text-right shrink-0 space-y-1.5">
+                                        <span class="font-bold text-xs sm:text-sm text-[#1B2A4A] block" x-text="item.priceFormatted"></span>
+                                        <template x-if="order.canReviewOrder && item.produk_id && !item.has_reviewed">
+                                            <button
+                                                type="button"
+                                                @click="openReviewModal(item)"
+                                                class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-300 text-[11px] font-bold transition cursor-pointer"
+                                            >
+                                                <span>★ Beri Ulasan</span>
+                                            </button>
+                                        </template>
+                                        <template x-if="order.canReviewOrder && item.produk_id && item.has_reviewed">
+                                            <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-semibold" x-text="'✓ Sudah Diulas (★ ' + item.user_rating + '/5)'"></span>
+                                        </template>
                                     </div>
                                 </div>
                             </template>
@@ -394,9 +406,18 @@
                                     </div>
                                 </template>
 
-                                {{-- Aksi 4: Selesai / Dibatalkan -> Ajukan Retur & Beli Lagi --}}
+                                {{-- Aksi 4: Selesai / Dibatalkan -> Beri Ulasan, Ajukan Retur & Beli Lagi --}}
                                 <template x-if="order.status === 'delivered' || order.status === 'cancelled'">
                                     <div class="flex flex-wrap items-center gap-2">
+                                        <template x-if="order.canReviewOrder && order.items.some(i => i.produk_id && !i.has_reviewed)">
+                                            <button
+                                                type="button"
+                                                @click="openReviewModal(order.items.find(i => i.produk_id && !i.has_reviewed))"
+                                                class="px-4 py-2.5 bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-300 text-xs font-bold rounded-xl transition cursor-pointer"
+                                            >
+                                                ★ Beri Ulasan
+                                            </button>
+                                        </template>
                                         <template x-if="order.canReturn">
                                             <button
                                                 type="button"
@@ -1258,6 +1279,91 @@
         </div>
     </div>
 
+    {{-- ========================================================= --}}
+    {{-- MODAL INTERAKTIF: BERI ULASAN PRODUK (1 ULASAN / PRODUK)  --}}
+    {{-- ========================================================= --}}
+    <div
+        x-show="reviewModalOpen"
+        x-cloak
+        class="fixed inset-0 z-50 overflow-y-auto bg-black/60 backdrop-blur-xs flex items-center justify-center p-4"
+        @click.self="reviewModalOpen = false"
+        @keydown.escape.window="reviewModalOpen = false"
+    >
+        <div
+            x-show="reviewModalOpen"
+            x-transition:enter="transition ease-out duration-300"
+            x-transition:enter-start="opacity-0 scale-95"
+            x-transition:enter-end="opacity-100 scale-100"
+            class="bg-white rounded-3xl max-w-lg w-full shadow-2xl border border-slate-200 overflow-hidden my-8"
+        >
+            <div class="p-6 border-b border-slate-100 bg-gradient-to-r from-[#1B2A4A] to-[#243B66] text-white flex items-start justify-between">
+                <div>
+                    <span class="text-[10px] font-bold uppercase tracking-widest text-amber-300 block">Pembeli Terverifikasi</span>
+                    <h3 class="text-lg font-extrabold mt-0.5">Beri Ulasan Produk</h3>
+                    <p class="text-xs text-slate-300 mt-0.5" x-text="reviewItem?.name || ''"></p>
+                </div>
+                <button type="button" @click="reviewModalOpen = false" class="p-1.5 rounded-full hover:bg-white/10 text-slate-200">&times;</button>
+            </div>
+
+            <form
+                x-if="reviewItem && reviewItem.produk_id"
+                :action="`/products/${reviewItem.produk_id}/reviews`"
+                method="POST"
+                class="p-6 space-y-5 text-xs"
+            >
+                @csrf
+                <input type="hidden" name="redirect_to" value="profile">
+                <input type="hidden" name="rating" :value="reviewForm.rating">
+
+                <div>
+                    <label class="block font-bold uppercase tracking-wider text-slate-600 mb-2">
+                        Rating Bintang (1–5) <span class="text-red-500">*</span>
+                    </label>
+                    <div class="flex items-center gap-2">
+                        @for($star = 1; $star <= 5; $star++)
+                            <button
+                                type="button"
+                                @click="reviewForm.rating = {{ $star }}"
+                                class="p-2 rounded-xl border transition cursor-pointer"
+                                :class="reviewForm.rating >= {{ $star }} ? 'border-amber-300 bg-amber-50 text-amber-400' : 'border-slate-200 bg-white text-slate-300 hover:text-amber-300'"
+                            >
+                                <svg class="w-6 h-6 fill-current" viewBox="0 0 20 20"><path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"/></svg>
+                            </button>
+                        @endfor
+                        <span class="font-bold text-slate-700 ml-2" x-text="reviewForm.rating + ' / 5 Bintang'"></span>
+                    </div>
+                </div>
+
+                <div>
+                    <div class="flex items-center justify-between mb-1.5">
+                        <label for="profile_review_komentar" class="font-bold uppercase tracking-wider text-slate-600">
+                            Komentar (Opsional)
+                        </label>
+                        <span class="font-mono text-[11px] text-slate-400">
+                            <span x-text="(reviewForm.komentar || '').length"></span>/500 karakter
+                        </span>
+                    </div>
+                    <textarea
+                        id="profile_review_komentar"
+                        name="komentar"
+                        rows="3"
+                        maxlength="500"
+                        x-model="reviewForm.komentar"
+                        placeholder="Bagikan pengalaman Anda mengenai produk ini (maksimal 500 karakter)..."
+                        class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-slate-800 focus:border-[#1B2A4A] focus:ring-[#1B2A4A]"
+                    ></textarea>
+                </div>
+
+                <div class="flex items-center justify-end gap-2 pt-2">
+                    <button type="button" @click="reviewModalOpen = false" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold cursor-pointer">Batal</button>
+                    <button type="submit" class="px-5 py-2.5 rounded-xl bg-[#1B2A4A] hover:bg-[#243B66] text-white font-bold uppercase tracking-wider cursor-pointer shadow-md">
+                        Kirim Ulasan
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
 </div>
 @endsection
 
@@ -1279,6 +1385,12 @@
                 tujuan_nomor: '',
                 tujuan_nama: '{{ auth()->check() ? addslashes(auth()->user()->name) : '' }}',
                 selectedItemIds: [],
+            },
+            reviewModalOpen: false,
+            reviewItem: null,
+            reviewForm: {
+                rating: 5,
+                komentar: '',
             },
             editAddressMode: false,
             editAccountMode: false,
@@ -1773,6 +1885,15 @@
                     selectedItemIds: (order.items || []).map(i => i.detail_id),
                 };
                 this.returnModalOpen = true;
+            },
+
+            openReviewModal(item) {
+                this.reviewItem = item;
+                this.reviewForm = {
+                    rating: 5,
+                    komentar: '',
+                };
+                this.reviewModalOpen = true;
             },
 
             toggleReturnItem(detailId) {

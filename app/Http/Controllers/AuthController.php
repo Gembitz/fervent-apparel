@@ -314,7 +314,10 @@ class AuthController extends Controller
             ->latest('id_pesanan')
             ->get();
 
-        $formattedOrders = $ordersRaw->map(function ($order) {
+        $reviewedRatings = \App\Models\UlasanProduk::where('user_id', $user->id)
+            ->pluck('rating', 'produk_id');
+
+        $formattedOrders = $ordersRaw->map(function ($order) use ($reviewedRatings) {
             $statusPesanan = strtolower($order->status_pesanan ?? 'pending');
             $statusBayar = strtolower($order->pembayaran?->status_bayar ?? 'unpaid');
             $retur = $order->returAktif;
@@ -342,13 +345,18 @@ class AuthController extends Controller
                 $statusLabel = 'Belum Bayar (Menunggu Pembayaran)';
             }
 
-            $items = $order->detailPesanan->map(function ($detail) {
+            $items = $order->detailPesanan->map(function ($detail) use ($reviewedRatings) {
                 $prod = $detail->varianSku?->produk;
                 $var = $detail->varianSku;
                 $subtotalVal = (float) ($detail->subtotal_harga ?: (($prod?->harga_dasar ?? 0) * $detail->kuantitas));
+                $hasReviewed = $prod ? $reviewedRatings->has($prod->id_produk) : false;
 
                 return [
                     'detail_id'      => $detail->id_detail_pesanan,
+                    'produk_id'      => $prod?->id_produk,
+                    'produk_slug'    => $prod?->slug,
+                    'has_reviewed'   => $hasReviewed,
+                    'user_rating'    => $hasReviewed ? (int) $reviewedRatings->get($prod->id_produk) : null,
                     'name'           => $prod?->nama_produk ?? 'Pakaian Fervent',
                     'category'       => $prod?->kategori?->nama_kategori ?? 'Koleksi Fervent',
                     'color'          => $var?->warna ?? '#1B2A4A',
@@ -372,6 +380,7 @@ class AuthController extends Controller
             $hasActiveReturn = $retur && in_array($retur->status_retur, ['menunggu_konfirmasi', 'disetujui', 'barang_dikirim', 'refund_selesai'], true);
             $canReturn = in_array($statusPesanan, ['dikirim', 'selesai'], true) && ! $hasActiveReturn;
             $canConfirmReceived = ($statusPesanan === 'dikirim');
+            $canReviewOrder = in_array($statusPesanan, \App\Http\Controllers\UlasanController::ELIGIBLE_ORDER_STATUSES, true);
 
             return [
                 'id'                 => $order->id_pesanan,
@@ -395,6 +404,7 @@ class AuthController extends Controller
                 'paymentUrl'         => route('checkout.success', ['id' => $order->id_pesanan]),
                 'canReturn'          => $canReturn,
                 'canConfirmReceived' => $canConfirmReceived,
+                'canReviewOrder'     => $canReviewOrder,
                 'retur'              => $retur ? [
                     'id_retur'             => $retur->id_retur,
                     'kode_retur'           => $retur->kode_retur,
