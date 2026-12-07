@@ -19,6 +19,7 @@ use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\RajaOngkirController;
 use App\Http\Controllers\ReturnController;
 use App\Http\Controllers\SaleController;
+use App\Http\Controllers\UlasanController;
 use App\Http\Controllers\VarianSkuController;
 use Illuminate\Support\Facades\Route;
 
@@ -127,6 +128,9 @@ Route::middleware('auth')->group(function () {
     Route::post('/orders/{id}/confirm-received', [ReturnController::class, 'confirmReceived'])->name('orders.confirm-received');
     Route::post('/orders/{id}/return', [ReturnController::class, 'store'])->name('orders.return.store');
     Route::patch('/returns/{id}/tracking', [ReturnController::class, 'updateTracking'])->name('returns.tracking.update');
+
+    // Ulasan Produk (Wajib Login & Sudah Membeli Produk)
+    Route::post('/products/{id}/reviews', [UlasanController::class, 'store'])->name('products.reviews.store');
 });
 
 <<<<<<< HEAD

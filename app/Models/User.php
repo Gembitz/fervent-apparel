@@ -103,4 +103,12 @@ class User extends Authenticatable implements MustVerifyEmail
     {
         return $this->hasMany(ReturPesanan::class, 'user_id', 'id')->latest('id_retur');
     }
+
+    /**
+     * Ulasan Produk yang Ditulis Pelanggan
+     */
+    public function ulasanProduks(): HasMany
+    {
+        return $this->hasMany(UlasanProduk::class, 'user_id', 'id')->latest('id_ulasan');
+    }
 }

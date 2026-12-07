@@ -168,4 +168,12 @@ class Produk extends Model
     {
         return $this->hasMany(VarianSku::class, 'produk_id', 'id_produk');
     }
+
+    /**
+     * Relasi ke Ulasan Produk
+     */
+    public function ulasanProduks(): HasMany
+    {
+        return $this->hasMany(UlasanProduk::class, 'produk_id', 'id_produk')->latest('id_ulasan');
+    }
 }
