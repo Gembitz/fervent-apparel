@@ -54,7 +54,6 @@ class RegisterRequest extends FormRequest
                     ->numbers()
                     ->symbols(),
             ],
-            'role' => ['sometimes', 'string', 'in:pelanggan,admin'],
         ];
     }
 

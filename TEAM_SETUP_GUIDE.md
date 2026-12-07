@@ -54,7 +54,10 @@ php artisan key:generate
 # 5. Jalankan Database Migration & Seeder
 php artisan migrate --seed
 
-# 6. Kompilasi asset frontend
+# 6. Buat symlink public/storage agar gambar upload dapat diakses
+php artisan storage:link
+
+# 7. Kompilasi asset frontend
 npm run build
 ```
 

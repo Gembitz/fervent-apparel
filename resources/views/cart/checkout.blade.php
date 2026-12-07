@@ -473,8 +473,12 @@
                             <span class="font-bold text-slate-800" x-text="formatRupiah(subtotal)"></span>
                         </div>
                         <div class="flex justify-between text-slate-600">
-                            <span>Ongkos Kirim (<span x-text="selectedService ? selectedService.courier_name : 'Kurir'"></span>)</span>
+                            <span>Ongkos Kirim (<span x-text="selectedService ? (selectedService.courier_name + ' ' + selectedService.service) : 'Kurir'"></span>)</span>
                             <span class="font-bold text-slate-800" x-text="selectedService ? selectedService.formatted_cost : 'Pilih layanan...'"></span>
+                        </div>
+                        <div class="flex justify-between text-slate-600">
+                            <span>Biaya Layanan &amp; Asuransi</span>
+                            <span class="font-bold text-slate-800" x-text="formatRupiah(serviceFee)"></span>
                         </div>
                         <template x-if="discountAmount > 0">
                             <div class="flex justify-between text-emerald-600 font-bold">
@@ -588,6 +592,7 @@
             items: @json($checkoutItems),
             subtotal: {{ $subtotal }},
             totalWeight: {{ $totalWeight }},
+            serviceFee: 1000,
             courier: 'jne',
             shippingServices: [],
             selectedService: null,
@@ -663,6 +668,24 @@
                 this.checkOngkir();
             },
 
+            resolveDestinationCityId(address) {
+                const kota = (address?.kota || '').toLowerCase();
+                if (kota.includes('semarang')) return 399;
+                if (kota.includes('jakarta')) return 151;
+                if (kota.includes('bandung')) return 23;
+                if (kota.includes('bekasi')) return 78;
+                if (kota.includes('bogor')) return 79;
+                if (kota.includes('depok')) return 115;
+                if (kota.includes('surabaya')) return 444;
+                if (kota.includes('malang')) return 255;
+                if (kota.includes('yogyakarta') || kota.includes('sleman') || kota.includes('bantul')) return 501;
+                if (kota.includes('denpasar')) return 114;
+                if (kota.includes('jayapura')) return 160;
+                if (kota.includes('sorong')) return 426;
+                if (kota.includes('merauke')) return 278;
+                return 399;
+            },
+
             async checkOngkir() {
                 if (!this.selectedAddress || this.items.length === 0) {
                     this.shippingServices = [];
@@ -673,23 +696,7 @@
                 this.loadingOngkir = true;
                 this.selectedService = null;
 
-                // Tentukan city id dari nama kota yang ada di profil (Semarang default 399, dll)
-                let destinationCityId = 399;
-                const kota = (this.selectedAddress.kota || '').toLowerCase();
-
-                if (kota.includes('semarang')) destinationCityId = 399;
-                else if (kota.includes('jakarta')) destinationCityId = 151;
-                else if (kota.includes('bandung')) destinationCityId = 23;
-                else if (kota.includes('bekasi')) destinationCityId = 78;
-                else if (kota.includes('bogor')) destinationCityId = 79;
-                else if (kota.includes('depok')) destinationCityId = 115;
-                else if (kota.includes('surabaya')) destinationCityId = 444;
-                else if (kota.includes('malang')) destinationCityId = 255;
-                else if (kota.includes('yogyakarta') || kota.includes('sleman') || kota.includes('bantul')) destinationCityId = 501;
-                else if (kota.includes('denpasar')) destinationCityId = 114;
-                else if (kota.includes('jayapura')) destinationCityId = 160;
-                else if (kota.includes('sorong')) destinationCityId = 426;
-                else if (kota.includes('merauke')) destinationCityId = 278;
+                const destinationCityId = this.resolveDestinationCityId(this.selectedAddress);
 
                 try {
                     const res = await fetch('/api/rajaongkir/check-cost', {
@@ -841,8 +848,9 @@
             },
 
             get totalAmount() {
-                const shippingCost = this.selectedService ? this.selectedService.cost : 0;
-                return Math.max(0, this.subtotal + shippingCost - this.discountAmount);
+                if (this.items.length === 0) return 0;
+                const shippingCost = this.selectedService ? Number(this.selectedService.cost) : 0;
+                return Math.max(1000, this.subtotal + shippingCost + this.serviceFee - this.discountAmount);
             },
 
             formatRupiah(num) {
@@ -891,7 +899,9 @@
                     shipping_address: `${this.selectedAddress.alamat_lengkap}, Kec. ${this.selectedAddress.kecamatan}, ${this.selectedAddress.kota}, ${this.selectedAddress.provinsi} ${this.selectedAddress.kode_pos || ''}`.trim(),
                     city: this.selectedAddress.kota,
                     postal_code: this.selectedAddress.kode_pos || '',
+                    destination_city_id: this.resolveDestinationCityId(this.selectedAddress),
                     courier: this.courier,
+                    courier_service: this.selectedService ? `${this.courier}_${this.selectedService.service}`.toLowerCase() : null,
                     shipping_cost: this.selectedService.cost,
                     payment_method: paymentMethodCode,
                     discount_amount: this.discountAmount,

@@ -16,7 +16,16 @@ class EnsureUserIsAdmin
     public function handle(Request $request, Closure $next): Response
     {
         if (! $request->user() || ! $request->user()->isAdmin()) {
-            return redirect()->route('home')->with('error', 'Akses ditolak. Anda tidak memiliki izin untuk mengakses dashboard admin.');
+            $message = 'Akses ditolak. Anda tidak memiliki izin untuk mengakses dashboard admin.';
+
+            if ($request->expectsJson()) {
+                return response()->json([
+                    'status'  => 'error',
+                    'message' => $message,
+                ], $request->user() ? 403 : 401);
+            }
+
+            return redirect()->route('home')->with('error', $message);
         }
 
         return $next($request);

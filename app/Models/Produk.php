@@ -142,6 +142,43 @@ class Produk extends Model
     }
 
     /**
+     * Atur persentase diskon produk (0-100%) secara aman.
+     * Otomatis menyimpan harga asli ke harga_coret dan menghitung harga_dasar setelah diskon.
+     */
+    public function setDiscountPercentage(int $persen): self
+    {
+        $persen = max(0, min(100, $persen));
+
+        $hargaAsli = ($this->harga_coret && (float) $this->harga_coret > 0)
+            ? (float) $this->harga_coret
+            : (float) $this->harga_dasar;
+
+        if ($persen > 0) {
+            $this->harga_coret = $hargaAsli;
+            $this->harga_dasar = round($hargaAsli * (100 - $persen) / 100, 2);
+            $this->diskon = $persen;
+        } else {
+            $this->harga_dasar = $hargaAsli;
+            $this->harga_coret = null;
+            $this->diskon = 0;
+        }
+
+        return $this;
+    }
+
+    /**
+     * Accessor nominal potongan diskon dalam Rupiah.
+     */
+    public function getNominalDiskonAttribute(): float
+    {
+        if ($this->harga_coret && (float) $this->harga_coret > (float) $this->harga_dasar) {
+            return round((float) $this->harga_coret - (float) $this->harga_dasar, 2);
+        }
+
+        return 0.0;
+    }
+
+    /**
      * Relasi ke Kategori
      */
     public function kategori(): BelongsTo

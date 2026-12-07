@@ -252,7 +252,7 @@
                         <div class="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-100">
                             <div class="flex items-center gap-2 sm:gap-3 flex-wrap">
                                 <span class="font-extrabold text-xs sm:text-sm font-mono text-[#1B2A4A]" x-text="order.kode_pesanan || ('#' + order.id)"></span>
-                                <span class="text-[11px] text-slate-400" x-text="'&bull; ' + order.date"></span>
+                                <span class="text-[11px] text-slate-400" x-text="'• ' + order.date"></span>
                             </div>
 
                             {{-- Status Badge Dinamis --}}

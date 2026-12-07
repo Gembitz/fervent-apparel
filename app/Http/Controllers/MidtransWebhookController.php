@@ -66,11 +66,12 @@ class MidtransWebhookController extends Controller
         // 2. Proses Notifikasi secara Idempoten & Transaksional
         try {
             $result = $this->paymentService->handleNotification($payload);
+            $httpStatus = $result['http_status'] ?? ($result['success'] ? 200 : 422);
 
             return response()->json([
-                'status'  => $result['success'] ? 'success' : 'warning',
+                'status'  => $result['success'] ? 'success' : 'error',
                 'message' => $result['message'],
-            ], 200);
+            ], $httpStatus);
         } catch (Exception $e) {
             Log::error("Error memproses webhook Midtrans [{$orderId}]: " . $e->getMessage(), [
                 'exception' => $e,

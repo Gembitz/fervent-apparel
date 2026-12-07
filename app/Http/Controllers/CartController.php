@@ -37,7 +37,7 @@ class CartController extends Controller
             }
 
             $variant = $record->varianSku;
-            $stock = $variant ? $variant->stok_fisik : 20;
+            $stock = $variant ? (int) $variant->stok_fisik : 0;
             $cartKey = $record->produk_id . '_' . ($record->varian_sku_id ?: 'default');
 
             $cart[$cartKey] = [
@@ -48,7 +48,7 @@ class CartController extends Controller
                 'sku'             => $product->sku,
                 'price'           => (float) $product->harga_dasar,
                 'formatted_price' => 'Rp' . number_format($product->harga_dasar, 0, ',', '.'),
-                'image'           => $product->gambar ?: 'https://images.unsplash.com/photo-1584273143981-41c073dfe8f8?auto=format&fit=crop&w=600&q=80',
+                'image'           => $product->gambar_url ?: 'https://images.unsplash.com/photo-1584273143981-41c073dfe8f8?auto=format&fit=crop&w=600&q=80',
                 'size'            => $variant ? $variant->ukuran : 'M',
                 'color'           => $variant ? $variant->warna : '#1B2A4A',
                 'quantity'        => $record->kuantitas,
@@ -104,6 +104,15 @@ class CartController extends Controller
 
         $user = Auth::user();
         $product = Produk::with('varianSkus')->findOrFail($validated['produk_id']);
+
+        if (strtolower((string) $product->status) !== 'active') {
+            $message = "Produk '{$product->nama_produk}' sedang tidak aktif dan tidak dapat ditambahkan ke keranjang.";
+            if ($request->wantsJson()) {
+                return response()->json(['status' => 'error', 'message' => $message], 422);
+            }
+            return back()->with('error', $message);
+        }
+
         $variant = null;
 
         if (!empty($validated['variant_id'])) {
@@ -113,7 +122,7 @@ class CartController extends Controller
             $variant = $product->varianSkus->first();
         }
 
-        $stock = $variant ? $variant->stok_fisik : 20;
+        $stock = $variant ? (int) $variant->stok_fisik : 0;
         $qtyToAdd = (int) ($validated['quantity'] ?? 1);
         $variantId = $variant ? $variant->id_varian : null;
 
@@ -185,7 +194,7 @@ class CartController extends Controller
         }
 
         $variant = VarianSku::find($variantId);
-        $stock = $variant ? $variant->stok_fisik : 20;
+        $stock = $variant ? (int) $variant->stok_fisik : 0;
         $currentQty = $cartItem->kuantitas;
 
         if ($validated['action'] === 'increment') {

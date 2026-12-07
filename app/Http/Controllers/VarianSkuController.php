@@ -2,198 +2,156 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Produk;
+use App\Models\VarianSku;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 class VarianSkuController extends Controller
 {
     /**
-     * Sumber data tiruan (dummy data) untuk kebutuhan frontend
-     * tanpa memerlukan koneksi database aktif.
+     * Mengonversi kode warna (hex atau nama warna) menjadi pasangan [nama_warna, hex_warna].
      */
-    private function getDummyVariants(): array
+    private function resolveColorDisplay(?string $rawColor): array
     {
-        return [
-            [
-                'id_varian' => 1,
-                'produk_id' => 1,
-                'nama_produk' => 'Structured Azure Wrap Blazer',
-                'sku' => 'FA-BLZ-001-NVY-S',
-                'warna' => 'Navy Blue',
-                'warna_hex' => '#1B2A4A',
-                'ukuran' => 'S',
-                'stok_fisik' => 24,
-                'harga' => 489000,
-                'kategori' => 'Outerwear',
-                'updated_at' => '2026-11-09 14:20',
-            ],
-            [
-                'id_varian' => 2,
-                'produk_id' => 1,
-                'nama_produk' => 'Structured Azure Wrap Blazer',
-                'sku' => 'FA-BLZ-001-NVY-M',
-                'warna' => 'Navy Blue',
-                'warna_hex' => '#1B2A4A',
-                'ukuran' => 'M',
-                'stok_fisik' => 15,
-                'harga' => 489000,
-                'kategori' => 'Outerwear',
-                'updated_at' => '2026-11-09 11:15',
-            ],
-            [
-                'id_varian' => 3,
-                'produk_id' => 1,
-                'nama_produk' => 'Structured Azure Wrap Blazer',
-                'sku' => 'FA-BLZ-001-AZR-L',
-                'warna' => 'Azure Blue',
-                'warna_hex' => '#2563EB',
-                'ukuran' => 'L',
-                'stok_fisik' => 6, // Low stock
-                'harga' => 489000,
-                'kategori' => 'Outerwear',
-                'updated_at' => '2026-11-08 16:45',
-            ],
-            [
-                'id_varian' => 4,
-                'produk_id' => 2,
-                'nama_produk' => 'Draped Poplin Midi Dress',
-                'sku' => 'ST-DRS-002-WHT-XS',
-                'warna' => 'Crisp White',
-                'warna_hex' => '#F9FAFB',
-                'ukuran' => 'XS',
-                'stok_fisik' => 0, // Out of stock
-                'harga' => 349000,
-                'kategori' => 'Dresses',
-                'updated_at' => '2026-11-09 09:30',
-            ],
-            [
-                'id_varian' => 5,
-                'produk_id' => 2,
-                'nama_produk' => 'Draped Poplin Midi Dress',
-                'sku' => 'ST-DRS-002-WHT-M',
-                'warna' => 'Crisp White',
-                'warna_hex' => '#F9FAFB',
-                'ukuran' => 'M',
-                'stok_fisik' => 32,
-                'harga' => 349000,
-                'kategori' => 'Dresses',
-                'updated_at' => '2026-11-07 13:00',
-            ],
-            [
-                'id_varian' => 6,
-                'produk_id' => 3,
-                'nama_produk' => 'Bias-Cut Terracotta Silk Skirt',
-                'sku' => 'FA-SKR-003-TER-S',
-                'warna' => 'Terracotta',
-                'warna_hex' => '#DC2626',
-                'ukuran' => 'S',
-                'stok_fisik' => 8, // Low stock
-                'harga' => 545000,
-                'kategori' => 'Skirts',
-                'updated_at' => '2026-11-09 08:00',
-            ],
-            [
-                'id_varian' => 7,
-                'produk_id' => 3,
-                'nama_produk' => 'Bias-Cut Terracotta Silk Skirt',
-                'sku' => 'FA-SKR-003-TER-M',
-                'warna' => 'Terracotta',
-                'warna_hex' => '#DC2626',
-                'ukuran' => 'M',
-                'stok_fisik' => 4, // Low stock
-                'harga' => 545000,
-                'kategori' => 'Skirts',
-                'updated_at' => '2026-11-08 19:10',
-            ],
-            [
-                'id_varian' => 8,
-                'produk_id' => 4,
-                'nama_produk' => 'Sage Relaxed Linen Jumpsuit',
-                'sku' => 'FB-JMP-004-SAG-L',
-                'warna' => 'Sage Green',
-                'warna_hex' => '#0D9488',
-                'ukuran' => 'L',
-                'stok_fisik' => 50,
-                'harga' => 299000,
-                'kategori' => 'Tops & Blouses',
-                'updated_at' => '2026-11-06 10:20',
-            ],
-            [
-                'id_varian' => 9,
-                'produk_id' => 4,
-                'nama_produk' => 'Sage Relaxed Linen Jumpsuit',
-                'sku' => 'FB-JMP-004-SAG-XL',
-                'warna' => 'Sage Green',
-                'warna_hex' => '#0D9488',
-                'ukuran' => 'XL',
-                'stok_fisik' => 20,
-                'harga' => 299000,
-                'kategori' => 'Tops & Blouses',
-                'updated_at' => '2026-11-05 14:00',
-            ],
-            [
-                'id_varian' => 10,
-                'produk_id' => 5,
-                'nama_produk' => 'Midnight Velvet Evening Gown',
-                'sku' => 'FA-GWN-005-BLK-M',
-                'warna' => 'Midnight Black',
-                'warna_hex' => '#111827',
-                'ukuran' => 'M',
-                'stok_fisik' => 0, // Out of stock
-                'harga' => 1250000,
-                'kategori' => 'Dresses',
-                'updated_at' => '2026-11-09 15:00',
-            ],
+        $val = trim((string) $rawColor);
+        if ($val === '') {
+            return ['Standar', '#1B2A4A'];
+        }
+
+        if (str_starts_with($val, '#')) {
+            $hex = strtoupper($val);
+            $nameMap = [
+                '#111827' => 'Midnight Black',
+                '#000000' => 'Black',
+                '#1B2A4A' => 'Navy Blue',
+                '#2563EB' => 'Azure Blue',
+                '#DC2626' => 'Terracotta Red',
+                '#0D9488' => 'Sage Green',
+                '#F9FAFB' => 'Crisp White',
+                '#FFFFFF' => 'White',
+                '#6B7280' => 'Slate Gray',
+                '#8B5A2B' => 'Cognac Brown',
+            ];
+            return [$nameMap[$hex] ?? $hex, $hex];
+        }
+
+        $lower = strtolower($val);
+        $hexMap = [
+            'black' => '#111827',
+            'hitam' => '#111827',
+            'navy' => '#1B2A4A',
+            'biru' => '#2563EB',
+            'blue' => '#2563EB',
+            'merah' => '#DC2626',
+            'red' => '#DC2626',
+            'hijau' => '#0D9488',
+            'green' => '#0D9488',
+            'putih' => '#F9FAFB',
+            'white' => '#F9FAFB',
+            'abu' => '#6B7280',
+            'gray' => '#6B7280',
+            'coklat' => '#8B5A2B',
+            'brown' => '#8B5A2B',
         ];
+
+        $hex = '#1B2A4A';
+        foreach ($hexMap as $keyword => $mappedHex) {
+            if (str_contains($lower, $keyword)) {
+                $hex = $mappedHex;
+                break;
+            }
+        }
+
+        return [$val, $hex];
     }
 
     /**
-     * Daftar produk induk untuk pilihan dropdown tambah varian
+     * Mengambil seluruh data varian SKU riil dari database beserta produk & kategorinya.
      */
-    private function getDummyProductsList(): array
+    private function getRealVariants(): array
     {
-        return [
-            ['id_produk' => 1, 'nama_produk' => 'Structured Azure Wrap Blazer', 'kode' => 'FA-BLZ-001'],
-            ['id_produk' => 2, 'nama_produk' => 'Draped Poplin Midi Dress', 'kode' => 'ST-DRS-002'],
-            ['id_produk' => 3, 'nama_produk' => 'Bias-Cut Terracotta Silk Skirt', 'kode' => 'FA-SKR-003'],
-            ['id_produk' => 4, 'nama_produk' => 'Sage Relaxed Linen Jumpsuit', 'kode' => 'FB-JMP-004'],
-            ['id_produk' => 5, 'nama_produk' => 'Midnight Velvet Evening Gown', 'kode' => 'FA-GWN-005'],
-            ['id_produk' => 6, 'nama_produk' => 'Coastal Breeze Knit Top', 'kode' => 'FB-TOP-006'],
-            ['id_produk' => 7, 'nama_produk' => 'Tailored Wool Trench Coat', 'kode' => 'ST-OUT-007'],
-            ['id_produk' => 8, 'nama_produk' => 'Wide Leg Palazzo Pants', 'kode' => 'FB-PNT-008'],
-        ];
+        return VarianSku::with(['produk.kategori'])
+            ->latest('id_varian')
+            ->get()
+            ->map(function (VarianSku $v) {
+                [$warnaNama, $warnaHex] = $this->resolveColorDisplay($v->warna);
+                $baseSku = $v->produk?->sku ?: ('PRD-' . $v->produk_id);
+                $sizeCode = strtoupper(preg_replace('/[^A-Za-z0-9]/', '', (string) $v->ukuran));
+                $skuCode = $baseSku . '-' . ($sizeCode ?: 'VAR') . '-' . $v->id_varian;
+
+                return [
+                    'id_varian'   => $v->id_varian,
+                    'produk_id'   => $v->produk_id,
+                    'nama_produk' => $v->produk?->nama_produk ?? 'Produk #' . $v->produk_id,
+                    'sku'         => $skuCode,
+                    'warna'       => $warnaNama,
+                    'warna_hex'   => $warnaHex,
+                    'ukuran'      => $v->ukuran ?? '-',
+                    'stok_fisik'  => (int) $v->stok_fisik,
+                    'harga'       => (float) ($v->produk?->harga_dasar ?? 0),
+                    'kategori'    => $v->produk?->kategori?->nama_kategori ?? 'Umum',
+                    'updated_at'  => $v->updated_at ? $v->updated_at->format('Y-m-d H:i') : '-',
+                ];
+            })
+            ->all();
     }
 
     /**
-     * Tampilkan halaman utama Pengelolaan Stok & Varian SKU.
+     * Mengambil daftar produk induk riil dari database untuk dropdown tambah varian.
      */
-    public function index(): View
+    private function getRealProductsList(): array
     {
-        $variants = $this->getDummyVariants();
-        $products = $this->getDummyProductsList();
+        return Produk::orderByDesc('id_produk')
+            ->get(['id_produk', 'nama_produk', 'sku'])
+            ->map(fn (Produk $p) => [
+                'id_produk'   => $p->id_produk,
+                'nama_produk' => $p->nama_produk,
+                'kode'        => $p->sku ?: ('PRD-' . $p->id_produk),
+            ])
+            ->all();
+    }
 
-        // Hitung statistik
+    /**
+     * Tampilkan halaman utama Pengelolaan Stok & Varian SKU (Real-Time Database).
+     */
+    public function index(Request $request): View|JsonResponse
+    {
+        $variants = $this->getRealVariants();
+        $products = $this->getRealProductsList();
+
+        // Hitung statistik riil
         $totalUnits = array_sum(array_column($variants, 'stok_fisik'));
         $totalSkus = count($variants);
-        $lowStockCount = count(array_filter($variants, fn($v) => $v['stok_fisik'] > 0 && $v['stok_fisik'] <= 10));
-        $outOfStockCount = count(array_filter($variants, fn($v) => $v['stok_fisik'] <= 0));
+        $lowStockCount = count(array_filter($variants, fn ($v) => $v['stok_fisik'] > 0 && $v['stok_fisik'] <= 10));
+        $outOfStockCount = count(array_filter($variants, fn ($v) => $v['stok_fisik'] <= 0));
 
         $stats = [
-            'total_units' => $totalUnits,
-            'total_skus' => $totalSkus,
-            'low_stock' => $lowStockCount,
+            'total_units'  => $totalUnits,
+            'total_skus'   => $totalSkus,
+            'low_stock'    => $lowStockCount,
             'out_of_stock' => $outOfStockCount,
         ];
+
+        if ($request->wantsJson()) {
+            return response()->json([
+                'success'  => true,
+                'data'     => $variants,
+                'products' => $products,
+                'stats'    => $stats,
+            ]);
+        }
 
         return view('admin.variants.index', compact('variants', 'products', 'stats'));
     }
 
     /**
-     * Tampilkan form pembuatan varian baru (jika diakses via halaman khusus).
+     * Tampilkan form pembuatan varian baru dengan daftar produk riil dari database.
      */
     public function create(): View
     {
-        $products = $this->getDummyProductsList();
+        $products = $this->getRealProductsList();
         return view('admin.variants.create', compact('products'));
     }
 
@@ -236,7 +194,7 @@ class VarianSkuController extends Controller
             return response()->json([
                 'success' => true,
                 'message' => 'Varian SKU baru berhasil ditambahkan.',
-                'data'    => $varian->load('produk'),
+                'data'    => $varian->load('produk.kategori'),
             ], 201);
         }
 

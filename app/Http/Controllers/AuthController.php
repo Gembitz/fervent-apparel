@@ -137,7 +137,8 @@ class AuthController extends Controller
             'name' => strip_tags(trim($validated['name'])),
             'email' => strtolower(trim($validated['email'])),
             'password' => Hash::make($validated['password']),
-            'role' => $validated['role'] ?? 'pelanggan',
+            // Security: Registrasi publik WAJIB selalu menjadi 'pelanggan' (mencegah Privilege Escalation)
+            'role' => 'pelanggan',
             'is_active' => true,
         ]);
 
@@ -202,6 +203,19 @@ class AuthController extends Controller
             abort(403, 'Tautan verifikasi tidak sah.');
         }
 
+        // Security (Anti Ban Bypass): Tolak akses & jangan login otomatis jika akun berstatus suspended
+        if (isset($user->is_active) && ! $user->is_active) {
+            if (Auth::guard('web')->check()) {
+                Auth::guard('web')->logout();
+                $request->session()->invalidate();
+                $request->session()->regenerateToken();
+            }
+
+            return redirect()->route('login')->withErrors([
+                'email' => 'Akun Anda sedang dinonaktifkan (suspended). Silakan hubungi layanan pelanggan.',
+            ]);
+        }
+
         // Tandai email terverifikasi jika belum
         if (! $user->hasVerifiedEmail()) {
             $user->markEmailAsVerified();
@@ -248,19 +262,26 @@ class AuthController extends Controller
      */
     public function logout(Request $request): JsonResponse|RedirectResponse
     {
-        // Logout Web Session
-        if (Auth::check()) {
-            Auth::logout();
+        $user = $request->user();
+
+        // 1. Cabut Sanctum Bearer Token terlebih dahulu sebelum logout session
+        if ($user && method_exists($user, 'currentAccessToken') && $user->currentAccessToken()) {
+            $token = $user->currentAccessToken();
+            if (method_exists($token, 'delete')) {
+                $token->delete();
+            }
+        }
+
+        // 2. Logout Web Session hanya jika request memiliki session aktif (bukan API stateless)
+        if ($request->hasSession()) {
+            if (Auth::guard('web')->check()) {
+                Auth::guard('web')->logout();
+            }
             $request->session()->invalidate();
             $request->session()->regenerateToken();
         }
 
-        // Logout API Token
-        if ($request->user() && method_exists($request->user(), 'currentAccessToken') && $request->user()->currentAccessToken()) {
-            $request->user()->currentAccessToken()->delete();
-        }
-
-        if ($request->wantsJson()) {
+        if ($request->wantsJson() || $request->is('api/*')) {
             return response()->json([
                 'status' => 'success',
                 'message' => 'Logout berhasil. Sesi/Token telah dicabut.',

@@ -9,7 +9,8 @@
     $statusPesanan = strtolower($pesanan?->status_pesanan ?? 'pending');
     $statusBayar = strtolower($pesanan?->pembayaran?->status_bayar ?? 'unpaid');
 
-    $isPaid = in_array($statusBayar, ['paid', 'settlement']) || in_array($statusPesanan, ['diproses', 'selesai']);
+    $isPendingCod = ($statusBayar === 'pending_cod');
+    $isPaid = !$isPendingCod && (in_array($statusBayar, ['paid', 'settlement']) || in_array($statusPesanan, ['diproses', 'selesai']));
     $isQris = str_contains($rawMetode, 'qris');
     $isVa = str_contains($rawMetode, 'va') || str_contains($rawMetode, 'echannel');
     $isCard = str_contains($rawMetode, 'credit_card') || str_contains($rawMetode, 'debit');
@@ -52,37 +53,40 @@
         timerInterval: null,
         pollInterval: null,
         isOrderPaid: {{ $isPaid ? 'true' : 'false' }},
+        isPendingCod: {{ $isPendingCod ? 'true' : 'false' }},
         orderId: {{ $pesanan?->id_pesanan ?? 'null' }},
         
         init() {
-            this.updateTimerDisplay();
-            this.timerInterval = setInterval(() => {
-                if (this.timeLeft > 0) {
-                    this.timeLeft--;
-                    this.updateTimerDisplay();
-                } else {
-                    clearInterval(this.timerInterval);
-                }
-            }, 1000);
-
-            // Real-time polling status pembayaran jika belum lunas
-            if (!this.isOrderPaid && this.orderId) {
-                this.pollInterval = setInterval(async () => {
-                    try {
-                        const res = await fetch(`/checkout/status/${this.orderId}`);
-                        if (res.ok) {
-                            const data = await res.json();
-                            if (data.is_paid) {
-                                clearInterval(this.pollInterval);
-                                clearInterval(this.timerInterval);
-                                // Reload halaman agar tampilan langsung berganti ke 'Terima Kasih / Lunas'
-                                window.location.reload();
-                            }
-                        }
-                    } catch (e) {
-                        // Silent fail
+            if (!this.isOrderPaid && !this.isPendingCod) {
+                this.updateTimerDisplay();
+                this.timerInterval = setInterval(() => {
+                    if (this.timeLeft > 0) {
+                        this.timeLeft--;
+                        this.updateTimerDisplay();
+                    } else {
+                        clearInterval(this.timerInterval);
                     }
-                }, 3000);
+                }, 1000);
+
+                // Real-time polling status pembayaran jika belum lunas
+                if (this.orderId) {
+                    this.pollInterval = setInterval(async () => {
+                        try {
+                            const res = await fetch(`/checkout/status/${this.orderId}`);
+                            if (res.ok) {
+                                const data = await res.json();
+                                if (data.is_paid) {
+                                    clearInterval(this.pollInterval);
+                                    clearInterval(this.timerInterval);
+                                    // Reload halaman agar tampilan langsung berganti ke 'Terima Kasih / Lunas'
+                                    window.location.reload();
+                                }
+                            }
+                        } catch (e) {
+                            // Silent fail
+                        }
+                    }, 3000);
+                }
             }
         },
 
@@ -150,6 +154,44 @@
                     <div class="flex justify-between">
                         <span class="text-slate-500">Status Pesanan</span>
                         <span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-bold text-[10px] uppercase">Diproses</span>
+                    </div>
+                </div>
+
+            @elseif($isPendingCod)
+                {{-- ================= KONDISI 3: PESANAN COD (BAYAR DI TEMPAT) ================= --}}
+                <div class="w-16 h-16 sm:w-20 sm:h-20 rounded-full mx-auto mb-5 bg-amber-50 text-amber-600 flex items-center justify-center border border-amber-200 shadow-inner">
+                    <svg class="w-8 h-8 sm:w-10 sm:h-10" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 8h14M5 8a2 2 0 110-4h14a2 2 0 110 4M5 8v10a2 2 0 002 2h10a2 2 0 002-2V8m-9 4h4"/></svg>
+                </div>
+
+                <span class="text-xs font-extrabold uppercase tracking-widest text-amber-600 block mb-1">Pesanan COD Berhasil Dibuat</span>
+                <h1 class="text-2xl sm:text-3xl font-extrabold text-[#1B2A4A] tracking-tight uppercase mb-2">
+                    Siapkan Pembayaran Tunai Saat Kurir Tiba
+                </h1>
+                <p class="text-xs sm:text-sm text-slate-500 max-w-md mx-auto mb-6">
+                    Pesanan COD Anda telah kami terima dan sedang disiapkan oleh tim gudang FERVENT. Harap siapkan uang tunai sesuai total tagihan untuk dibayarkan kepada kurir saat paket tiba.
+                </p>
+
+                {{-- Box Rincian Invoice COD --}}
+                <div class="bg-slate-50 rounded-2xl p-5 border border-slate-200 mb-8 max-w-md mx-auto text-left space-y-2.5 text-xs">
+                    <div class="flex justify-between">
+                        <span class="text-slate-500">Nomor Pesanan</span>
+                        <span class="font-mono font-bold text-[#1B2A4A]">{{ $invoiceNumber }}</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="text-slate-500">Total Tagihan (Bayar ke Kurir)</span>
+                        <span class="font-extrabold text-[#1B2A4A] text-sm">Rp{{ number_format($totalTagihan, 0, ',', '.') }}</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="text-slate-500">Metode Pembayaran</span>
+                        <span class="font-semibold text-slate-700 uppercase">COD (Bayar di Tempat)</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="text-slate-500">Status Pembayaran</span>
+                        <span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 font-bold text-[10px] uppercase">Menunggu Pembayaran Tunai</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="text-slate-500">Status Pesanan</span>
+                        <span class="px-2 py-0.5 rounded-full bg-blue-100 text-blue-800 font-bold text-[10px] uppercase">Diproses</span>
                     </div>
                 </div>
 

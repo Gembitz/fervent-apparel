@@ -148,4 +148,47 @@ class SaleAndProductConnectivityTest extends TestCase
             'status' => 'success',
         ]);
     }
+
+    /**
+     * Test toast di halaman utama menggunakan textContent (aman dari injeksi HTML/XSS).
+     */
+    public function test_homepage_toast_uses_safe_text_content_instead_of_inner_html(): void
+    {
+        $response = $this->get(route('home'));
+
+        $response->assertStatus(200);
+        $response->assertDontSee('toast.innerHTML', false);
+        $response->assertSee('msgSpan.textContent = msg', false);
+    }
+
+    /**
+     * Test halaman /men, /collections/men, /collections-page, /admin, dan review deterministik di /collections.
+     */
+    public function test_mvc_routes_and_deterministic_reviews_work(): void
+    {
+        $menRes = $this->get(route('men.index'));
+        $menRes->assertStatus(200);
+        $menRes->assertViewHas('menProducts');
+
+        $collectionsMenRes = $this->get('/collections/men');
+        $collectionsMenRes->assertStatus(200);
+        $collectionsMenRes->assertViewHas('menProducts');
+
+        $collectionsPageRes = $this->get(route('collections.index'));
+        $collectionsPageRes->assertStatus(200);
+
+        $admin = User::factory()->create(['role' => 'admin']);
+        $adminRes = $this->actingAs($admin)->get('/admin');
+        $adminRes->assertRedirect(route('admin.products.index'));
+
+        $firstCollections = $this->get(route('products.index'));
+        $secondCollections = $this->get(route('products.index'));
+        $firstCollections->assertStatus(200);
+        $secondCollections->assertStatus(200);
+
+        $firstProducts = $firstCollections->viewData('products');
+        $secondProducts = $secondCollections->viewData('products');
+        $this->assertNotEmpty($firstProducts);
+        $this->assertSame($firstProducts[0]['reviews'], $secondProducts[0]['reviews']);
+    }
 }

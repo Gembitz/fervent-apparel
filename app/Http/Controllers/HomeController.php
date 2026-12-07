@@ -10,4 +10,12 @@ class HomeController extends Controller
     {
         return view('layout.age.home');
     }
+
+    /**
+     * Menampilkan halaman katalog collections statis.
+     */
+    public function collectionsPage()
+    {
+        return view('layout.age.collections');
+    }
 }
