@@ -1119,7 +1119,17 @@
             toast.className = 'fixed bottom-20 md:bottom-8 right-4 md:right-8 z-50 bg-[#1B2A4A] text-white px-5 py-3.5 rounded-2xl shadow-2xl flex items-center gap-3 border border-slate-700 max-w-md transition-all duration-300';
             document.body.appendChild(toast);
         }
-        toast.innerHTML = `<span class="w-6 h-6 rounded-full bg-emerald-500/20 text-emerald-400 flex items-center justify-center font-bold text-xs shrink-0">✓</span><span class="text-xs md:text-sm font-semibold tracking-wide flex-1">${msg}</span>`;
+        const iconSpan = document.createElement('span');
+        iconSpan.className = 'w-6 h-6 rounded-full bg-emerald-500/20 text-emerald-400 flex items-center justify-center font-bold text-xs shrink-0';
+        iconSpan.textContent = '✓';
+
+        const msgSpan = document.createElement('span');
+        msgSpan.className = 'text-xs md:text-sm font-semibold tracking-wide flex-1';
+        msgSpan.textContent = msg;
+
+        toast.textContent = '';
+        toast.appendChild(iconSpan);
+        toast.appendChild(msgSpan);
         toast.style.display = 'flex';
         toast.style.opacity = '1';
         toast.style.transform = 'translateY(0)';

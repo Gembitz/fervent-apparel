@@ -3,21 +3,25 @@
 namespace Tests\Feature;
 
 use App\Models\Produk;
+use App\Models\User;
 use App\Models\VarianSku;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 class AdminStockVariantTest extends TestCase
 {
+    use RefreshDatabase;
+
     /**
      * Test halaman utama pengelolaan stok & varian dapat diakses (HTTP 200).
      */
     public function test_admin_can_access_variant_stock_management_page(): void
     {
-        $admin = new \App\Models\User(['name' => 'Admin', 'role' => 'admin']);
+        $admin = User::factory()->create(['role' => 'admin']);
         $response = $this->actingAs($admin)->get('/admin/variants');
 
         $response->assertStatus(200);
-        $response->assertSee('Pengelolaan Stok & Varian');
+        $response->assertSee('Pengelolaan Stok &amp; Varian', false);
         $response->assertSee('Total Stok Fisik');
         $response->assertSee('Tambah Varian Baru');
     }
@@ -27,7 +31,7 @@ class AdminStockVariantTest extends TestCase
      */
     public function test_admin_can_access_create_variant_form_page(): void
     {
-        $admin = new \App\Models\User(['name' => 'Admin', 'role' => 'admin']);
+        $admin = User::factory()->create(['role' => 'admin']);
         $response = $this->actingAs($admin)->get('/admin/variants/create');
 
         $response->assertStatus(200);

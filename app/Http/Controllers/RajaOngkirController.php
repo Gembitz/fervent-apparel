@@ -47,18 +47,33 @@ class RajaOngkirController extends Controller
     public function checkCost(Request $request): JsonResponse
     {
         $validated = $request->validate([
-            'destination_city_id' => 'nullable|integer',
-            'provinsi' => 'nullable|string',
-            'kota' => 'nullable|string',
-            'weight' => 'nullable|integer|min:1',
-            'courier' => 'nullable|string|in:jne,pos,tiki',
+            'destination_city_id' => 'nullable|required_without_all:provinsi,kota|integer|min:1',
+            'provinsi'            => 'nullable|required_without_all:destination_city_id,kota|string|max:100',
+            'kota'                => 'nullable|required_without_all:destination_city_id,provinsi|string|max:100',
+            'weight'              => 'nullable|integer|min:1',
+            'courier'             => 'nullable|string|in:jne,pos,tiki',
+        ], [
+            'destination_city_id.required_without_all' => 'Lokasi tujuan wajib diisi (minimal salah satu dari destination_city_id, provinsi, atau kota).',
+            'provinsi.required_without_all'            => 'Lokasi tujuan wajib diisi (minimal salah satu dari destination_city_id, provinsi, atau kota).',
+            'kota.required_without_all'                => 'Lokasi tujuan wajib diisi (minimal salah satu dari destination_city_id, provinsi, atau kota).',
         ]);
 
-        $destinationCity = (int) ($validated['destination_city_id'] ?? 399);
+        $destinationCity = isset($validated['destination_city_id']) ? (int) $validated['destination_city_id'] : 0;
         $weight = (int) ($validated['weight'] ?? 1000);
         $courier = $validated['courier'] ?? 'jne';
-        $provinsi = $validated['provinsi'] ?? null;
-        $kota = $validated['kota'] ?? null;
+        $provinsi = isset($validated['provinsi']) ? trim($validated['provinsi']) : null;
+        $kota = isset($validated['kota']) ? trim($validated['kota']) : null;
+
+        // Guard tambahan jika string kosong/spasi saja dikirim
+        if ($destinationCity <= 0 && empty($provinsi) && empty($kota)) {
+            return response()->json([
+                'status'  => 'error',
+                'message' => 'Lokasi tujuan wajib diisi (destination_city_id, provinsi, atau kota tidak boleh kosong).',
+                'errors'  => [
+                    'destination_city_id' => ['Lokasi tujuan pengiriman wajib diisi.'],
+                ],
+            ], 422);
+        }
 
         $costs = $this->rajaOngkir->calculateCost($destinationCity, $weight, $courier, $provinsi, $kota);
 

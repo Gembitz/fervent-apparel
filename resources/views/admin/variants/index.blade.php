@@ -335,6 +335,18 @@
                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4"/>
                                         </svg>
                                     </button>
+
+                                    {{-- Delete Variant Button --}}
+                                    <button
+                                        type="button"
+                                        @click="deleteVariant(item)"
+                                        class="w-7 h-7 flex items-center justify-center rounded-lg bg-white border border-slate-200 text-slate-400 hover:text-rose-600 hover:border-rose-300 transition"
+                                        title="Hapus Varian"
+                                    >
+                                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+                                        </svg>
+                                    </button>
                                 </div>
                             </td>
                         </tr>
@@ -844,8 +856,8 @@
                 return 'bg-emerald-500';
             },
 
-            // Quick Adjust Stock
-            quickAdjustStock(item, delta) {
+            // Quick Adjust Stock (Persisted to Database)
+            async quickAdjustStock(item, delta) {
                 const targetVal = Number(item.stok_fisik) + delta;
 
                 // VALIDASI: Tolak nilai negatif (AC #3)
@@ -854,8 +866,33 @@
                     return;
                 }
 
-                item.stok_fisik = targetVal;
-                this.showToast('Stok Diperbarui', `Stok ${item.sku} disesuaikan menjadi ${item.stok_fisik} pcs.`);
+                try {
+                    const res = await fetch(`{{ url('/admin/variants') }}/${item.id_varian}`, {
+                        method: 'PATCH',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'X-CSRF-TOKEN': '{{ csrf_token() }}',
+                            'Accept': 'application/json',
+                        },
+                        body: JSON.stringify({
+                            stok_fisik: targetVal,
+                        }),
+                    });
+
+                    const json = await res.json();
+
+                    if (!res.ok || !json.success) {
+                        const errMsg = json.errors?.stok_fisik?.[0] || json.message || 'Gagal memperbarui stok fisik.';
+                        this.showToast('Gagal Menyimpan Stok', errMsg, 'error');
+                        return;
+                    }
+
+                    item.stok_fisik = targetVal;
+                    item.updated_at = 'Baru saja';
+                    this.showToast('Stok Diperbarui', `Stok ${item.sku} disimpan ke database menjadi ${item.stok_fisik} pcs.`);
+                } catch (err) {
+                    this.showToast('Kesalahan Jaringan', 'Tidak dapat terhubung ke server untuk menyimpan stok.', 'error');
+                }
             },
 
             // Modal Update Stok (AC #2 & AC #3)
@@ -906,20 +943,43 @@
                 this.validateStockValue();
             },
 
-            saveStockUpdate() {
+            async saveStockUpdate() {
                 if (!this.validateStockValue()) {
                     return;
                 }
 
-                // Update item di array lokal
-                const target = this.variants.find(v => v.id_varian === this.activeVariant.id_varian);
-                if (target) {
-                    target.stok_fisik = Number(this.newStockValue);
-                    target.updated_at = 'Baru saja';
-                }
+                try {
+                    const res = await fetch(`{{ url('/admin/variants') }}/${this.activeVariant.id_varian}`, {
+                        method: 'PATCH',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'X-CSRF-TOKEN': '{{ csrf_token() }}',
+                            'Accept': 'application/json',
+                        },
+                        body: JSON.stringify({
+                            stok_fisik: Number(this.newStockValue),
+                        }),
+                    });
 
-                this.closeStockModal();
-                this.showToast('Stok Berhasil Disimpan', `Stok fisik SKU ${this.activeVariant.sku} berhasil diubah menjadi ${this.newStockValue} pcs.`);
+                    const json = await res.json();
+
+                    if (!res.ok || !json.success) {
+                        const errMsg = json.errors?.stok_fisik?.[0] || json.message || 'Gagal memperbarui stok fisik.';
+                        this.showToast('Gagal Menyimpan Stok', errMsg, 'error');
+                        return;
+                    }
+
+                    const target = this.variants.find(v => v.id_varian === this.activeVariant.id_varian);
+                    if (target) {
+                        target.stok_fisik = Number(this.newStockValue);
+                        target.updated_at = 'Baru saja';
+                    }
+
+                    this.closeStockModal();
+                    this.showToast('Stok Berhasil Disimpan', json.message || `Stok fisik SKU ${this.activeVariant.sku} berhasil diubah menjadi ${this.newStockValue} pcs.`);
+                } catch (err) {
+                    this.showToast('Kesalahan Jaringan', 'Tidak dapat terhubung ke server untuk menyimpan stok.', 'error');
+                }
             },
 
             // Modal Tambah Varian (AC #1 & AC #3)
@@ -983,29 +1043,84 @@
                        this.newVariantForm.stok_fisik >= 0;
             },
 
-            submitNewVariant() {
+            async submitNewVariant() {
                 if (!this.validateNewVariantStock()) return;
 
-                const prod = this.products.find(p => p.id_produk === Number(this.newVariantForm.produk_id));
-                const newId = this.variants.length ? Math.max(...this.variants.map(v => v.id_varian)) + 1 : 1;
+                try {
+                    const res = await fetch(`{{ route('admin.variants.store') }}`, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'X-CSRF-TOKEN': '{{ csrf_token() }}',
+                            'Accept': 'application/json',
+                        },
+                        body: JSON.stringify({
+                            produk_id: Number(this.newVariantForm.produk_id),
+                            warna: this.newVariantForm.warna,
+                            ukuran: this.newVariantForm.ukuran,
+                            stok_fisik: Number(this.newVariantForm.stok_fisik),
+                        }),
+                    });
 
-                const newObj = {
-                    id_varian: newId,
-                    produk_id: this.newVariantForm.produk_id,
-                    nama_produk: prod ? prod.nama_produk : 'Produk Fervent',
-                    sku: this.previewSku,
-                    warna: this.newVariantForm.warna,
-                    warna_hex: this.newVariantForm.warna_hex,
-                    ukuran: this.newVariantForm.ukuran,
-                    stok_fisik: Number(this.newVariantForm.stok_fisik),
-                    harga: 489000,
-                    kategori: 'Outerwear',
-                    updated_at: 'Baru saja',
-                };
+                    const json = await res.json();
 
-                this.variants.unshift(newObj);
-                this.closeAddModal();
-                this.showToast('Varian Berhasil Ditambahkan', `SKU ${newObj.sku} telah ditambahkan dengan stok ${newObj.stok_fisik} pcs.`);
+                    if (!res.ok || !json.success) {
+                        const firstError = json.errors ? Object.values(json.errors)[0]?.[0] : null;
+                        this.showToast('Gagal Menambah Varian', firstError || json.message || 'Gagal menyimpan varian ke database.', 'error');
+                        return;
+                    }
+
+                    const created = json.data || {};
+                    const prod = this.products.find(p => p.id_produk === Number(this.newVariantForm.produk_id));
+
+                    const newObj = {
+                        id_varian: created.id_varian,
+                        produk_id: Number(this.newVariantForm.produk_id),
+                        nama_produk: created.produk?.nama_produk || (prod ? prod.nama_produk : 'Produk Fervent'),
+                        sku: this.previewSku + '-' + created.id_varian,
+                        warna: this.newVariantForm.warna,
+                        warna_hex: this.newVariantForm.warna_hex,
+                        ukuran: this.newVariantForm.ukuran,
+                        stok_fisik: Number(this.newVariantForm.stok_fisik),
+                        harga: Number(created.produk?.harga_dasar || 0),
+                        kategori: created.produk?.kategori?.nama_kategori || 'Umum',
+                        updated_at: 'Baru saja',
+                    };
+
+                    this.variants.unshift(newObj);
+                    this.closeAddModal();
+                    this.showToast('Varian Berhasil Ditambahkan', json.message || `SKU ${newObj.sku} telah disimpan ke database.`);
+                } catch (err) {
+                    this.showToast('Kesalahan Jaringan', 'Tidak dapat terhubung ke server untuk menyimpan varian.', 'error');
+                }
+            },
+
+            async deleteVariant(item) {
+                if (!confirm(`Hapus varian ${item.sku} (${item.warna} - ${item.ukuran}) secara permanen?`)) {
+                    return;
+                }
+
+                try {
+                    const res = await fetch(`{{ url('/admin/variants') }}/${item.id_varian}`, {
+                        method: 'DELETE',
+                        headers: {
+                            'X-CSRF-TOKEN': '{{ csrf_token() }}',
+                            'Accept': 'application/json',
+                        },
+                    });
+
+                    const json = await res.json();
+
+                    if (!res.ok || !json.success) {
+                        this.showToast('Gagal Menghapus Varian', json.message || 'Varian gagal dihapus.', 'error');
+                        return;
+                    }
+
+                    this.variants = this.variants.filter(v => v.id_varian !== item.id_varian);
+                    this.showToast('Varian Dihapus', json.message || `Varian ${item.sku} telah dihapus dari database.`);
+                } catch (err) {
+                    this.showToast('Kesalahan Jaringan', 'Tidak dapat terhubung ke server untuk menghapus varian.', 'error');
+                }
             },
 
             // Interactive QA Demo: Test Negative Validation

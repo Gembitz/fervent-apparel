@@ -18,6 +18,7 @@ use App\Http\Controllers\HomeController;
 use App\Http\Controllers\LaporanController;
 use App\Http\Controllers\ProductController;
 use App\Http\Controllers\ProdukController;
+use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\RajaOngkirController;
 use App\Http\Controllers\ReturnController;
 use App\Http\Controllers\SaleController;
@@ -41,21 +42,13 @@ Route::get('/men', fn () => view('layout.age.men'))->name('men.index');
 Route::get('/collections-page', fn () => view('layout.age.collections'))->name('collections.index');
 Route::get('/cart', [CartController::class, 'index'])->name('cart.index');
 
-/*
-|--------------------------------------------------------------------------
-| Virtual Try-On AI (Decart Lucy V-TON Ephemeral Client Tokens)
-|--------------------------------------------------------------------------
-*/
-Route::get('/tryon/decart/status', [DecartTryOnController::class, 'status'])->name('tryon.decart.status');
-Route::post('/tryon/decart/token', [DecartTryOnController::class, 'token'])
-    ->middleware('throttle:20,1')
-    ->name('tryon.decart.token');
+// Men's Collection
+Route::get('/men', [ProductController::class, 'men'])->name('men.index');
 
-/*
-|--------------------------------------------------------------------------
-| Guest Authentication & Password Recovery Routes
-|--------------------------------------------------------------------------
-*/
+// Collections Page
+Route::get('/collections-page', [HomeController::class, 'collectionsPage'])->name('collections.index');
+
+// Autentikasi
 Route::middleware('guest')->group(function () {
     Route::get('/login', [AuthController::class, 'showLoginForm'])->name('login');
     Route::post('/login', [AuthController::class, 'login'])->name('login.post');
@@ -130,15 +123,13 @@ Route::middleware('auth')->group(function () {
     Route::delete('/favorites/{id}', [FavoritController::class, 'destroy'])->name('favorites.destroy');
 });
 
-/*
-|--------------------------------------------------------------------------
-| Owner & Admin: Financial Reports & Sales Statistics
-|--------------------------------------------------------------------------
-*/
-Route::get('/admin/reports', [LaporanController::class, 'index'])->name('admin.reports.index');
-Route::get('/admin/reports/export/excel', [LaporanController::class, 'exportExcel'])->name('admin.reports.export.excel');
-Route::get('/admin/reports/export/pdf', [LaporanController::class, 'exportPdf'])->name('admin.reports.export.pdf');
-Route::get('/owner/reports', [LaporanController::class, 'index'])->name('owner.reports.index');
+// ─── Owner & Admin: Laporan Keuangan & Statistik Penjualan (Terproteksi Auth + Admin) ───
+Route::middleware(['auth', 'admin'])->group(function () {
+    Route::get('/admin/reports', [LaporanController::class, 'index'])->name('admin.reports.index');
+    Route::get('/admin/reports/export/excel', [LaporanController::class, 'exportExcel'])->name('admin.reports.export.excel');
+    Route::get('/admin/reports/export/pdf', [LaporanController::class, 'exportPdf'])->name('admin.reports.export.pdf');
+    Route::get('/owner/reports', [LaporanController::class, 'index'])->name('owner.reports.index');
+});
 
 /*
 |--------------------------------------------------------------------------
@@ -148,6 +139,7 @@ Route::get('/owner/reports', [LaporanController::class, 'index'])->name('owner.r
 Route::middleware(['auth', 'admin'])->prefix('admin')->group(function () {
     Route::get('/', [AdminDashboardController::class, 'index'])->name('admin.dashboard');
     Route::get('/dashboard', [AdminDashboardController::class, 'index'])->name('admin.dashboard.alias');
+    Route::get('/', [ProdukController::class, 'dashboard']);
 
     // Manajemen Produk & Diskon
     Route::resource('products', ProdukController::class)->names([
@@ -206,11 +198,24 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->group(function () {
     Route::put('/settings', [AdminPengaturanController::class, 'update'])->name('admin.settings.update');
 });
 
-/*
-|--------------------------------------------------------------------------
-| RajaOngkir Web Shipping Cost Endpoints
-|--------------------------------------------------------------------------
-*/
+// Profile & Order/Location Management
+Route::middleware('auth')->group(function () {
+    Route::get('/profile', [ProfileController::class, 'index'])->name('profile');
+
+    // Cart & Checkout Routes (Wajib Login)
+    Route::get('/checkout', [CartController::class, 'checkout'])->name('checkout');
+    Route::post('/checkout/process', [CheckoutController::class, 'store'])->name('checkout.process');
+    Route::get('/checkout/status/{id}', [CheckoutController::class, 'checkStatus'])->name('checkout.status');
+    Route::get('/checkout/success/{id?}', [CheckoutController::class, 'success'])->name('checkout.success');
+    Route::post('/cart/add', [CartController::class, 'addToCart'])->name('cart.add');
+    Route::post('/cart/update', [CartController::class, 'updateCart'])->name('cart.update');
+    Route::post('/cart/remove', [CartController::class, 'removeFromCart'])->name('cart.remove');
+});
+
+// Keranjang belanja - redirect ke login jika belum login
+Route::get('/cart', [CartController::class, 'index'])->name('cart.index');
+
+// RajaOngkir Web Routes
 Route::prefix('rajaongkir')->group(function () {
     Route::get('/provinces', [RajaOngkirController::class, 'getProvinces'])->name('rajaongkir.provinces');
     Route::get('/cities/{provinceId}', [RajaOngkirController::class, 'getCities'])->name('rajaongkir.cities');

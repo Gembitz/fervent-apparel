@@ -35,7 +35,7 @@ class WebAuthTest extends TestCase
 
     public function test_user_can_register_via_web_form_and_login(): void
     {
-        $email = 'newuser_' . uniqid() . '@example.com';
+        $email = 'newuser_' . uniqid() . '@gmail.com';
         $password = 'Secret123!';
 
         // 1. Submit registrasi akun baru

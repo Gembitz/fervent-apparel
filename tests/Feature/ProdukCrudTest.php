@@ -73,8 +73,8 @@ class ProdukCrudTest extends TestCase
 
         $response->assertStatus(200)
             ->assertJsonPath('success', true)
-            ->assertJsonCount(1, 'data')
-            ->assertJsonPath('data.0.nama_produk', 'Oversized Cotton Tee');
+            ->assertJsonCount(1, 'data.data')
+            ->assertJsonPath('data.data.0.nama_produk', 'Oversized Cotton Tee');
     }
 
     public function test_admin_can_create_produk_with_varian_skus(): void

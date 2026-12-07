@@ -181,6 +181,48 @@ class SaleAndProductConnectivityTest extends TestCase
     }
 
     /**
+<<<<<<< HEAD
+     * Test toast di halaman utama menggunakan textContent (aman dari injeksi HTML/XSS).
+     */
+    public function test_homepage_toast_uses_safe_text_content_instead_of_inner_html(): void
+    {
+        $response = $this->get(route('home'));
+
+        $response->assertStatus(200);
+        $response->assertDontSee('toast.innerHTML', false);
+        $response->assertSee('msgSpan.textContent = msg', false);
+    }
+
+    /**
+     * Test halaman /men, /collections/men, /collections-page, /admin, dan review deterministik di /collections.
+     */
+    public function test_mvc_routes_and_deterministic_reviews_work(): void
+    {
+        $menRes = $this->get(route('men.index'));
+        $menRes->assertStatus(200);
+        $menRes->assertViewHas('menProducts');
+
+        $collectionsMenRes = $this->get('/collections/men');
+        $collectionsMenRes->assertStatus(200);
+        $collectionsMenRes->assertViewHas('menProducts');
+
+        $collectionsPageRes = $this->get(route('collections.index'));
+        $collectionsPageRes->assertStatus(200);
+
+        $admin = User::factory()->create(['role' => 'admin']);
+        $adminRes = $this->actingAs($admin)->get('/admin');
+        $adminRes->assertRedirect(route('admin.products.index'));
+
+        $firstCollections = $this->get(route('products.index'));
+        $secondCollections = $this->get(route('products.index'));
+        $firstCollections->assertStatus(200);
+        $secondCollections->assertStatus(200);
+
+        $firstProducts = $firstCollections->viewData('products');
+        $secondProducts = $secondCollections->viewData('products');
+        $this->assertNotEmpty($firstProducts);
+        $this->assertSame($firstProducts[0]['reviews'], $secondProducts[0]['reviews']);
+=======
      * Test halaman keranjang belanja otomatis ter-reset (kosong) ketika pengguna logout.
      */
     public function test_cart_resets_when_user_logs_out(): void
@@ -269,6 +311,7 @@ class SaleAndProductConnectivityTest extends TestCase
         $response->assertSee('autoplay', false);
         $response->assertSee('loop', false);
         $response->assertDontSee('photo-1515886657613-9f3515b0c78f', false);
+>>>>>>> 71a9c440aa3728717a19a681ca6e72de89f2171e
     }
 
     /**

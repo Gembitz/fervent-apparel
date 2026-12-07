@@ -62,4 +62,12 @@ class HomeController extends Controller
             return [];
         }
     }
+
+    /**
+     * Menampilkan halaman katalog collections statis.
+     */
+    public function collectionsPage()
+    {
+        return view('layout.age.collections');
+    }
 }

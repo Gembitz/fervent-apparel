@@ -8,9 +8,11 @@ use Tests\TestCase;
 
 class AuthApiTest extends TestCase
 {
+    use RefreshDatabase;
+
     public function test_user_can_register_with_valid_data(): void
     {
-        $uniqueEmail = 'test_' . uniqid() . '@example.com';
+        $uniqueEmail = 'test_' . uniqid() . '@gmail.com';
         $payload = [
             'name' => 'Tester User',
             'email' => $uniqueEmail,
@@ -29,10 +31,12 @@ class AuthApiTest extends TestCase
                     'token',
                     'token_type',
                 ],
-            ]);
+            ])
+            ->assertJsonPath('data.user.role', 'pelanggan');
 
         $this->assertDatabaseHas('users', [
             'email' => $uniqueEmail,
+            'role' => 'pelanggan',
         ]);
     }
 
@@ -40,7 +44,7 @@ class AuthApiTest extends TestCase
     {
         $payload = [
             'name' => 'Weak Pass User',
-            'email' => 'weak_' . uniqid() . '@example.com',
+            'email' => 'weak_' . uniqid() . '@gmail.com',
             'password' => '123',
             'password_confirmation' => '123',
         ];
@@ -53,7 +57,7 @@ class AuthApiTest extends TestCase
 
     public function test_user_can_login_and_logout(): void
     {
-        $uniqueEmail = 'login_' . uniqid() . '@example.com';
+        $uniqueEmail = 'login_' . uniqid() . '@gmail.com';
         $password = 'Secret123!';
 
         $this->postJson('/api/auth/register', [
@@ -61,7 +65,7 @@ class AuthApiTest extends TestCase
             'email' => $uniqueEmail,
             'password' => $password,
             'password_confirmation' => $password,
-        ]);
+        ])->assertStatus(201);
 
         $loginResponse = $this->postJson('/api/auth/login', [
             'email' => $uniqueEmail,
