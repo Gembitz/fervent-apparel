@@ -91,6 +91,40 @@
         border: 2px solid #ffffff;
         box-shadow: 0 1px 3px rgba(0,0,0,0.3);
     }
+    /* Cegah tombol ekstensi browser Try-On eksternal menumpuk di kartu katalog */
+    anywear-button,
+    [data-anywear],
+    [class*="anywear-btn"],
+    [class*="anywear-tryon"],
+    [id*="anywear"]:not(#anywear-local-widget):not(#anywear-local-widget *) {
+        display: none !important;
+        visibility: hidden !important;
+        pointer-events: none !important;
+    }
 </style>
+<script>
+    (function () {
+        function hideExtensionTryOnButtons() {
+            document.querySelectorAll('button, a, div, span').forEach(function (el) {
+                if (el.closest('#anywear-local-widget') || el.hasAttribute('data-fervent-tryon')) return;
+                if (el.children.length <= 2) {
+                    const txt = (el.textContent || '').replace(/\s+/g, ' ').trim();
+                    if (txt === 'Try On' || txt === '✨ Try On') {
+                        el.style.setProperty('display', 'none', 'important');
+                    }
+                }
+            });
+        }
+        document.addEventListener('DOMContentLoaded', function () {
+            hideExtensionTryOnButtons();
+            if (typeof MutationObserver !== 'undefined' && document.body) {
+                new MutationObserver(hideExtensionTryOnButtons).observe(document.body, {
+                    childList: true,
+                    subtree: true
+                });
+            }
+        });
+    })();
+</script>
 @stack('styles')
 @stack('head')

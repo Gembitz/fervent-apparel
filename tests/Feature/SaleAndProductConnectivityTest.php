@@ -6,7 +6,9 @@ use App\Models\Kategori;
 use App\Models\Produk;
 use App\Models\User;
 use App\Models\VarianSku;
+use App\Support\VideoUrlResolver;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
 class SaleAndProductConnectivityTest extends TestCase
@@ -310,5 +312,45 @@ class SaleAndProductConnectivityTest extends TestCase
         $response->assertSee('loop', false);
         $response->assertDontSee('photo-1515886657613-9f3515b0c78f', false);
 >>>>>>> 71a9c440aa3728717a19a681ca6e72de89f2171e
+    }
+
+    /**
+     * Test kartu katalog bersih dari tombol Virtual Try-On (hanya tersedia di halaman detail produk)
+     * dan resolver tautan video Pinterest menghasilkan MP4 langsung.
+     */
+    public function test_virtual_tryon_only_appears_on_product_detail_and_pinterest_video_resolves_to_mp4(): void
+    {
+        $this->get(route('home'))
+            ->assertStatus(200)
+            ->assertDontSee('anywear.decart.ai/widget', false)
+            ->assertDontSee('<span>Virtual Try-On</span>', false);
+
+        $this->get('/collections/women')
+            ->assertStatus(200)
+            ->assertDontSee('<span>Virtual Try-On</span>', false);
+
+        $this->get('/men')
+            ->assertStatus(200)
+            ->assertDontSee('<span>Virtual Try-On</span>', false);
+
+        $this->get(route('sale.index'))
+            ->assertStatus(200)
+            ->assertDontSee('<span>Virtual Try-On</span>', false);
+
+        $produk = Produk::where('status', 'active')->firstOrFail();
+        $this->get(route('products.show', $produk->slug))
+            ->assertStatus(200)
+            ->assertSee('<span>Virtual Try-On</span>', false)
+            ->assertDontSee('anywear.decart.ai/widget', false);
+
+        Http::fake([
+            'pin.it/*' => Http::response(
+                '<meta property="og:video" content="https://v1.pinimg.com/videos/iht/expMp4/demo/clip_720w.mp4">',
+                200
+            ),
+        ]);
+
+        $resolved = VideoUrlResolver::resolve('https://pin.it/abc123');
+        $this->assertSame('https://v1.pinimg.com/videos/iht/expMp4/demo/clip_720w.mp4', $resolved);
     }
 }

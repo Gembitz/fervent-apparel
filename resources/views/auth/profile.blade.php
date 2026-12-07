@@ -337,6 +337,7 @@
                                     </div>
                                     <div class="text-right shrink-0 space-y-1.5">
                                         <span class="font-bold text-xs sm:text-sm text-[#1B2A4A] block" x-text="item.priceFormatted"></span>
+                                        {{-- [PRESENTASI - ULASAN DI PROFIL] Tombol Beri Ulasan muncul hanya jika order sah & produk belum pernah diulas --}}
                                         <template x-if="order.canReviewOrder && item.produk_id && !item.has_reviewed">
                                             <button
                                                 type="button"
@@ -1430,6 +1431,7 @@
             orders: @json($formattedOrders ?? []),
 
             async init() {
+                // [PRESENTASI - HINDARI MEMORY LEAK] Watcher ditaruh di init() agar terdaftar 1x saja, bukan saat modal dibuka berulang
                 // Inisialisasi daftar alamat
                 if (this.addresses.length > 0) {
                     const idx = this.addresses.findIndex(a => a.is_utama);

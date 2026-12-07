@@ -110,6 +110,7 @@
                 <div class="lg:col-span-5 flex flex-col-reverse md:flex-row gap-4">
                     {{-- Desktop Vertical Thumbnails --}}
                     <div class="hidden md:flex flex-col gap-3 shrink-0 w-20">
+                        {{-- [PRESENTASI - VIDEO AUTOPLAY LOOP] Wajib muted + playsinline agar browser izinkan autoplay, plus fallback @ended --}}
                         @if(!empty($produk?->video_url))
                             <button
                                 type="button"
@@ -154,6 +155,7 @@
                                 : 'transform: scale(1); transform-origin: center center; transition: transform 0.3s ease-out;'"
                         >
 
+                        {{-- [PRESENTASI - VIDEO AUTOPLAY LOOP] Wajib muted + playsinline agar browser izinkan autoplay, plus fallback @ended --}}
                         @if(!empty($produk?->video_url))
                             <video
                                 x-ref="productVideo"
@@ -165,7 +167,10 @@
                                 loop
                                 playsinline
                                 preload="auto"
-                                class="w-full h-full object-contain bg-black pointer-events-auto"
+                                disablePictureInPicture
+                                @canplay="if (activeImageIndex === 'video') playProductVideo()"
+                                @ended="if (activeImageIndex === 'video') { $el.currentTime = 0; $el.play().catch(() => {}); }"
+                                class="w-full h-full object-cover bg-black pointer-events-auto"
                             ></video>
                         @endif
 
@@ -250,6 +255,7 @@
 
                     {{-- Mobile Horizontal Thumbnails Strip --}}
                     <div class="flex md:hidden gap-2 overflow-x-auto pb-2 scrollbar-none">
+                        {{-- [PRESENTASI - VIDEO AUTOPLAY LOOP] Wajib muted + playsinline agar browser izinkan autoplay, plus fallback @ended --}}
                         @if(!empty($produk?->video_url))
                             <button
                                 type="button"
@@ -293,9 +299,9 @@
                             <div class="flex items-center gap-1.5">
                                 <button
                                     type="button"
-                                    @click="wishlisted = !wishlisted; triggerToast(wishlisted ? 'Ditambahkan ke Favorit' : 'Dihapus dari Favorit')"
-                                    class="p-2 rounded-full text-slate-500 hover:text-red-500 hover:bg-slate-100 transition"
-                                    title="Simpan ke Wishlist"
+                                    @click="toggleFavorite({{ (int) ($product['id'] ?? 0) }}).then(state => { if (state !== null) { wishlisted = state; triggerToast(state ? 'Ditambahkan ke Favorit' : 'Dihapus dari Favorit'); } })"
+                                    class="p-2 rounded-full text-slate-500 hover:text-red-500 hover:bg-slate-100 transition cursor-pointer"
+                                    title="Simpan ke Favorit"
                                 >
                                     <svg class="w-5 h-5 transition-transform duration-200" :class="wishlisted ? 'fill-red-500 text-red-500 scale-110' : 'fill-none'" stroke="currentColor" viewBox="0 0 24 24">
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"/>
@@ -742,6 +748,7 @@
                                     </div>
 
                                     <div>
+                                        {{-- [PRESENTASI & LIVE CODING - VALIDASI ULASAN] Rating 1-5 & komentar opsional maks 500 karakter (+ counter real-time) --}}
                                         <div class="flex items-center justify-between mb-1.5">
                                             <label for="komentar" class="text-xs font-bold uppercase tracking-wider text-slate-700">
                                                 Komentar (Opsional)
@@ -802,6 +809,7 @@
                                     <span class="text-xs font-bold text-slate-700">{{ $rev['title'] }}</span>
                                 </div>
 
+                                {{-- [PRESENTASI - ANTI XSS] Pakai {{ $rev['comment'] }} (bukan {!! !!}) supaya skrip HTML berbahaya otomatis ter-escape --}}
                                 @if(!empty($rev['comment']))
                                     <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">{{ $rev['comment'] }}</p>
                                 @else
@@ -1074,7 +1082,7 @@ function productDetail() {
         reviewComment: @js(old('komentar', '')),
         sizeGuideOpen: false,
         lightboxOpen: false,
-        wishlisted: false,
+        wishlisted: @js(auth()->check() && \App\Models\Favorit::where('user_id', auth()->id())->where('produk_id', (int) ($product['id'] ?? 0))->exists()),
         toastMessage: '',
         showToast: false,
         init() {
@@ -1089,10 +1097,18 @@ function productDetail() {
             const vid = this.$refs.productVideo;
             if (!vid) return;
             vid.muted = true;
+            vid.defaultMuted = true;
             vid.loop = true;
+            vid.playsInline = true;
+            if (!vid.paused) return;
             const playPromise = vid.play();
             if (playPromise && typeof playPromise.catch === 'function') {
-                playPromise.catch(() => {});
+                playPromise.catch(() => {
+                    setTimeout(() => {
+                        vid.muted = true;
+                        vid.play().catch(() => {});
+                    }, 200);
+                });
             }
         },
         selectVideo() {

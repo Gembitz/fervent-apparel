@@ -70,7 +70,7 @@ class Produk extends Model
         }
 
         if (str_starts_with($this->video, 'http://') || str_starts_with($this->video, 'https://')) {
-            return $this->video;
+            return \App\Support\VideoUrlResolver::resolve($this->video);
         }
 
         return Storage::url($this->video);
@@ -175,5 +175,13 @@ class Produk extends Model
     public function ulasanProduks(): HasMany
     {
         return $this->hasMany(UlasanProduk::class, 'produk_id', 'id_produk')->latest('id_ulasan');
+    }
+
+    /**
+     * Relasi ke Daftar Favorit Pengguna
+     */
+    public function favorits(): HasMany
+    {
+        return $this->hasMany(Favorit::class, 'produk_id', 'id_produk');
     }
 }
