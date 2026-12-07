@@ -110,12 +110,23 @@
                 <div class="lg:col-span-5 flex flex-col-reverse md:flex-row gap-4">
                     {{-- Desktop Vertical Thumbnails --}}
                     <div class="hidden md:flex flex-col gap-3 shrink-0 w-20">
+                        @if(!empty($produk?->video_url))
+                            <button
+                                type="button"
+                                @click="selectVideo()"
+                                class="relative aspect-[3/4] w-full rounded-xl overflow-hidden border-2 transition-all duration-200 bg-[#1B2A4A] text-white flex flex-col items-center justify-center gap-1 cursor-pointer"
+                                :class="activeImageIndex === 'video' ? 'border-[#2563EB] shadow-md ring-2 ring-[#2563EB]/30' : 'border-slate-200 opacity-85 hover:opacity-100'"
+                                title="Putar Video Produk (Autoplay & Loop)"
+                            >
+                                <span class="w-7 h-7 rounded-full bg-white/20 flex items-center justify-center text-xs">▶</span>
+                                <span class="text-[9px] font-extrabold uppercase tracking-wider">Video</span>
+                            </button>
+                        @endif
                         <template x-for="(img, idx) in images" :key="idx">
                             <button
                                 type="button"
-                                @click="activeImageIndex = idx"
-                                @mouseover="activeImageIndex = idx"
-                                class="relative aspect-[3/4] w-full rounded-xl overflow-hidden border-2 transition-all duration-200 bg-slate-50"
+                                @click="selectImage(idx)"
+                                class="relative aspect-[3/4] w-full rounded-xl overflow-hidden border-2 transition-all duration-200 bg-slate-50 cursor-pointer"
                                 :class="activeImageIndex === idx ? 'border-[#1B2A4A] shadow-md ring-2 ring-[#1B2A4A]/20' : 'border-slate-200 hover:border-slate-400 opacity-70 hover:opacity-100'"
                             >
                                 <img :src="img" :alt="'Thumbnail ' + (idx + 1)" class="w-full h-full object-cover object-center">
@@ -125,13 +136,15 @@
 
                     {{-- Main Picture Display with In-Frame Smooth Cursor Zoom & Lightbox --}}
                     <div
-                        class="relative flex-1 aspect-[3/4] rounded-2xl overflow-hidden bg-slate-50 border border-slate-100 group select-none cursor-crosshair"
-                        @mouseenter="isZooming = true"
+                        class="relative flex-1 aspect-[3/4] rounded-2xl overflow-hidden bg-slate-50 border border-slate-100 group select-none"
+                        :class="activeImageIndex === 'video' ? 'cursor-default bg-black' : 'cursor-crosshair'"
+                        @mouseenter="if (activeImageIndex !== 'video') isZooming = true"
                         @mouseleave="isZooming = false; zoomX = 50; zoomY = 50;"
-                        @mousemove="handleZoom($event)"
+                        @mousemove="if (activeImageIndex !== 'video') handleZoom($event)"
                     >
                         {{-- Active Main Image with Cursor-Following Magnification Zoom --}}
                         <img
+                            x-show="activeImageIndex !== 'video'"
                             :src="images[activeImageIndex] || '{{ $produk->gambar_url ?? $product['image'] }}'"
                             alt="{{ $produk->nama_produk ?? $product['name'] }}"
                             @click="lightboxOpen = true; resetModalZoom();"
@@ -141,8 +154,41 @@
                                 : 'transform: scale(1); transform-origin: center center; transition: transform 0.3s ease-out;'"
                         >
 
+                        @if(!empty($produk?->video_url))
+                            <video
+                                x-ref="productVideo"
+                                x-show="activeImageIndex === 'video'"
+                                src="{{ $produk->video_url }}"
+                                controls
+                                autoplay
+                                muted
+                                loop
+                                playsinline
+                                preload="auto"
+                                class="w-full h-full object-contain bg-black pointer-events-auto"
+                            ></video>
+                        @endif
+
+                        {{-- Top Floating + Virtual Try-On Button (Persis Video Anywear) --}}
+                        <div class="absolute top-4 left-4 z-20">
+                            <button
+                                type="button"
+                                @click.stop="$dispatch('anywear-tryon', {
+                                    name: '{{ addslashes($produk->nama_produk ?? $product['name'] ?? 'FERVENT Product') }}',
+                                    image: '{{ $product['image'] ?? ($produk?->foto_utama_url ?? '') }}',
+                                    brand: '{{ addslashes($produk->brand ?? $product['brand'] ?? 'FERVENT') }}',
+                                    price: '{{ number_format($produk->harga_dasar ?? $product['price'] ?? 0, 0, ',', '.') }}',
+                                    url: window.location.href
+                                })"
+                                class="bg-white/95 hover:bg-white text-slate-900 px-3.5 py-1.5 rounded-full text-xs font-bold tracking-tight shadow-md hover:shadow-lg border border-slate-200/90 flex items-center gap-1.5 transition-all duration-200 hover:scale-105 active:scale-95 cursor-pointer backdrop-blur-xs group"
+                            >
+                                <span class="text-xs font-bold leading-none text-slate-800 group-hover:rotate-90 transition-transform duration-200">+</span>
+                                <span>Virtual Try-On</span>
+                            </button>
+                        </div>
+
                         {{-- Floating Badges --}}
-                        <div class="absolute top-4 left-4 flex flex-col gap-2 pointer-events-none z-10">
+                        <div class="absolute top-14 left-4 flex flex-col gap-2 pointer-events-none z-10">
                             {{-- 100% Original Badge --}}
                             <span class="inline-flex items-center gap-1.5 bg-[#0F172A]/90 backdrop-blur-md text-amber-300 border border-amber-400/40 text-[10px] font-bold tracking-widest uppercase px-3 py-1 rounded-full shadow-lg">
                                 <svg class="w-3.5 h-3.5 text-amber-300" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M6.267 3.455a3.066 3.066 0 001.745-.723 3.066 3.066 0 013.976 0 3.066 3.066 0 001.745.723 3.066 3.066 0 012.812 2.812c.051.643.304 1.254.723 1.745a3.066 3.066 0 010 3.976 3.066 3.066 0 00-.723 1.745 3.066 3.066 0 01-2.812 2.812 3.066 3.066 0 00-1.745.723 3.066 3.066 0 01-3.976 0 3.066 3.066 0 00-1.745-.723 3.066 3.066 0 01-2.812-2.812zm7.44 5.252a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/></svg>
@@ -164,9 +210,9 @@
                             </span>
                         @endif
 
-                        {{-- Zoom Status Badge (Appears when hovering) --}}
+                        {{-- Zoom Status Badge (Appears when hovering image) --}}
                         <div
-                            x-show="isZooming"
+                            x-show="isZooming && activeImageIndex !== 'video'"
                             x-cloak
                             x-transition:enter="transition ease-out duration-150"
                             x-transition:enter-start="opacity-0 translate-y-1"
@@ -177,10 +223,10 @@
                             <span>ZOOM 2.4X AKTIF</span>
                         </div>
 
-                        {{-- Bottom Floating Elements (Counter & Expand Button) --}}
-                        <div class="absolute bottom-4 inset-x-4 flex items-center justify-between z-10 pointer-events-none">
+                        {{-- Bottom Floating Elements (Counter & Expand Button — hanya saat menampilkan foto) --}}
+                        <div x-show="activeImageIndex !== 'video'" class="absolute bottom-4 inset-x-4 flex items-center justify-between z-10 pointer-events-none">
                             <div class="bg-black/60 backdrop-blur-md text-white text-[10px] font-semibold px-2.5 py-1 rounded-full">
-                                <span x-text="activeImageIndex + 1"></span> / <span x-text="images.length"></span>
+                                <span x-text="(typeof activeImageIndex === 'number' ? activeImageIndex + 1 : 1)"></span> / <span x-text="images.length"></span>
                             </div>
 
                             <div class="flex items-center gap-2">
@@ -204,10 +250,21 @@
 
                     {{-- Mobile Horizontal Thumbnails Strip --}}
                     <div class="flex md:hidden gap-2 overflow-x-auto pb-2 scrollbar-none">
+                        @if(!empty($produk?->video_url))
+                            <button
+                                type="button"
+                                @click="selectVideo()"
+                                class="relative aspect-[3/4] w-14 shrink-0 rounded-lg overflow-hidden border-2 transition flex flex-col items-center justify-center bg-[#1B2A4A] text-white"
+                                :class="activeImageIndex === 'video' ? 'border-[#2563EB] ring-2 ring-[#2563EB]/30' : 'border-slate-700 opacity-90'"
+                            >
+                                <span class="text-xs">▶</span>
+                                <span class="text-[8px] font-bold uppercase tracking-wider mt-0.5">Video</span>
+                            </button>
+                        @endif
                         <template x-for="(img, idx) in images" :key="idx">
                             <button
                                 type="button"
-                                @click="activeImageIndex = idx"
+                                @click="selectImage(idx)"
                                 class="relative aspect-[3/4] w-14 shrink-0 rounded-lg overflow-hidden border-2 transition"
                                 :class="activeImageIndex === idx ? 'border-[#1B2A4A] ring-2 ring-[#1B2A4A]/20' : 'border-slate-200 opacity-60'"
                             >
@@ -419,8 +476,31 @@
                             </div>
                         </div>
 
-                        {{-- ACTION BUTTONS: Add to Bag & Buy Now --}}
+                        {{-- ACTION BUTTONS: Add to Bag, Buy Now & AI Try-On --}}
                         <div class="space-y-3 mb-6">
+                            {{-- AI Virtual Try-On Button --}}
+                            <div>
+                                <button
+                                    type="button"
+                                    @click="$dispatch('open-ai-tryon', {
+                                        name: '{{ addslashes($produk->nama_produk ?? $product['name'] ?? 'FERVENT Product') }}',
+                                        image: '{{ $product['image'] ?? ($produk?->foto_utama_url ?? '') }}',
+                                        brand: '{{ addslashes($produk->brand ?? $product['brand'] ?? 'FERVENT') }}',
+                                        price: '{{ number_format($produk->harga_dasar ?? $product['price'] ?? 0, 0, ',', '.') }}',
+                                        url: window.location.href
+                                    })"
+                                    class="w-full py-3.5 px-6 rounded-2xl text-xs font-black uppercase tracking-wider transition-all duration-300 flex items-center justify-center gap-2.5 cursor-pointer shadow-lg border border-indigo-400/50 bg-gradient-to-r from-[#0F172A] via-[#1B2A4A] to-blue-900 text-white hover:from-indigo-900 hover:to-blue-800 hover:scale-[1.01] active:scale-[0.99]"
+                                >
+                                    <span class="inline-flex items-center justify-center w-5 h-5 rounded-full bg-gradient-to-tr from-amber-400 to-rose-400 text-slate-900 font-black text-[11px] animate-pulse shadow-sm">
+                                        ✨
+                                    </span>
+                                    <span>Coba Baju Real-Time (AI Fitting Room)</span>
+                                    <span class="text-[10px] bg-white/10 text-cyan-300 px-2 py-0.5 rounded-full border border-white/20 hidden sm:inline font-mono">
+                                        Live Webcam
+                                    </span>
+                                </button>
+                            </div>
+
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                                 {{-- Primary CTA: Tambah ke Bag --}}
                                 <a
@@ -878,7 +958,8 @@
 <script>
 function productDetail() {
     return {
-        activeImageIndex: 0,
+        hasVideo: @js(!empty($produk?->video_url)),
+        activeImageIndex: @js(!empty($produk?->video_url) ? 'video' : 0),
         images: @js($gallery),
         variants: @js($variantData),
         selectedSize: '{{ $defaultSize }}',
@@ -890,6 +971,33 @@ function productDetail() {
         wishlisted: false,
         toastMessage: '',
         showToast: false,
+        init() {
+            if (this.hasVideo && this.activeImageIndex === 'video') {
+                this.$nextTick(() => this.playProductVideo());
+            }
+        },
+        playProductVideo() {
+            const vid = this.$refs.productVideo;
+            if (!vid) return;
+            vid.muted = true;
+            vid.loop = true;
+            const playPromise = vid.play();
+            if (playPromise && typeof playPromise.catch === 'function') {
+                playPromise.catch(() => {});
+            }
+        },
+        selectVideo() {
+            this.activeImageIndex = 'video';
+            this.isZooming = false;
+            this.$nextTick(() => this.playProductVideo());
+        },
+        selectImage(idx) {
+            this.activeImageIndex = idx;
+            const vid = this.$refs.productVideo;
+            if (vid && !vid.paused) {
+                vid.pause();
+            }
+        },
         selectedCity: 'Jakarta Selatan',
         deliveryEstimates: {
             'Jakarta Selatan': 'Tiba Besok - Lusa (1-2 hari kerja)',

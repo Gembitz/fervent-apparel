@@ -121,13 +121,42 @@ class SaleAndProductConnectivityTest extends TestCase
     }
 
     /**
-     * Test halaman New Release (/new-release) dapat diakses.
+     * Test halaman New Release (/new-release) dapat diakses dan hanya menampilkan maksimal 10 produk paling baru ditambahkan.
      */
     public function test_new_release_page_loads(): void
     {
+        $kategori = Kategori::first() ?? Kategori::create(['nama_kategori' => 'Dresses']);
+
+        // Pastikan ada lebih dari 10 produk di database dan tambahkan 1 produk paling baru
+        for ($i = 1; $i <= 11; $i++) {
+            Produk::firstOrCreate(
+                ['sku' => 'NR-TEST-' . $i],
+                [
+                    'kategori_id' => $kategori->id_kategori,
+                    'nama_produk' => 'Koleksi Lama Ke-' . $i,
+                    'brand'       => 'FERVENT ATELIER',
+                    'harga_dasar' => 300000 + ($i * 10000),
+                    'status'      => 'active',
+                ]
+            );
+        }
+
+        $newestProduk = Produk::create([
+            'kategori_id' => $kategori->id_kategori,
+            'sku'         => 'NR-LATEST-999',
+            'nama_produk' => 'Jaket Editorial Terbaru Paling Akhir',
+            'brand'       => 'FERVENT STUDIO',
+            'harga_dasar' => 599000,
+            'status'      => 'active',
+        ]);
+
         $response = $this->get(route('new-release.index'));
 
         $response->assertStatus(200);
+        $response->assertSee($newestProduk->nama_produk);
+        $productsInView = $response->viewData('products');
+        $this->assertLessThanOrEqual(10, count($productsInView));
+        $this->assertEquals($newestProduk->id_produk, $productsInView[0]['id']);
     }
 
     /**
@@ -150,6 +179,7 @@ class SaleAndProductConnectivityTest extends TestCase
     }
 
     /**
+<<<<<<< HEAD
      * Test toast di halaman utama menggunakan textContent (aman dari injeksi HTML/XSS).
      */
     public function test_homepage_toast_uses_safe_text_content_instead_of_inner_html(): void
@@ -190,5 +220,95 @@ class SaleAndProductConnectivityTest extends TestCase
         $secondProducts = $secondCollections->viewData('products');
         $this->assertNotEmpty($firstProducts);
         $this->assertSame($firstProducts[0]['reviews'], $secondProducts[0]['reviews']);
+=======
+     * Test halaman keranjang belanja otomatis ter-reset (kosong) ketika pengguna logout.
+     */
+    public function test_cart_resets_when_user_logs_out(): void
+    {
+        $user = User::factory()->create();
+        $produk = Produk::where('status', 'active')->first();
+
+        // 1. User login & tambah produk ke keranjang
+        $this->actingAs($user)->postJson(route('cart.add'), [
+            'produk_id' => $produk->id_produk,
+            'quantity'  => 2,
+        ])->assertStatus(200);
+
+        $this->actingAs($user)->get(route('cart.index'))
+            ->assertStatus(200)
+            ->assertSee($produk->nama_produk);
+
+        // 2. User logout
+        $this->actingAs($user)->post(route('logout'));
+
+        // 3. Halaman keranjang harus kosong (0 item) dan tidak menyimpan item user sebelumnya
+        $this->get(route('cart.index'))
+            ->assertStatus(200)
+            ->assertSee('Keranjang Anda Kosong')
+            ->assertSee('Keranjang Belanja (0)')
+            ->assertDontSee($produk->nama_produk);
+    }
+
+    /**
+     * Test halaman Women tidak tercampur produk Men dan halaman Men tidak tercampur produk Women.
+     */
+    public function test_women_and_men_pages_strictly_separate_products_by_gender(): void
+    {
+        $womenResponse = $this->get('/collections/women');
+        $womenResponse->assertStatus(200);
+        $womenResponse->assertSee('Structured Azure Wrap Blazer');
+        $womenResponse->assertDontSee('Celana Chino Tapered Fit');
+        $womenResponse->assertDontSee('Blazer Structured Modern Fit');
+
+        // Verifikasi langsung data produk yang dikirim ke view Women tidak berisi produk Men
+        $womenProducts = collect($womenResponse->viewData('products'))->pluck('name')->all();
+        $this->assertContains('Structured Azure Wrap Blazer', $womenProducts);
+        $this->assertNotContains('Kemeja Oxford Premium Slim Fit', $womenProducts);
+        $this->assertNotContains('Celana Chino Tapered Fit', $womenProducts);
+
+        $menResponse = $this->get(route('men.index'));
+        $menResponse->assertStatus(200);
+        $menResponse->assertSee('Kemeja Oxford Premium Slim Fit');
+        $menResponse->assertSee('Kemeja Men');
+        $menResponse->assertDontSee('Structured Azure Wrap Blazer');
+    }
+
+    /**
+     * Test galeri foto produk hanya menampilkan foto utama + foto galeri manual (tanpa foto dummy acak)
+     * serta video produk dirender dengan autoplay & loop.
+     */
+    public function test_product_gallery_uses_manual_images_only_and_video_autoplays_with_loop(): void
+    {
+        $kategoriMen = Kategori::where('gender', 'men')->firstOrFail();
+
+        $produk = Produk::create([
+            'kategori_id'   => $kategoriMen->id_kategori,
+            'nama_produk'   => 'Denim Selvedge Manual Gallery',
+            'brand'         => 'FERVENT DENIM',
+            'sku'           => 'FRV-MEN-999',
+            'harga_dasar'   => 499000,
+            'status'        => 'active',
+            'gambar'        => 'https://example.com/main-jeans.jpg',
+            'galeri_gambar' => [
+                'https://example.com/back-jeans.jpg',
+                'https://example.com/detail-jeans.jpg',
+            ],
+            'video'         => 'https://example.com/jeans-lookbook.mp4',
+        ]);
+
+        // Pastikan gallery_images hanya berisi 3 foto (1 utama + 2 manual), tanpa foto dummy acak
+        $this->assertSame([
+            'https://example.com/main-jeans.jpg',
+            'https://example.com/back-jeans.jpg',
+            'https://example.com/detail-jeans.jpg',
+        ], $produk->gallery_images);
+
+        $response = $this->get(route('products.show', $produk->slug));
+        $response->assertStatus(200);
+        $response->assertSee('https://example.com/jeans-lookbook.mp4', false);
+        $response->assertSee('autoplay', false);
+        $response->assertSee('loop', false);
+        $response->assertDontSee('photo-1515886657613-9f3515b0c78f', false);
+>>>>>>> 71a9c440aa3728717a19a681ca6e72de89f2171e
     }
 }

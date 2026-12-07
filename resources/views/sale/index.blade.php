@@ -68,6 +68,24 @@
                             ⚡ Pengiriman Cepat Seluruh Indonesia
                         </span>
                     </div>
+
+                    {{-- AI Try-on Banner CTA Button --}}
+                    <div class="pt-3 flex items-center justify-center lg:justify-start">
+                        <button
+                            type="button"
+                            @click="$dispatch('open-ai-tryon', {
+                                name: 'Structured Azure Wrap Blazer Haute Edition',
+                                image: 'https://images.unsplash.com/photo-1584273143981-41c073dfe8f8?auto=format&fit=crop&w=700&h=933&q=85',
+                                brand: 'FERVENT ATELIER Official',
+                                price: '519.600',
+                                url: '{{ route('products.show', 'structured-azure-wrap-blazer-1') }}'
+                            })"
+                            class="px-5 py-2.5 rounded-2xl bg-gradient-to-r from-amber-400 via-rose-500 to-indigo-500 text-white font-black text-xs uppercase tracking-wider shadow-lg hover:shadow-2xl hover:scale-105 active:scale-95 transition-all flex items-center gap-2 cursor-pointer border border-white/20"
+                        >
+                            <span class="w-2 h-2 rounded-full bg-white animate-ping"></span>
+                            <span>✨ Coba Baju Real-Time (AI Fitting Room)</span>
+                        </button>
+                    </div>
                 </div>
 
                 {{-- Right: REAL-TIME COUNTDOWN TIMER (Jam, Menit, Detik) --}}
@@ -245,10 +263,11 @@
                             <button
                                 type="button"
                                 @click="claimVoucher({{ json_encode($voucher) }})"
-                                class="w-full py-2.5 px-3 rounded-xl text-xs font-bold uppercase tracking-wider transition-all duration-200 flex items-center justify-center gap-2 cursor-pointer shadow-xs active:scale-[0.98]"
+                                :disabled="isVoucherClaimed('{{ $voucher['code'] }}')"
+                                class="w-full py-2.5 px-3 rounded-xl text-xs font-bold uppercase tracking-wider transition-all duration-200 flex items-center justify-center gap-2 shadow-xs"
                                 :class="isVoucherClaimed('{{ $voucher['code'] }}')
-                                    ? 'bg-emerald-600 text-white shadow-sm hover:bg-emerald-700'
-                                    : 'bg-[#1B2A4A] text-white hover:bg-[#2563EB] shadow-md'"
+                                    ? 'bg-emerald-600/90 text-white shadow-sm cursor-not-allowed opacity-90'
+                                    : 'bg-[#1B2A4A] text-white hover:bg-[#2563EB] shadow-md cursor-pointer active:scale-[0.98]'"
                             >
                                 <template x-if="isVoucherClaimed('{{ $voucher['code'] }}')">
                                     <span class="flex items-center gap-1.5 truncate">
@@ -380,26 +399,56 @@
                                 >
                             </a>
 
+                            {{-- Button "+ Virtual Try-On" persis seperti di Video Anywear --}}
+                            <div class="absolute top-3 left-3 z-20">
+                                <button
+                                    type="button"
+                                    @click.prevent.stop="$dispatch('anywear-tryon', {
+                                        id: {{ $product['id'] }},
+                                        name: '{{ addslashes($product['name']) }}',
+                                        image: '{{ $product['image'] }}',
+                                        brand: '{{ addslashes($product['brand']) }}',
+                                        price: '{{ number_format($product['price'], 0, ',', '.') }}',
+                                        url: '{{ route('products.show', $product['slug']) }}'
+                                    })"
+                                    class="bg-white/95 hover:bg-white text-slate-900 px-3 py-1.5 rounded-full text-[11px] font-bold tracking-tight shadow-md hover:shadow-lg border border-slate-200/90 flex items-center gap-1.5 transition-all duration-200 hover:scale-105 active:scale-95 cursor-pointer backdrop-blur-xs group"
+                                    title="Coba Baju Ini Langsung di Kamera"
+                                >
+                                    <span class="text-xs font-bold leading-none text-slate-800 group-hover:rotate-90 transition-transform duration-200">+</span>
+                                    <span>Virtual Try-On</span>
+                                </button>
+                            </div>
+
                             {{-- Diskon Badge Utama --}}
-                            <div class="absolute top-3 left-3 flex flex-col gap-1 items-start">
-                                <span class="bg-[#DC2626] text-white text-xs font-black px-2.5 py-1 rounded-lg uppercase tracking-wider shadow-md">
+                            <div class="absolute top-12 left-3 flex flex-col gap-1 items-start z-10">
+                                <span class="bg-[#DC2626] text-white text-[10px] font-black px-2 py-0.5 rounded-md uppercase tracking-wider shadow-md">
                                     -{{ $product['discount_percent'] }}%
-                                </span>
-                                <span class="bg-black/75 backdrop-blur-xs text-white text-[9px] font-bold px-2 py-0.5 rounded uppercase tracking-wider">
-                                    {{ $product['badge'] }}
                                 </span>
                             </div>
 
                             {{-- Store Badge --}}
-                            <div class="absolute top-3 right-3 bg-white/90 backdrop-blur-xs text-[#1B2A4A] text-[10px] font-bold px-2 py-1 rounded-lg shadow-xs">
+                            <div class="absolute top-3 right-3 bg-white/90 backdrop-blur-xs text-[#1B2A4A] text-[10px] font-bold px-2 py-1 rounded-lg shadow-xs z-10">
                                 {{ $product['brand'] }}
                             </div>
 
                             {{-- Overlay Quick Action Button on Hover --}}
                             <div class="absolute bottom-3 left-3 right-3 flex flex-col gap-1.5 opacity-0 group-hover:opacity-100 transition-opacity duration-300">
+                                <button
+                                    type="button"
+                                    @click="$dispatch('open-ai-tryon', {
+                                        name: '{{ addslashes($product['name']) }}',
+                                        image: '{{ $product['image'] }}',
+                                        brand: '{{ addslashes($product['brand']) }}',
+                                        price: '{{ number_format($product['price'], 0, ',', '.') }}',
+                                        url: '{{ route('products.show', $product['slug']) }}'
+                                    })"
+                                    class="w-full bg-linear-to-r from-amber-400 to-rose-500 text-slate-900 py-2 rounded-xl text-xs font-black uppercase tracking-wider text-center shadow-lg transition hover:scale-105 active:scale-95 flex items-center justify-center gap-1.5 cursor-pointer"
+                                >
+                                    <span>✨ Coba Baju Real-Time</span>
+                                </button>
                                 <a
                                     href="{{ route('products.show', $product['slug']) }}"
-                                    class="w-full bg-white/95 hover:bg-white text-[#1B2A4A] py-2 rounded-xl text-xs font-bold uppercase tracking-wider text-center shadow-lg transition"
+                                    class="w-full bg-white/95 hover:bg-white text-[#1B2A4A] py-1.5 rounded-xl text-xs font-bold uppercase tracking-wider text-center shadow-md transition"
                                 >
                                     Lihat Detail
                                 </a>
@@ -446,6 +495,24 @@
                                         ></div>
                                     </div>
                                 </div>
+                            </div>
+
+                            {{-- Coba Baju AI Button --}}
+                            <div class="mb-2.5">
+                                <button
+                                    type="button"
+                                    @click="$dispatch('open-ai-tryon', {
+                                        name: '{{ addslashes($product['name']) }}',
+                                        image: '{{ $product['image'] }}',
+                                        brand: '{{ addslashes($product['brand']) }}',
+                                        price: '{{ number_format($product['price'], 0, ',', '.') }}',
+                                        url: '{{ route('products.show', $product['slug']) }}'
+                                    })"
+                                    class="w-full py-1.5 px-3 rounded-xl bg-indigo-50/80 hover:bg-indigo-100 border border-indigo-200 text-[#1B2A4A] text-[11px] font-bold tracking-wide flex items-center justify-center gap-1.5 transition cursor-pointer hover:border-indigo-300"
+                                >
+                                    <span class="text-amber-500 font-black">✨</span>
+                                    <span>Coba Baju Real-Time (AI)</span>
+                                </button>
                             </div>
 
                             {{-- Action CTAs: Beli Sekarang & + Keranjang --}}
@@ -645,11 +712,12 @@
                                 </button>
                                 <button
                                     type="button"
-                                    @click="claimVoucher(selectedTermsVoucher); closeTermsModal();"
-                                    class="px-5 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider text-white shadow-md transition-all cursor-pointer flex items-center gap-2"
+                                    @click="if (!isVoucherClaimed(selectedTermsVoucher.code)) { claimVoucher(selectedTermsVoucher); closeTermsModal(); }"
+                                    :disabled="isVoucherClaimed(selectedTermsVoucher.code)"
+                                    class="px-5 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider text-white shadow-md transition-all flex items-center gap-2"
                                     :class="isVoucherClaimed(selectedTermsVoucher.code)
-                                        ? 'bg-emerald-600 hover:bg-emerald-700'
-                                        : 'bg-[#1B2A4A] hover:bg-[#2563EB]'"
+                                        ? 'bg-emerald-600/90 cursor-not-allowed opacity-90'
+                                        : 'bg-[#1B2A4A] hover:bg-[#2563EB] cursor-pointer'"
                                 >
                                     <template x-if="isVoucherClaimed(selectedTermsVoucher.code)">
                                         <span class="flex items-center gap-1.5">
@@ -679,6 +747,9 @@
 function salePage() {
     return {
         activeDiscountFilter: '{{ $selectedDiscount ?? 'all' }}',
+        isLoggedIn: {{ auth()->check() ? 'true' : 'false' }},
+        userId: {{ auth()->id() ?? 'null' }},
+        voucherStorageKey: '{{ auth()->check() ? 'claimed_vouchers_user_' . auth()->id() : '' }}',
         showToast: false,
         toastMessage: '',
         claimedVouchers: [],
@@ -723,13 +794,23 @@ function salePage() {
         },
 
         initPage() {
-            // Muat voucher yang sudah diklaim dari localStorage
+            // Hapus key global lama agar saat logout tidak pernah terbawa
             try {
-                const stored = localStorage.getItem('claimed_vouchers');
-                if (stored) {
-                    this.claimedVouchers = JSON.parse(stored);
+                localStorage.removeItem('claimed_vouchers');
+            } catch (e) {}
+
+            // Hanya muat voucher terklaim jika pengguna sedang login
+            if (this.isLoggedIn && this.voucherStorageKey) {
+                try {
+                    const stored = localStorage.getItem(this.voucherStorageKey);
+                    if (stored) {
+                        const parsed = JSON.parse(stored);
+                        this.claimedVouchers = Array.isArray(parsed) ? [...new Set(parsed)] : [];
+                    }
+                } catch (e) {
+                    this.claimedVouchers = [];
                 }
-            } catch (e) {
+            } else {
                 this.claimedVouchers = [];
             }
 
@@ -773,15 +854,34 @@ function salePage() {
         },
 
         isVoucherClaimed(code) {
+            if (!this.isLoggedIn) {
+                return false;
+            }
             return this.claimedVouchers.includes(code);
         },
 
         claimVoucher(voucher) {
             const code = voucher.code;
-            if (!this.claimedVouchers.includes(code)) {
-                this.claimedVouchers.push(code);
+
+            // 1. Wajib login untuk mengklaim voucher toko
+            if (!this.isLoggedIn) {
+                this.triggerToast('Silakan login terlebih dahulu untuk mengklaim voucher toko.');
+                setTimeout(() => {
+                    window.location.href = '{{ route('login') }}';
+                }, 900);
+                return;
+            }
+
+            // 2. Cegah klaim berulang pada voucher yang sudah pernah diklaim
+            if (this.isVoucherClaimed(code)) {
+                this.triggerToast(`Voucher ${code} sudah Anda klaim sebelumnya (maksimal 1x klaim per akun).`);
+                return;
+            }
+
+            this.claimedVouchers.push(code);
+            if (this.voucherStorageKey) {
                 try {
-                    localStorage.setItem('claimed_vouchers', JSON.stringify(this.claimedVouchers));
+                    localStorage.setItem(this.voucherStorageKey, JSON.stringify([...new Set(this.claimedVouchers)]));
                 } catch (e) {}
             }
 

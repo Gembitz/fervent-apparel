@@ -92,8 +92,16 @@ class ProdukController extends Controller
     {
         // Jika admin menginput nama kategori baru secara langsung
         if ($request->filled('new_kategori_nama')) {
+            $newNama = trim($request->input('new_kategori_nama'));
+            $newGender = in_array($request->input('new_kategori_gender'), ['women', 'men', 'unisex'], true)
+                ? $request->input('new_kategori_gender')
+                : 'women';
             $newKategori = Kategori::firstOrCreate(
-                ['nama_kategori' => trim($request->input('new_kategori_nama'))]
+                ['nama_kategori' => $newNama],
+                [
+                    'gender' => $newGender,
+                    'slug'   => \Illuminate\Support\Str::slug($newNama),
+                ]
             );
             $request->merge(['kategori_id' => $newKategori->id_kategori]);
         }
@@ -111,6 +119,13 @@ class ProdukController extends Controller
             'badge' => 'nullable|string|max:50',
             'status' => 'nullable|string|in:active,draft,archived',
             'gambar' => 'nullable|image|mimes:jpeg,png,jpg,webp,gif|max:5120',
+            'gambar_url' => 'nullable|url|max:500',
+            'galeri_files' => 'nullable|array|max:10',
+            'galeri_files.*' => 'nullable|image|mimes:jpeg,png,jpg,webp,gif|max:5120',
+            'galeri_urls' => 'nullable|array|max:10',
+            'galeri_urls.*' => 'nullable|url|max:500',
+            'video' => 'nullable|file|mimes:mp4,webm,mov,ogg|max:51200',
+            'video_url' => 'nullable|url|max:500',
             'sizes' => 'nullable|array',
             'colors' => 'nullable|array',
             'stock' => 'nullable|integer|min:0',
@@ -123,9 +138,35 @@ class ProdukController extends Controller
         $gambarPath = null;
         if ($request->hasFile('gambar')) {
             $gambarPath = ImageService::convertAndStoreAsWebp($request->file('gambar'), 'products');
+        } elseif ($request->filled('gambar_url')) {
+            $gambarPath = trim($request->input('gambar_url'));
         }
 
-        $produk = DB::transaction(function () use ($validated, $gambarPath) {
+        // Kumpulkan gambar galeri tambahan manual (file upload + URL)
+        $galeriPaths = [];
+        if ($request->hasFile('galeri_files')) {
+            foreach ($request->file('galeri_files') as $file) {
+                if ($file && $file->isValid()) {
+                    $galeriPaths[] = ImageService::convertAndStoreAsWebp($file, 'products/gallery');
+                }
+            }
+        }
+        foreach ((array) $request->input('galeri_urls', []) as $gUrl) {
+            $trimmedUrl = trim((string) $gUrl);
+            if ($trimmedUrl !== '' && filter_var($trimmedUrl, FILTER_VALIDATE_URL)) {
+                $galeriPaths[] = $trimmedUrl;
+            }
+        }
+        $galeriPaths = array_values(array_unique($galeriPaths));
+
+        $videoPath = null;
+        if ($request->hasFile('video')) {
+            $videoPath = $request->file('video')->store('products/videos', 'public');
+        } elseif ($request->filled('video_url')) {
+            $videoPath = trim($request->input('video_url'));
+        }
+
+        $produk = DB::transaction(function () use ($validated, $gambarPath, $galeriPaths, $videoPath) {
             $diskon = isset($validated['diskon']) ? (int) $validated['diskon'] : 0;
             $hargaDasar = (float) $validated['harga_dasar'];
             $hargaCoret = !empty($validated['harga_coret']) ? (float) $validated['harga_coret'] : null;
@@ -150,6 +191,8 @@ class ProdukController extends Controller
                 'badge' => $validated['badge'] ?? ($diskon > 0 ? 'SALE' : null),
                 'status' => $validated['status'] ?? 'active',
                 'gambar' => $gambarPath,
+                'galeri_gambar' => ! empty($galeriPaths) ? $galeriPaths : null,
+                'video' => $videoPath,
             ]);
 
             // Jika ada varian array eksplisit
@@ -237,8 +280,16 @@ class ProdukController extends Controller
 
         // Jika admin menginput nama kategori baru secara langsung saat edit
         if ($request->filled('new_kategori_nama')) {
+            $newNama = trim($request->input('new_kategori_nama'));
+            $newGender = in_array($request->input('new_kategori_gender'), ['women', 'men', 'unisex'], true)
+                ? $request->input('new_kategori_gender')
+                : 'women';
             $newKategori = Kategori::firstOrCreate(
-                ['nama_kategori' => trim($request->input('new_kategori_nama'))]
+                ['nama_kategori' => $newNama],
+                [
+                    'gender' => $newGender,
+                    'slug'   => \Illuminate\Support\Str::slug($newNama),
+                ]
             );
             $request->merge(['kategori_id' => $newKategori->id_kategori]);
         }
@@ -256,6 +307,15 @@ class ProdukController extends Controller
             'badge' => 'nullable|string|max:50',
             'status' => 'nullable|string|in:active,draft,archived',
             'gambar' => 'nullable|image|mimes:jpeg,png,jpg,webp,gif|max:5120',
+            'gambar_url' => 'nullable|url|max:500',
+            'existing_galeri' => 'nullable|array',
+            'existing_galeri.*' => 'nullable|string|max:500',
+            'galeri_files' => 'nullable|array|max:10',
+            'galeri_files.*' => 'nullable|image|mimes:jpeg,png,jpg,webp,gif|max:5120',
+            'galeri_urls' => 'nullable|array|max:10',
+            'galeri_urls.*' => 'nullable|url|max:500',
+            'video' => 'nullable|file|mimes:mp4,webm,mov,ogg|max:51200',
+            'video_url' => 'nullable|url|max:500',
             'sizes' => 'nullable|array',
             'colors' => 'nullable|array',
             'stock' => 'nullable|integer|min:0',
@@ -267,14 +327,68 @@ class ProdukController extends Controller
         ]);
 
         if ($request->hasFile('gambar')) {
-            // Hapus gambar lama jika ada
-            if ($produk->gambar && Storage::disk('public')->exists($produk->gambar)) {
+            // Hapus gambar lama jika ada di storage lokal
+            if ($produk->gambar && ! str_starts_with($produk->gambar, 'http') && Storage::disk('public')->exists($produk->gambar)) {
                 Storage::disk('public')->delete($produk->gambar);
             }
             $validated['gambar'] = ImageService::convertAndStoreAsWebp($request->file('gambar'), 'products');
+        } elseif ($request->filled('gambar_url')) {
+            $newGambarUrl = trim($request->input('gambar_url'));
+            if ($produk->gambar && ! str_starts_with($produk->gambar, 'http') && Storage::disk('public')->exists($produk->gambar)) {
+                Storage::disk('public')->delete($produk->gambar);
+            }
+            $validated['gambar'] = $newGambarUrl;
         }
 
-        $produk = DB::transaction(function () use ($produk, $validated) {
+        // Kelola galeri gambar tambahan manual saat update
+        $galeriUpdated = $request->has('galeri_sync') || $request->hasFile('galeri_files') || $request->has('galeri_urls');
+        $finalGaleri = null;
+        if ($galeriUpdated) {
+            $oldGaleri = is_array($produk->galeri_gambar) ? $produk->galeri_gambar : [];
+            $keptGaleri = array_values(array_filter(
+                (array) $request->input('existing_galeri', []),
+                fn ($p) => is_string($p) && trim($p) !== ''
+            ));
+
+            // Hapus file storage lokal yang dihapus oleh admin dari galeri
+            foreach (array_diff($oldGaleri, $keptGaleri) as $removedPath) {
+                if (is_string($removedPath) && ! str_starts_with($removedPath, 'http') && Storage::disk('public')->exists($removedPath)) {
+                    Storage::disk('public')->delete($removedPath);
+                }
+            }
+
+            $newGaleri = $keptGaleri;
+            if ($request->hasFile('galeri_files')) {
+                foreach ($request->file('galeri_files') as $file) {
+                    if ($file && $file->isValid()) {
+                        $newGaleri[] = ImageService::convertAndStoreAsWebp($file, 'products/gallery');
+                    }
+                }
+            }
+            foreach ((array) $request->input('galeri_urls', []) as $gUrl) {
+                $trimmedUrl = trim((string) $gUrl);
+                if ($trimmedUrl !== '' && filter_var($trimmedUrl, FILTER_VALIDATE_URL)) {
+                    $newGaleri[] = $trimmedUrl;
+                }
+            }
+            $finalGaleri = array_values(array_unique($newGaleri));
+        }
+
+        if ($request->hasFile('video')) {
+            if ($produk->video && ! str_starts_with($produk->video, 'http') && Storage::disk('public')->exists($produk->video)) {
+                Storage::disk('public')->delete($produk->video);
+            }
+            $validated['video'] = $request->file('video')->store('products/videos', 'public');
+        } elseif ($request->filled('video_url')) {
+            $validated['video'] = trim($request->input('video_url'));
+        } elseif ($request->boolean('remove_video')) {
+            if ($produk->video && ! str_starts_with($produk->video, 'http') && Storage::disk('public')->exists($produk->video)) {
+                Storage::disk('public')->delete($produk->video);
+            }
+            $validated['video'] = null;
+        }
+
+        $produk = DB::transaction(function () use ($produk, $validated, $request, $galeriUpdated, $finalGaleri) {
             $dataToUpdate = collect($validated)->only([
                 'kategori_id',
                 'nama_produk',
@@ -288,7 +402,16 @@ class ProdukController extends Controller
                 'badge',
                 'status',
                 'gambar',
+                'video',
             ])->filter(fn ($val) => ! is_null($val))->all();
+
+            if ($galeriUpdated) {
+                $dataToUpdate['galeri_gambar'] = ! empty($finalGaleri) ? $finalGaleri : null;
+            }
+
+            if ($request->boolean('remove_video')) {
+                $dataToUpdate['video'] = null;
+            }
 
             // Otomatisasi diskon & harga coret jika diubah
             if (array_key_exists('diskon', $dataToUpdate)) {
@@ -364,8 +487,20 @@ class ProdukController extends Controller
     {
         $produk = Produk::findOrFail($id);
 
-        if ($produk->gambar && Storage::disk('public')->exists($produk->gambar)) {
+        if ($produk->gambar && ! str_starts_with($produk->gambar, 'http') && Storage::disk('public')->exists($produk->gambar)) {
             Storage::disk('public')->delete($produk->gambar);
+        }
+
+        if (is_array($produk->galeri_gambar)) {
+            foreach ($produk->galeri_gambar as $gPath) {
+                if (is_string($gPath) && ! str_starts_with($gPath, 'http') && Storage::disk('public')->exists($gPath)) {
+                    Storage::disk('public')->delete($gPath);
+                }
+            }
+        }
+
+        if ($produk->video && ! str_starts_with($produk->video, 'http') && Storage::disk('public')->exists($produk->video)) {
+            Storage::disk('public')->delete($produk->video);
         }
 
         $namaProduk = $produk->nama_produk;

@@ -466,6 +466,44 @@
                         </template>
                     </div>
 
+                    {{-- Tukar Poin Belanja FERVENT (Termasuk Poin Hasil Refund) --}}
+                    <div class="p-3.5 bg-amber-50/70 rounded-xl border border-amber-200/80 space-y-2.5">
+                        <div class="flex items-center justify-between gap-2">
+                            <label class="flex items-center gap-2 text-xs font-bold text-[#1B2A4A] cursor-pointer">
+                                <input
+                                    type="checkbox"
+                                    x-model="usePoints"
+                                    @change="onTogglePoints()"
+                                    :disabled="availablePoints <= 0"
+                                    class="w-4 h-4 rounded text-amber-600 focus:ring-amber-500 disabled:opacity-40"
+                                >
+                                <span>🪙 Gunakan Poin Belanja</span>
+                            </label>
+                            <span class="text-[11px] font-extrabold text-amber-800 bg-white px-2.5 py-0.5 rounded-full border border-amber-200"
+                                  x-text="availablePoints.toLocaleString('id-ID') + ' Poin'"></span>
+                        </div>
+                        <p class="text-[10px] text-slate-600">
+                            1 Poin = Rp1. <span x-show="availablePoints > 0">Saldo Anda setara <strong x-text="formatRupiah(availablePoints)"></strong>.</span>
+                            <span x-show="availablePoints <= 0" class="text-slate-400">Belum memiliki saldo poin tersedia.</span>
+                        </p>
+                        <div x-show="usePoints && availablePoints > 0" x-transition class="flex items-center gap-2">
+                            <input
+                                type="number"
+                                min="0"
+                                :max="maxRedeemablePoints"
+                                x-model.number="pointsInput"
+                                class="flex-1 bg-white border border-amber-300 rounded-lg px-3 py-1.5 text-xs font-bold text-[#1B2A4A]"
+                            >
+                            <button
+                                type="button"
+                                @click="pointsInput = maxRedeemablePoints"
+                                class="px-3 py-1.5 bg-amber-500 hover:bg-amber-600 text-white rounded-lg text-[10px] font-bold uppercase cursor-pointer"
+                            >
+                                Pakai Maksimal
+                            </button>
+                        </div>
+                    </div>
+
                     {{-- Rincian Tagihan --}}
                     <div class="space-y-2 text-xs">
                         <div class="flex justify-between text-slate-600">
@@ -486,6 +524,12 @@
                                 <span x-text="'-' + formatRupiah(discountAmount)"></span>
                             </div>
                         </template>
+                        <template x-if="pointsDiscount > 0">
+                            <div class="flex justify-between text-amber-700 font-bold">
+                                <span>Potongan Poin Belanja (<span x-text="pointsUsedAmount.toLocaleString('id-ID')"></span> Poin)</span>
+                                <span x-text="'-' + formatRupiah(pointsDiscount)"></span>
+                            </div>
+                        </template>
                         <div class="pt-3 border-t border-slate-100 flex justify-between text-base">
                             <span class="font-bold text-[#1B2A4A]">Total Pembayaran</span>
                             <span class="font-extrabold text-[#1B2A4A]" x-text="formatRupiah(totalAmount)"></span>
@@ -503,7 +547,7 @@
                             <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
                             <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path>
                         </svg>
-                        <span x-text="loadingPayment ? 'Menyiapkan Pembayaran...' : 'Bayar Sekarang (QRIS & VA)'"></span>
+                        <span x-text="loadingPayment ? 'Menyiapkan Pembayaran...' : (totalAmount === 0 && pointsUsedAmount > 0 ? 'Bayar Lunas Pakai Poin' : 'Bayar Sekarang (QRIS & VA)')"></span>
                         <svg x-show="!loadingPayment" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z"/></svg>
                     </button>
 
@@ -609,6 +653,9 @@
             voucherCodeInput: '',
             appliedVoucher: null,
             claimedVoucherPills: [],
+            availablePoints: {{ (int) ($user->poin_reward ?? 0) }},
+            usePoints: false,
+            pointsInput: 0,
             availableVouchers: [
                 { code: 'ATELIER60', name: 'FERVENT ATELIER Official (60%)', type: 'percentage', value: 60, max_discount: 150000, min_spend: 250000 },
                 { code: 'STUDIO50', name: 'Studio 94 Contemporary (50%)', type: 'percentage', value: 50, max_discount: 200000, min_spend: 300000 },
@@ -640,11 +687,13 @@
                     this.selectAddress(primary);
                 }
 
-                // Muat voucher yang sudah diklaim dari localStorage
+                // Muat voucher yang sudah diklaim oleh akun yang sedang login
                 try {
-                    const stored = localStorage.getItem('claimed_vouchers');
+                    const userVoucherKey = '{{ auth()->check() ? 'claimed_vouchers_user_' . auth()->id() : '' }}';
+                    const stored = userVoucherKey ? localStorage.getItem(userVoucherKey) : null;
                     if (stored) {
-                        this.claimedVoucherPills = JSON.parse(stored);
+                        const parsed = JSON.parse(stored);
+                        this.claimedVoucherPills = Array.isArray(parsed) ? [...new Set(parsed)] : [];
                         if (this.claimedVoucherPills.length > 0 && !this.appliedVoucher) {
                             this.applyVoucher(this.claimedVoucherPills[0], false);
                         }
@@ -847,10 +896,43 @@
                 return Math.min(rawDisc, v.max_discount || rawDisc);
             },
 
+<<<<<<< HEAD
             get totalAmount() {
                 if (this.items.length === 0) return 0;
                 const shippingCost = this.selectedService ? Number(this.selectedService.cost) : 0;
                 return Math.max(1000, this.subtotal + shippingCost + this.serviceFee - this.discountAmount);
+=======
+            get totalBeforePoints() {
+                const shippingCost = this.selectedService ? this.selectedService.cost : 0;
+                return Math.max(0, this.subtotal + shippingCost - this.discountAmount);
+>>>>>>> 71a9c440aa3728717a19a681ca6e72de89f2171e
+            },
+
+            get maxRedeemablePoints() {
+                return Math.max(0, Math.min(this.availablePoints, Math.round(this.totalBeforePoints)));
+            },
+
+            onTogglePoints() {
+                if (this.usePoints) {
+                    this.pointsInput = this.maxRedeemablePoints;
+                } else {
+                    this.pointsInput = 0;
+                }
+            },
+
+            get pointsUsedAmount() {
+                if (!this.usePoints || this.availablePoints <= 0) return 0;
+                const val = parseInt(this.pointsInput || 0, 10);
+                if (isNaN(val) || val <= 0) return 0;
+                return Math.min(val, this.maxRedeemablePoints);
+            },
+
+            get pointsDiscount() {
+                return this.pointsUsedAmount;
+            },
+
+            get totalAmount() {
+                return Math.max(0, this.totalBeforePoints - this.pointsDiscount);
             },
 
             formatRupiah(num) {
@@ -906,6 +988,8 @@
                     payment_method: paymentMethodCode,
                     discount_amount: this.discountAmount,
                     voucher_code: this.appliedVoucher ? this.appliedVoucher.code : null,
+                    use_points: this.usePoints && this.pointsUsedAmount > 0,
+                    points_used: this.pointsUsedAmount,
                     notes: this.selectedAddress.catatan_patokan || ''
                 };
 

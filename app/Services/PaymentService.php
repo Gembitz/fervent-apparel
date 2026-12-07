@@ -154,6 +154,9 @@ class PaymentService
         // Tarik kembali poin reward jika sebelumnya sempat diberikan
         $this->rewardPointService->revokeForOrder($pesanan);
 
+        // Kembalikan Poin Belanja yang sempat digunakan saat checkout jika dibatalkan sebelum diproses
+        $this->rewardPointService->refundRedeemedPointsForOrder($pesanan);
+
         // Kembalikan kuantiti stok produk ke varian_skus
         $detailPesanans = DetailPesanan::where('pesanan_id', $pesanan->id_pesanan)->get();
         foreach ($detailPesanans as $item) {

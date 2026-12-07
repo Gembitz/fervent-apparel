@@ -95,4 +95,12 @@ class User extends Authenticatable implements MustVerifyEmail
     {
         return $this->hasMany(PointTransaction::class, 'user_id', 'id')->latest();
     }
+
+    /**
+     * Pengajuan Retur Barang & Pengembalian Dana milik Pelanggan
+     */
+    public function returPesanans(): HasMany
+    {
+        return $this->hasMany(ReturPesanan::class, 'user_id', 'id')->latest('id_retur');
+    }
 }

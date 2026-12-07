@@ -103,6 +103,7 @@ class AdminPesananController extends Controller
             'pembayaran',
             'pengiriman',
             'detailPesanan.varianSku.produk',
+            'returAktif',
         ])->findOrFail($id);
 
         if ($request->wantsJson()) {

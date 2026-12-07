@@ -58,8 +58,8 @@
             {{-- Gambar & Info Utama --}}
             <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-0">
-                    {{-- Gambar --}}
-                    <div class="aspect-[3/4] md:aspect-auto bg-slate-100 flex items-center justify-center border-b md:border-b-0 md:border-r border-slate-200/80 overflow-hidden">
+                    {{-- Gambar & Video --}}
+                    <div class="aspect-[3/4] md:aspect-auto bg-slate-100 flex flex-col items-center justify-center border-b md:border-b-0 md:border-r border-slate-200/80 overflow-hidden">
                         @if($product->gambar_url)
                             <img
                                 src="{{ $product->gambar_url }}"
@@ -72,6 +72,24 @@
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/>
                                 </svg>
                                 <p class="text-xs text-slate-400">Belum ada gambar</p>
+                            </div>
+                        @endif
+                        @if(!empty($product->galeri_gambar_urls))
+                            <div class="w-full bg-white border-t border-slate-200 p-3">
+                                <p class="text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-2">Galeri Foto Tambahan ({{ count($product->galeri_gambar_urls) }})</p>
+                                <div class="grid grid-cols-4 gap-2">
+                                    @foreach($product->galeri_gambar_urls as $gUrl)
+                                        <a href="{{ $gUrl }}" target="_blank" class="aspect-[3/4] rounded-lg overflow-hidden border border-slate-200 bg-slate-50 block">
+                                            <img src="{{ $gUrl }}" alt="Galeri {{ $product->nama_produk }}" class="w-full h-full object-cover">
+                                        </a>
+                                    @endforeach
+                                </div>
+                            </div>
+                        @endif
+                        @if($product->video_url)
+                            <div class="w-full bg-black border-t border-slate-200 p-2">
+                                <p class="text-[10px] font-bold text-white/80 uppercase tracking-wider mb-1 px-1">🎬 Video Produk (Autoplay &amp; Loop)</p>
+                                <video src="{{ $product->video_url }}" autoplay muted loop controls playsinline class="w-full max-h-60 rounded-lg object-contain"></video>
                             </div>
                         @endif
                     </div>

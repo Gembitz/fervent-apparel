@@ -290,16 +290,42 @@ class ProductController extends Controller
             });
         }
 
-        // 2. Filter Kategori (Bisa berupa single slug/string atau array kategori)
+        // 2. Filter Gender & Kategori (Bisa berupa single slug/string atau array kategori)
         $selectedCategories = [];
-        if ($catParam === 'new-release' || $catParam === 'new release') {
-            // New Release: tampilkan produk bertanda NEW atau produk-produk terbaru
-            $query->orderByDesc('id_produk');
-        } elseif ($request->has('categories')) {
-            $selectedCategories = (array) $request->query('categories');
-        } elseif ($category) {
+        $isNewRelease = ($catParam === 'new-release' || $catParam === 'new release' || $request->routeIs('new-release.*'));
+        $activeGender = strtolower((string) $request->query('gender', ''));
+
+        if ($catParam === 'women' || $catParam === 'wanita') {
+            $activeGender = 'women';
+        }
+
+        if ($isNewRelease) {
+            // New Release: hanya ambil maksimal 10 produk paling baru yang ditambahkan
+            $latestTenIds = Produk::where('status', 'active')
+                ->orderByDesc('created_at')
+                ->orderByDesc('id_produk')
+                ->limit(10)
+                ->pluck('id_produk')
+                ->all();
+
+            $query->whereIn('id_produk', $latestTenIds);
+        } elseif ($activeGender === 'women') {
+            // Women: HANYA tampilkan produk dari kategori khusus wanita (gender = 'women')
+            $query->whereHas('kategori', function (Builder $q) {
+                $q->where('gender', 'women');
+            });
+        } elseif ($activeGender === 'men') {
+            // Men: HANYA tampilkan produk dari kategori khusus pria (gender = 'men')
+            $query->whereHas('kategori', function (Builder $q) {
+                $q->where('gender', 'men');
+            });
+        }
+
+        if ($request->has('categories')) {
+            $selectedCategories = array_filter((array) $request->query('categories'));
+        } elseif ($category && ! in_array($catParam, ['women', 'wanita', 'men', 'new-release', 'new release'], true)) {
             $selectedCategories = [Str::title(str_replace('-', ' ', $category))];
-        } elseif ($request->filled('category')) {
+        } elseif ($request->filled('category') && ! in_array($catParam, ['women', 'wanita', 'men', 'new-release', 'new release'], true)) {
             $selectedCategories = [Str::title(str_replace('-', ' ', $request->query('category')))];
         }
 
@@ -307,7 +333,8 @@ class ProductController extends Controller
             $query->whereHas('kategori', function (Builder $q) use ($selectedCategories) {
                 $q->where(function (Builder $subQ) use ($selectedCategories) {
                     foreach ($selectedCategories as $cat) {
-                        $subQ->orWhere('nama_kategori', 'LIKE', "%{$cat}%");
+                        $subQ->orWhere('nama_kategori', '=', $cat)
+                             ->orWhere('nama_kategori', 'LIKE', "%{$cat}%");
                     }
                 });
             });
@@ -385,15 +412,20 @@ class ProductController extends Controller
                 break;
             case 'newest':
             default:
-                $query->orderBy('id_produk', 'desc');
+                $query->orderByDesc('created_at')->orderByDesc('id_produk');
                 break;
+        }
+
+        // Batasi maksimal 10 produk terbaru untuk halaman New Release
+        if ($isNewRelease) {
+            $query->limit(10);
         }
 
         // Ambil hasil produk
         $produkCollection = $query->get();
 
         // Transformasikan model Produk ke format array yang diharapkan oleh view & komponen
-        $products = $produkCollection->map(function ($p) {
+        $products = $produkCollection->map(function ($p) use ($isNewRelease) {
             $colors = $p->varianSkus->pluck('warna')->filter()->unique()->values()->all();
             $sizes = $p->varianSkus->pluck('ukuran')->filter()->unique()->values()->all();
 
@@ -408,21 +440,30 @@ class ProductController extends Controller
                 'rating' => (float) $p->rating,
                 'reviews' => 48 + ($p->id_produk * 19),
                 'colors' => !empty($colors) ? $colors : ['#1B2A4A'],
-                'badge' => $p->badge,
+                'badge' => $isNewRelease ? ($p->badge ?: 'NEW') : $p->badge,
                 'category' => $p->kategori?->nama_kategori ?? 'Koleksi',
                 'sizes' => !empty($sizes) ? $sizes : ['S', 'M', 'L'],
+<<<<<<< HEAD
                 'image' => $p->gambar_url ?: 'https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?auto=format&fit=crop&w=800&q=80',
+=======
+                'image' => $p->gambar_url ?: ($p->gambar ?: 'https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?auto=format&fit=crop&w=800&q=80'),
+>>>>>>> 71a9c440aa3728717a19a681ca6e72de89f2171e
                 'description' => $p->deskripsi,
             ];
         })->all();
 
-        // Dapatkan data Master Filter untuk Sidebar
-        $kategoriList = Kategori::withCount('produks')->get();
+        // Dapatkan data Master Filter untuk Sidebar (sesuaikan dengan gender aktif bila ada)
+        $kategoriQuery = Kategori::withCount(['produks' => fn (Builder $q) => $q->where('status', 'active')]);
+        if (in_array($activeGender, ['women', 'men'], true)) {
+            $kategoriQuery->where('gender', $activeGender);
+        }
+        $kategoriList = $kategoriQuery->orderBy('gender')->orderBy('nama_kategori')->get();
 
         $categories = $kategoriList->map(function ($k) {
             return [
-                'name' => $k->nama_kategori,
-                'count' => $k->produks_count,
+                'name'   => $k->nama_kategori,
+                'gender' => $k->gender ?? 'women',
+                'count'  => $k->produks_count,
             ];
         })->all();
 
@@ -471,7 +512,9 @@ class ProductController extends Controller
             'selectedBahan',
             'priceMin',
             'priceMax',
-            'sortBy'
+            'sortBy',
+            'isNewRelease',
+            'activeGender'
         ));
     }
 
@@ -526,12 +569,31 @@ class ProductController extends Controller
             });
         }
 
+<<<<<<< HEAD
         // 5. Jika produk tidak ditemukan atau masih berstatus draft/inactive, kembalikan HTTP 404
         if (! $produk || strtolower((string) $produk->status) !== 'active') {
             abort(404, 'Produk tidak ditemukan.');
+=======
+        // 5. Fallback cerdas: jika slug mengindikasikan produk pria, fallback ke produk pria pertama
+        if (! $produk) {
+            $targetSlug = Str::slug($slug);
+            if (Str::contains($targetSlug, ['men', 'kemeja', 'chino', 'polo', 'bomber', 'flannel', 'denim', 'pria', 'suit', 'oxford'])) {
+                $produk = Produk::with(['kategori', 'varianSkus'])
+                    ->whereHas('kategori', fn ($q) => $q->where('gender', 'men'))
+                    ->where('status', 'active')
+                    ->first();
+            }
         }
 
-        // Ambil produk rekomendasi terkait dari database
+        // 6. Fallback final ke produk aktif pertama jika tidak ditemukan
+        if (! $produk) {
+            $produk = Produk::with(['kategori', 'varianSkus'])->where('status', 'active')->first();
+>>>>>>> 71a9c440aa3728717a19a681ca6e72de89f2171e
+        }
+
+        // Ambil produk rekomendasi terkait dari database (prioritaskan kategori & gender yang sama)
+        $currentGender = $produk?->kategori?->gender;
+
         $relatedDb = Produk::with(['kategori', 'varianSkus'])
             ->where('status', 'active')
             ->where('id_produk', '!=', $produk?->id_produk ?? 0)
@@ -539,14 +601,15 @@ class ProductController extends Controller
             ->take(4)
             ->get();
 
-        if ($relatedDb->count() < 4) {
-            $more = Produk::with(['kategori', 'varianSkus'])
+        if ($relatedDb->count() < 4 && $currentGender) {
+            $sameGenderMore = Produk::with(['kategori', 'varianSkus'])
                 ->where('status', 'active')
                 ->where('id_produk', '!=', $produk?->id_produk ?? 0)
                 ->whereNotIn('id_produk', $relatedDb->pluck('id_produk'))
+                ->whereHas('kategori', fn ($q) => $q->where('gender', $currentGender))
                 ->take(4 - $relatedDb->count())
                 ->get();
-            $relatedDb = $relatedDb->merge($more);
+            $relatedDb = $relatedDb->merge($sameGenderMore);
         }
 
         // Format $relatedProducts untuk kompatibilitas <x-product-card>

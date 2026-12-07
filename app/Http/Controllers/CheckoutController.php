@@ -12,6 +12,7 @@ use App\Models\Produk;
 use App\Models\User;
 use App\Models\VarianSku;
 use App\Services\MidtransService;
+use App\Services\RewardPointService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -45,6 +46,8 @@ class CheckoutController extends Controller
             'payment_method'   => 'required|string|max:50',
             'voucher_code'     => 'nullable|string|max:50',
             'discount_amount'  => 'nullable|numeric|min:0',
+            'use_points'       => 'nullable|boolean',
+            'points_used'      => 'nullable|integer|min:0',
             'notes'            => 'nullable|string|max:500',
             'address_id'       => 'nullable|integer',
         ]);
@@ -77,6 +80,7 @@ class CheckoutController extends Controller
                 $midtransItems = [];
                 $resolvedItems = [];
 
+<<<<<<< HEAD
                 // 1. Validasi & hitung harga + status aktif + stok SECARA OTORITATIF dari database
                 foreach ($items as $item) {
                     $qty = max(1, (int) ($item['quantity'] ?? 1));
@@ -197,37 +201,93 @@ class CheckoutController extends Controller
 
                 $serviceFee = 1000; // Biaya penanganan sistem
                 $grandTotal = max(1000, $subtotal + $shippingCost + $serviceFee - $discount);
+=======
+                // Hitung subtotal produk menggunakan integer Rupiah presisi agar cocok 100% dengan Midtrans
+                foreach ($items as $item) {
+                    $qty = max(1, (int) ($item['quantity'] ?? 1));
+                    $price = max(0, (int) round((float) ($item['price'] ?? 0)));
+                    $subtotal += ($qty * $price);
 
-                // Tambahkan ongkos kirim dan biaya layanan ke rincian item Midtrans
-                if ($shippingCost > 0) {
                     $midtransItems[] = [
-                        'id'       => 'SHIPPING',
-                        'price'    => (int) round($shippingCost),
-                        'quantity' => 1,
-                        'name'     => 'Ongkos Kirim (' . $shippingCourierLabel . ')',
+                        'id'       => (string) ($item['id'] ?? 'PROD'),
+                        'price'    => $price,
+                        'quantity' => $qty,
+                        'name'     => mb_substr((string) ($item['name'] ?? 'Produk Fervent'), 0, 50),
                     ];
                 }
 
-                if ($serviceFee > 0) {
+                $shippingCost = max(0, (int) round((float) $validated['shipping_cost']));
+                $rawDiscount = max(0, (int) round((float) ($validated['discount_amount'] ?? 0)));
+                $discount = min($rawDiscount, $subtotal + $shippingCost);
+                $totalBeforePoints = max(0, $subtotal + $shippingCost - $discount);
+>>>>>>> 71a9c440aa3728717a19a681ca6e72de89f2171e
+
+                // Pemakaian Poin Belanja (1 Poin = Rp1)
+                $pointsToRedeem = 0;
+                $pointsDiscount = 0;
+                $requestedPoints = (int) ($validated['points_used'] ?? 0);
+                if ($request->boolean('use_points') || $requestedPoints > 0) {
+                    if (! Auth::check() || ! $user) {
+                        throw new \RuntimeException('Silakan login terlebih dahulu untuk menggunakan Poin Belanja.');
+                    }
+
+                    $lockedUser = User::where('id', $user->id)->lockForUpdate()->firstOrFail();
+                    $availablePoints = (int) $lockedUser->poin_reward;
+
+                    if ($requestedPoints === 0 && $request->boolean('use_points')) {
+                        $requestedPoints = min($availablePoints, $totalBeforePoints);
+                    }
+
+                    if ($requestedPoints > $availablePoints) {
+                        throw new \RuntimeException("Saldo Poin Belanja Anda tidak mencukupi (tersedia {$availablePoints} poin).");
+                    }
+
+                    $pointsToRedeem = min($requestedPoints, $totalBeforePoints);
+                    $pointsDiscount = $pointsToRedeem * RewardPointService::POINT_VALUE_IDR;
+                }
+
+                $grandTotal = max(0, $totalBeforePoints - $pointsDiscount);
+
+                // Tambahkan ongkos kirim & diskon ke rincian item Midtrans (total item_details === gross_amount)
+                if ($shippingCost > 0) {
                     $midtransItems[] = [
-                        'id'       => 'FEE',
-                        'price'    => (int) $serviceFee,
+                        'id'       => 'SHIPPING',
+<<<<<<< HEAD
+                        'price'    => (int) round($shippingCost),
+=======
+                        'price'    => $shippingCost,
+>>>>>>> 71a9c440aa3728717a19a681ca6e72de89f2171e
                         'quantity' => 1,
-                        'name'     => 'Biaya Layanan & Asuransi',
+                        'name'     => 'Ongkos Kirim (' . $shippingCourierLabel . ')',
                     ];
                 }
 
                 if ($discount > 0) {
                     $midtransItems[] = [
                         'id'       => 'DISCOUNT',
+<<<<<<< HEAD
                         'price'    => -((int) round($discount)),
+=======
+                        'price'    => -$discount,
+>>>>>>> 71a9c440aa3728717a19a681ca6e72de89f2171e
                         'quantity' => 1,
                         'name'     => 'Potongan Diskon Voucher (' . $voucherCode . ')',
                     ];
                 }
 
+                if ($pointsDiscount > 0) {
+                    $midtransItems[] = [
+                        'id'       => 'DISCOUNT_POINTS',
+                        'price'    => -$pointsDiscount,
+                        'quantity' => 1,
+                        'name'     => 'Potongan Poin Belanja (' . number_format($pointsToRedeem, 0, ',', '.') . ' Poin)',
+                    ];
+                }
+
                 // Kode unik pesanan resmi untuk database dan Midtrans
                 $kodePesanan = 'FRV-' . date('YmdHis') . '-' . strtoupper(Str::random(4));
+                $paidFullyWithPoints = ($grandTotal === 0 && $pointsToRedeem > 0);
+                $chosenMethod = $paidFullyWithPoints ? 'poin_belanja' : $validated['payment_method'];
 
                 // 4. Buat Header Pesanan di database
                 $pesanan = Pesanan::create([
@@ -235,14 +295,52 @@ class CheckoutController extends Controller
                     'alamat_pengiriman_id'      => $verifiedAddress?->id_alamat,
                     'kode_pesanan'              => $kodePesanan,
                     'tanggal_pesan'             => now(),
-                    'status_pesanan'            => ($validated['payment_method'] === 'cod') ? 'diproses' : 'pending',
+                    'status_pesanan'            => ($paidFullyWithPoints || $chosenMethod === 'cod') ? 'diproses' : 'pending',
                     'total_tagihan'             => $grandTotal,
-                    'metode_pembayaran_dipilih' => $validated['payment_method'],
+                    'poin_digunakan'            => $pointsToRedeem,
+                    'potongan_poin'             => $pointsDiscount,
+                    'metode_pembayaran_dipilih' => $chosenMethod,
                     'catatan_pesanan'           => $validated['notes'] ?? null,
                 ]);
 
+<<<<<<< HEAD
                 // 5. Buat Detail Pesanan dari item yang telah terverifikasi dari database
                 foreach ($resolvedItems as $resolved) {
+=======
+                // Potong Poin Belanja & catat riwayat mutasi secara atomik
+                if ($pointsToRedeem > 0 && $user) {
+                    app(RewardPointService::class)->redeemForOrder($user, $pesanan, $pointsToRedeem);
+                }
+
+                // 2. Buat Detail Pesanan (Rincian Barang yang Dipesan)
+                foreach ($items as $item) {
+                    $qty = max(1, (int) ($item['quantity'] ?? 1));
+                    $price = (float) ($item['price'] ?? 0);
+                    $subtotalItem = $qty * $price;
+                    $productId = (int) ($item['id'] ?? 1);
+
+                    // Cari varian_sku_id yang cocok jika ada
+                    $varianId = null;
+                    if (!empty($item['size']) || !empty($item['color'])) {
+                        $varian = VarianSku::where('produk_id', $productId)
+                            ->when(!empty($item['size']), fn($q) => $q->where('ukuran', $item['size']))
+                            ->first();
+                        if ($varian) {
+                            $varianId = $varian->id_varian;
+                            // Kurangi stok fisik di varian
+                            VarianSku::where('id_varian', $varianId)->where('stok_fisik', '>=', $qty)->decrement('stok_fisik', $qty);
+                        }
+                    }
+
+                    if (!$varianId) {
+                        $varianFirst = VarianSku::where('produk_id', $productId)->first();
+                        $varianId = $varianFirst?->id_varian ?? VarianSku::first()?->id_varian ?? 1;
+                        if ($varianFirst) {
+                            VarianSku::where('id_varian', $varianId)->where('stok_fisik', '>=', $qty)->decrement('stok_fisik', $qty);
+                        }
+                    }
+
+>>>>>>> 71a9c440aa3728717a19a681ca6e72de89f2171e
                     DetailPesanan::create([
                         'pesanan_id'     => $pesanan->id_pesanan,
                         'varian_sku_id'  => $resolved['varian_sku_id'],
@@ -255,32 +353,34 @@ class CheckoutController extends Controller
                 $initialVaNumber = null;
                 $initialBank = null;
 
-                if (str_contains($validated['payment_method'], 'va') || $validated['payment_method'] === 'echannel') {
-                    if (str_contains($validated['payment_method'], 'bca')) {
+                if (! $paidFullyWithPoints && (str_contains($chosenMethod, 'va') || $chosenMethod === 'echannel')) {
+                    if (str_contains($chosenMethod, 'bca')) {
                         $initialBank = 'bca';
                         $initialVaNumber = '8277' . str_pad((string) $pesanan->id_pesanan, 8, '0', STR_PAD_LEFT);
-                    } elseif (str_contains($validated['payment_method'], 'bni')) {
+                    } elseif (str_contains($chosenMethod, 'bni')) {
                         $initialBank = 'bni';
                         $initialVaNumber = '8241' . str_pad((string) $pesanan->id_pesanan, 8, '0', STR_PAD_LEFT);
-                    } elseif (str_contains($validated['payment_method'], 'bri')) {
+                    } elseif (str_contains($chosenMethod, 'bri')) {
                         $initialBank = 'bri';
                         $initialVaNumber = '8881' . str_pad((string) $pesanan->id_pesanan, 8, '0', STR_PAD_LEFT);
-                    } elseif (str_contains($validated['payment_method'], 'mandiri')) {
+                    } elseif (str_contains($chosenMethod, 'mandiri')) {
                         $initialBank = 'mandiri';
                         $initialVaNumber = '8870' . str_pad((string) $pesanan->id_pesanan, 8, '0', STR_PAD_LEFT);
-                    } elseif (str_contains($validated['payment_method'], 'permata')) {
+                    } elseif (str_contains($chosenMethod, 'permata')) {
                         $initialBank = 'permata';
                         $initialVaNumber = '8528' . str_pad((string) $pesanan->id_pesanan, 8, '0', STR_PAD_LEFT);
                     }
                 }
 
                 // 3. Buat Catatan Pembayaran Awal
-                $statusBayar = ($validated['payment_method'] === 'cod') ? 'pending_cod' : 'unpaid';
+                $statusBayar = $paidFullyWithPoints
+                    ? 'paid'
+                    : ($chosenMethod === 'cod' ? 'pending_cod' : 'unpaid');
                 $pembayaran = Pembayaran::create([
                     'pesanan_id'   => $pesanan->id_pesanan,
                     'kode_pesanan' => $kodePesanan,
-                    'tgl_bayar'    => null,
-                    'metode_bayar' => $validated['payment_method'],
+                    'tgl_bayar'    => $paidFullyWithPoints ? now() : null,
+                    'metode_bayar' => $chosenMethod,
                     'bank'         => $initialBank,
                     'va_number'    => $initialVaNumber,
                     'bill_key'     => $initialBank === 'mandiri' ? $initialVaNumber : null,
@@ -302,7 +402,7 @@ class CheckoutController extends Controller
                 $snapToken = null;
                 $redirectUrl = null;
 
-                if ($validated['payment_method'] !== 'cod') {
+                if ($validated['payment_method'] !== 'cod' && $grandTotal > 0) {
                     $transactionDetails = [
                         'order_id'     => $kodePesanan,
                         'gross_amount' => (int) $grandTotal,
@@ -381,8 +481,11 @@ class CheckoutController extends Controller
                                 'payload_notifikasi' => (array) $chargeRes,
                             ]);
                         } else {
-                            // Fallback jika Credit Card / lainnya: pakai Snap
-                            $snap = $this->midtransService->createSnapTransaction($transactionDetails, $customerDetails, $midtransItems, [$method]);
+                            // Fallback jika Credit Card / Debit / Cicilan: pakai Snap dengan channel valid Midtrans
+                            $snapChannel = str_contains($method, 'credit_card') || str_contains($method, 'debit')
+                                ? 'credit_card'
+                                : $method;
+                            $snap = $this->midtransService->createSnapTransaction($transactionDetails, $customerDetails, $midtransItems, [$snapChannel]);
                             $snapToken = $snap['token'];
                             $pesanan->update(['snap_token' => $snapToken]);
                         }

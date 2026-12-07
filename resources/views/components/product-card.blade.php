@@ -31,6 +31,31 @@
             ></div>
         </a>
 
+        {{-- + Virtual Try-On Button --}}
+        <button
+            type="button"
+            @click.prevent.stop="$dispatch('anywear-tryon', {
+                id: {{ (int) ($product['id'] ?? 1) }},
+                name: '{{ addslashes($product['name']) }}',
+                image: '{{ $product['image'] }}',
+                brand: '{{ addslashes($product['brand']) }}',
+                price: '{{ number_format($product['price'], 0, ',', '.') }}',
+                url: '{{ route('products.show', $product['slug']) }}'
+            })"
+            class="absolute top-3 left-3 z-20 bg-white/95 hover:bg-white text-slate-900 px-2.5 py-1 rounded-full text-[10px] font-bold tracking-tight shadow-md border border-slate-200/90 flex items-center gap-1 transition-all duration-200 hover:scale-105 active:scale-95 cursor-pointer backdrop-blur-xs group"
+            title="Coba Baju di Kamera Real-Time"
+        >
+            <span class="text-xs font-bold leading-none text-slate-800 group-hover:rotate-90 transition-transform duration-200">+</span>
+            <span>Virtual Try-On</span>
+        </button>
+
+        {{-- Product Badge (NEW / TRENDING / SALE) --}}
+        @if(!empty($product['badge']))
+            <span class="absolute top-11 left-3 z-10 text-[9px] font-bold tracking-widest uppercase px-2.5 py-0.5 rounded-full shadow-md pointer-events-none {{ strtoupper($product['badge']) === 'SALE' ? 'bg-[#DC2626] text-white' : (strtoupper($product['badge']) === 'NEW' ? 'bg-[#2563EB] text-white' : 'bg-[#1B2A4A] text-white') }}">
+                {{ $product['badge'] }}
+            </span>
+        @endif
+
         {{-- Discount Percentage --}}
         @if(!empty($product['discount']))
             <span class="absolute top-3 right-3 bg-[#DC2626] text-white text-[10px] font-extrabold w-10 h-10 rounded-full flex items-center justify-center shadow-lg z-10 pointer-events-none">

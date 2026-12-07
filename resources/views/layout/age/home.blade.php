@@ -482,7 +482,7 @@
 
             <div class="brand-slider-track" :style="'transform: translateX(-' + (currentIndex * slideWidth) + 'px)'">
                 {{-- Slide 1 --}}
-                <div class="brand-slide">
+                <a href="{{ route('products.show', 'structured-azure-wrap-blazer-1') }}" class="brand-slide block">
                     <img src="{{ asset('images/products/blazer-navy.jpg') }}" alt="Navy Tailored Blazer" loading="lazy">
                     <div class="brand-slide-overlay"></div>
                     <div class="brand-slide-info">
@@ -490,10 +490,10 @@
                         <h3 class="text-lg font-bold">Navy Tailored Blazer</h3>
                         <p class="text-sm mt-1 opacity-80">Rp 1.299.000</p>
                     </div>
-                </div>
+                </a>
 
                 {{-- Slide 2 --}}
-                <div class="brand-slide">
+                <a href="{{ route('products.show', 'draped-poplin-midi-dress-2') }}" class="brand-slide block">
                     <img src="{{ asset('images/products/dress-cream.jpg') }}" alt="Cream Silk Maxi Dress" loading="lazy">
                     <div class="brand-slide-overlay"></div>
                     <div class="brand-slide-info">
@@ -501,10 +501,10 @@
                         <h3 class="text-lg font-bold">Cream Silk Maxi Dress</h3>
                         <p class="text-sm mt-1 opacity-80">Rp 1.899.000</p>
                     </div>
-                </div>
+                </a>
 
                 {{-- Slide 3 --}}
-                <div class="brand-slide">
+                <a href="{{ route('products.show', 'blazer-structured-modern-fit-12') }}" class="brand-slide block">
                     <img src="{{ asset('images/products/suit-charcoal.jpg') }}" alt="Charcoal Modern Suit" loading="lazy">
                     <div class="brand-slide-overlay"></div>
                     <div class="brand-slide-info">
@@ -512,10 +512,10 @@
                         <h3 class="text-lg font-bold">Charcoal Modern Suit</h3>
                         <p class="text-sm mt-1 opacity-80">Rp 2.499.000</p>
                     </div>
-                </div>
+                </a>
 
                 {{-- Slide 4 --}}
-                <div class="brand-slide">
+                <a href="{{ route('products.show', 'tailored-wool-trench-coat-7') }}" class="brand-slide block">
                     <img src="{{ asset('images/products/coat-camel.jpg') }}" alt="Camel Wool Overcoat" loading="lazy">
                     <div class="brand-slide-overlay"></div>
                     <div class="brand-slide-info">
@@ -523,10 +523,10 @@
                         <h3 class="text-lg font-bold">Camel Wool Overcoat</h3>
                         <p class="text-sm mt-1 opacity-80">Rp 1.799.000</p>
                     </div>
-                </div>
+                </a>
 
                 {{-- Slide 5 --}}
-                <div class="brand-slide">
+                <a href="{{ route('products.show', 'coastal-breeze-knit-top-6') }}" class="brand-slide block">
                     <img src="{{ asset('images/products/blouse-rose.jpg') }}" alt="Rose Satin Blouse" loading="lazy">
                     <div class="brand-slide-overlay"></div>
                     <div class="brand-slide-info">
@@ -534,10 +534,10 @@
                         <h3 class="text-lg font-bold">Rose Satin Blouse</h3>
                         <p class="text-sm mt-1 opacity-80">Rp 749.000</p>
                     </div>
-                </div>
+                </a>
 
                 {{-- Slide 6 (repeat untuk continuous feel) --}}
-                <div class="brand-slide">
+                <a href="{{ route('products.show', 'structured-azure-wrap-blazer-1') }}" class="brand-slide block">
                     <img src="{{ asset('images/products/blazer-navy.jpg') }}" alt="Structured Power Blazer" loading="lazy">
                     <div class="brand-slide-overlay"></div>
                     <div class="brand-slide-info">
@@ -545,10 +545,10 @@
                         <h3 class="text-lg font-bold">Structured Power Blazer</h3>
                         <p class="text-sm mt-1 opacity-80">Rp 1.499.000</p>
                     </div>
-                </div>
+                </a>
 
                 {{-- Slide 7 --}}
-                <div class="brand-slide">
+                <a href="{{ route('products.show', 'midnight-velvet-evening-gown-5') }}" class="brand-slide block">
                     <img src="{{ asset('images/products/dress-cream.jpg') }}" alt="Ivory Evening Gown" loading="lazy">
                     <div class="brand-slide-overlay"></div>
                     <div class="brand-slide-info">
@@ -556,10 +556,10 @@
                         <h3 class="text-lg font-bold">Ivory Evening Gown</h3>
                         <p class="text-sm mt-1 opacity-80">Rp 2.299.000</p>
                     </div>
-                </div>
+                </a>
 
                 {{-- Slide 8 --}}
-                <div class="brand-slide">
+                <a href="{{ route('products.show', 'blazer-structured-modern-fit-12') }}" class="brand-slide block">
                     <img src="{{ asset('images/products/suit-charcoal.jpg') }}" alt="Slim Fit Tuxedo" loading="lazy">
                     <div class="brand-slide-overlay"></div>
                     <div class="brand-slide-info">
@@ -567,7 +567,7 @@
                         <h3 class="text-lg font-bold">Slim Fit Tuxedo Set</h3>
                         <p class="text-sm mt-1 opacity-80">Rp 3.199.000</p>
                     </div>
-                </div>
+                </a>
             </div>
 
             {{-- Dot Indicators --}}
@@ -583,22 +583,98 @@
         </div>
     </section>
 
-    {{-- ===== NEW RELEASE SECTION ===== --}}
+    {{-- ===== NEW RELEASE SECTION (10 PRODUK PALING BARU DITAMBAHKAN) ===== --}}
     <section class="bg-slate-50 py-16 px-4 sm:px-6 lg:px-8 fade-in-up" id="new-release">
         <div class="max-w-7xl mx-auto">
             <div class="section-heading">
-                <p>Just Dropped</p>
+                <p>Just Dropped • 10 Produk Terbaru</p>
                 <h2>New Release</h2>
                 <div class="divider"></div>
             </div>
 
-            <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 md:gap-6">
+            <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4 md:gap-5">
+                @if(!empty($newReleaseProducts))
+                    @foreach($newReleaseProducts as $nrProduct)
+                        <div class="product-card" x-data="{ wishlisted: false }">
+                            <div class="product-card-img">
+                                <button
+                                    type="button"
+                                    @click.prevent.stop="$dispatch('anywear-tryon', {
+                                        id: {{ (int) $nrProduct['id'] }},
+                                        name: '{{ addslashes($nrProduct['name']) }}',
+                                        image: '{{ $nrProduct['image'] }}',
+                                        brand: '{{ addslashes($nrProduct['brand']) }}',
+                                        price: '{{ number_format($nrProduct['price'], 0, ',', '.') }}',
+                                        url: '{{ route('products.show', $nrProduct['slug']) }}'
+                                    })"
+                                    class="absolute top-3 left-3 z-20 bg-white/95 hover:bg-white text-slate-900 px-2.5 py-1 rounded-full text-[10px] font-bold tracking-tight shadow-md border border-slate-200/90 flex items-center gap-1 transition-all duration-200 hover:scale-105 active:scale-95 cursor-pointer backdrop-blur-xs group"
+                                    title="Coba Baju di Kamera Real-Time"
+                                >
+                                    <span class="text-xs font-bold leading-none text-slate-800 group-hover:rotate-90 transition-transform duration-200">+</span>
+                                    <span>Virtual Try-On</span>
+                                </button>
+                                @if(!empty($nrProduct['discount']))
+                                    <span class="product-badge badge-sale" style="top: 42px;">-{{ $nrProduct['discount'] }}%</span>
+                                @else
+                                    <span class="product-badge badge-new" style="top: 42px;">{{ $nrProduct['badge'] ?? 'New' }}</span>
+                                @endif
+                                <button type="button" @click="wishlisted = !wishlisted" class="wishlist-btn" :class="wishlisted ? '!bg-red-50 !text-[#DC2626]' : ''" title="Tambah ke Favorit">
+                                    <svg class="w-4 h-4" :fill="wishlisted ? '#DC2626' : 'none'" :stroke="wishlisted ? '#DC2626' : '#1B2A4A'" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"/></svg>
+                                </button>
+                                <a href="{{ route('products.show', $nrProduct['slug']) }}">
+                                    <img src="{{ $nrProduct['image'] }}" alt="{{ $nrProduct['name'] }}" loading="lazy">
+                                </a>
+                                <div class="quick-actions">
+                                    <button type="button" onclick="quickAddToCart({{ (int) $nrProduct['id'] }}, '{{ addslashes($nrProduct['name']) }}')" class="quick-action-btn">+ Keranjang</button>
+                                    <a href="{{ route('products.show', $nrProduct['slug']) }}" class="quick-action-btn text-center leading-normal">Lihat</a>
+                                </div>
+                            </div>
+                            <div class="product-card-body">
+                                <p class="text-xs text-slate-400 font-semibold tracking-wider uppercase mb-1 truncate">{{ $nrProduct['category'] }}</p>
+                                <a href="{{ route('products.show', $nrProduct['slug']) }}" class="hover:text-[#2563EB] transition">
+                                    <h3 class="text-sm font-bold text-[#1B2A4A] leading-snug mb-1 line-clamp-1">{{ $nrProduct['name'] }}</h3>
+                                </a>
+                                <div class="flex items-center gap-2">
+                                    <span class="text-sm font-bold {{ !empty($nrProduct['discount']) ? 'text-[#DC2626]' : 'text-[#1B2A4A]' }}">
+                                        Rp {{ number_format($nrProduct['price'], 0, ',', '.') }}
+                                    </span>
+                                    @if(!empty($nrProduct['originalPrice']))
+                                        <span class="text-xs text-slate-400 line-through">
+                                            Rp {{ number_format($nrProduct['originalPrice'], 0, ',', '.') }}
+                                        </span>
+                                    @endif
+                                </div>
+                                <div class="flex items-center gap-1 mt-2">
+                                    @foreach(array_slice($nrProduct['colors'] ?? ['#1B2A4A'], 0, 4) as $hex)
+                                        <div class="w-4 h-4 rounded-full border-2 border-slate-200 cursor-pointer" style="background-color: {{ $hex }};" title="{{ $hex }}"></div>
+                                    @endforeach
+                                </div>
+                            </div>
+                        </div>
+                    @endforeach
+                @else
                 {{-- Product 1 --}}
-                <div class="product-card">
+                <div class="product-card" x-data="{ wishlisted: false }">
                     <div class="product-card-img">
-                        <span class="product-badge badge-new">New</span>
-                        <button class="wishlist-btn" title="Tambah ke Favorit">
-                            <svg class="w-4 h-4" fill="none" stroke="#1B2A4A" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"/></svg>
+                        <button
+                            type="button"
+                            @click.prevent.stop="$dispatch('anywear-tryon', {
+                                id: 1,
+                                name: 'Navy Tailored Blazer Premium',
+                                image: '{{ asset('images/products/blazer-navy.jpg') }}',
+                                brand: 'FERVENT ATELIER',
+                                price: '1.299.000',
+                                url: '{{ route('products.show', 'structured-azure-wrap-blazer-1') }}'
+                            })"
+                            class="absolute top-3 left-3 z-20 bg-white/95 hover:bg-white text-slate-900 px-2.5 py-1 rounded-full text-[10px] font-bold tracking-tight shadow-md border border-slate-200/90 flex items-center gap-1 transition-all duration-200 hover:scale-105 active:scale-95 cursor-pointer backdrop-blur-xs group"
+                            title="Coba Baju di Kamera Real-Time"
+                        >
+                            <span class="text-xs font-bold leading-none text-slate-800 group-hover:rotate-90 transition-transform duration-200">+</span>
+                            <span>Virtual Try-On</span>
+                        </button>
+                        <span class="product-badge badge-new" style="top: 42px;">New</span>
+                        <button type="button" @click="wishlisted = !wishlisted" class="wishlist-btn" :class="wishlisted ? '!bg-red-50 !text-[#DC2626]' : ''" title="Tambah ke Favorit">
+                            <svg class="w-4 h-4" :fill="wishlisted ? '#DC2626' : 'none'" :stroke="wishlisted ? '#DC2626' : '#1B2A4A'" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"/></svg>
                         </button>
                         <a href="{{ route('products.show', 'structured-azure-wrap-blazer-1') }}">
                             <img src="{{ asset('images/products/blazer-navy.jpg') }}" alt="Navy Tailored Blazer" loading="lazy">
@@ -625,11 +701,27 @@
                 </div>
 
                 {{-- Product 2 --}}
-                <div class="product-card">
+                <div class="product-card" x-data="{ wishlisted: false }">
                     <div class="product-card-img">
-                        <span class="product-badge badge-new">New</span>
-                        <button class="wishlist-btn" title="Tambah ke Favorit">
-                            <svg class="w-4 h-4" fill="none" stroke="#1B2A4A" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"/></svg>
+                        <button
+                            type="button"
+                            @click.prevent.stop="$dispatch('anywear-tryon', {
+                                id: 2,
+                                name: 'Cream Silk Flowing Dress',
+                                image: '{{ asset('images/products/dress-cream.jpg') }}',
+                                brand: 'STUDIO 94',
+                                price: '1.899.000',
+                                url: '{{ route('products.show', 'draped-poplin-midi-dress-2') }}'
+                            })"
+                            class="absolute top-3 left-3 z-20 bg-white/95 hover:bg-white text-slate-900 px-2.5 py-1 rounded-full text-[10px] font-bold tracking-tight shadow-md border border-slate-200/90 flex items-center gap-1 transition-all duration-200 hover:scale-105 active:scale-95 cursor-pointer backdrop-blur-xs group"
+                            title="Coba Baju di Kamera Real-Time"
+                        >
+                            <span class="text-xs font-bold leading-none text-slate-800 group-hover:rotate-90 transition-transform duration-200">+</span>
+                            <span>Virtual Try-On</span>
+                        </button>
+                        <span class="product-badge badge-new" style="top: 42px;">New</span>
+                        <button type="button" @click="wishlisted = !wishlisted" class="wishlist-btn" :class="wishlisted ? '!bg-red-50 !text-[#DC2626]' : ''" title="Tambah ke Favorit">
+                            <svg class="w-4 h-4" :fill="wishlisted ? '#DC2626' : 'none'" :stroke="wishlisted ? '#DC2626' : '#1B2A4A'" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"/></svg>
                         </button>
                         <a href="{{ route('products.show', 'draped-poplin-midi-dress-2') }}">
                             <img src="{{ asset('images/products/dress-cream.jpg') }}" alt="Cream Silk Maxi Dress" loading="lazy">
@@ -655,11 +747,27 @@
                 </div>
 
                 {{-- Product 3 --}}
-                <div class="product-card">
+                <div class="product-card" x-data="{ wishlisted: false }">
                     <div class="product-card-img">
-                        <span class="product-badge badge-new">New</span>
-                        <button class="wishlist-btn" title="Tambah ke Favorit">
-                            <svg class="w-4 h-4" fill="none" stroke="#1B2A4A" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"/></svg>
+                        <button
+                            type="button"
+                            @click.prevent.stop="$dispatch('anywear-tryon', {
+                                id: 7,
+                                name: 'Camel Premium Wool Coat',
+                                image: '{{ asset('images/products/coat-camel.jpg') }}',
+                                brand: 'STUDIO 94',
+                                price: '1.799.000',
+                                url: '{{ route('products.show', 'tailored-wool-trench-coat-7') }}'
+                            })"
+                            class="absolute top-3 left-3 z-20 bg-white/95 hover:bg-white text-slate-900 px-2.5 py-1 rounded-full text-[10px] font-bold tracking-tight shadow-md border border-slate-200/90 flex items-center gap-1 transition-all duration-200 hover:scale-105 active:scale-95 cursor-pointer backdrop-blur-xs group"
+                            title="Coba Baju di Kamera Real-Time"
+                        >
+                            <span class="text-xs font-bold leading-none text-slate-800 group-hover:rotate-90 transition-transform duration-200">+</span>
+                            <span>Virtual Try-On</span>
+                        </button>
+                        <span class="product-badge badge-new" style="top: 42px;">New</span>
+                        <button type="button" @click="wishlisted = !wishlisted" class="wishlist-btn" :class="wishlisted ? '!bg-red-50 !text-[#DC2626]' : ''" title="Tambah ke Favorit">
+                            <svg class="w-4 h-4" :fill="wishlisted ? '#DC2626' : 'none'" :stroke="wishlisted ? '#DC2626' : '#1B2A4A'" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"/></svg>
                         </button>
                         <a href="{{ route('products.show', 'tailored-wool-trench-coat-7') }}">
                             <img src="{{ asset('images/products/coat-camel.jpg') }}" alt="Camel Wool Overcoat" loading="lazy">
@@ -685,11 +793,27 @@
                 </div>
 
                 {{-- Product 4 --}}
-                <div class="product-card">
+                <div class="product-card" x-data="{ wishlisted: false }">
                     <div class="product-card-img">
-                        <span class="product-badge badge-sale">-30%</span>
-                        <button class="wishlist-btn" title="Tambah ke Favorit">
-                            <svg class="w-4 h-4" fill="none" stroke="#1B2A4A" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"/></svg>
+                        <button
+                            type="button"
+                            @click.prevent.stop="$dispatch('anywear-tryon', {
+                                id: 6,
+                                name: 'Rose Satin Luxe Blouse',
+                                image: '{{ asset('images/products/blouse-rose.jpg') }}',
+                                brand: 'FERVENT BASICS',
+                                price: '524.000',
+                                url: '{{ route('products.show', 'coastal-breeze-knit-top-6') }}'
+                            })"
+                            class="absolute top-3 left-3 z-20 bg-white/95 hover:bg-white text-slate-900 px-2.5 py-1 rounded-full text-[10px] font-bold tracking-tight shadow-md border border-slate-200/90 flex items-center gap-1 transition-all duration-200 hover:scale-105 active:scale-95 cursor-pointer backdrop-blur-xs group"
+                            title="Coba Baju di Kamera Real-Time"
+                        >
+                            <span class="text-xs font-bold leading-none text-slate-800 group-hover:rotate-90 transition-transform duration-200">+</span>
+                            <span>Virtual Try-On</span>
+                        </button>
+                        <span class="product-badge badge-sale" style="top: 42px;">-30%</span>
+                        <button type="button" @click="wishlisted = !wishlisted" class="wishlist-btn" :class="wishlisted ? '!bg-red-50 !text-[#DC2626]' : ''" title="Tambah ke Favorit">
+                            <svg class="w-4 h-4" :fill="wishlisted ? '#DC2626' : 'none'" :stroke="wishlisted ? '#DC2626' : '#1B2A4A'" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"/></svg>
                         </button>
                         <a href="{{ route('products.show', 'coastal-breeze-knit-top-6') }}">
                             <img src="{{ asset('images/products/blouse-rose.jpg') }}" alt="Rose Satin Blouse" loading="lazy">
@@ -715,12 +839,13 @@
                         </div>
                     </div>
                 </div>
+                @endif
             </div>
 
             {{-- View All Button --}}
             <div class="text-center mt-10">
-                <a href="{{ route('products.index', ['category' => 'new-release']) }}" class="inline-block px-10 py-3.5 bg-[#1B2A4A] text-white text-xs font-bold tracking-[0.2em] uppercase rounded-lg hover:bg-[#243B66] transition-all duration-300 hover:shadow-lg hover:shadow-navy-800/20 hover:-translate-y-0.5">
-                    Lihat Semua Produk Baru
+                <a href="{{ route('new-release.index') }}" class="inline-block px-10 py-3.5 bg-[#1B2A4A] text-white text-xs font-bold tracking-[0.2em] uppercase rounded-lg hover:bg-[#243B66] transition-all duration-300 hover:shadow-lg hover:shadow-navy-800/20 hover:-translate-y-0.5">
+                    Lihat Semua 10 Produk Terbaru
                 </a>
             </div>
         </div>
@@ -736,7 +861,7 @@
 
         <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {{-- Collection 1: Women --}}
-            <div class="collection-card lg:col-span-2 lg:row-span-2" style="aspect-ratio: auto; min-height: 500px;">
+            <a href="{{ route('products.index', ['category' => 'women']) }}" class="collection-card block lg:col-span-2 lg:row-span-2" style="aspect-ratio: auto; min-height: 500px;">
                 <img src="{{ asset('images/products/dress-cream.jpg') }}" alt="Women's Collection">
                 <div class="collection-card-overlay"></div>
                 <div class="collection-card-content">
@@ -747,10 +872,10 @@
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 8l4 4m0 0l-4 4m4-4H3"/></svg>
                     </div>
                 </div>
-            </div>
+            </a>
 
             {{-- Collection 2: Men --}}
-            <div class="collection-card">
+            <a href="{{ route('men.index') }}" class="collection-card block">
                 <img src="{{ asset('images/products/suit-charcoal.jpg') }}" alt="Men's Collection">
                 <div class="collection-card-overlay"></div>
                 <div class="collection-card-content">
@@ -761,10 +886,10 @@
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 8l4 4m0 0l-4 4m4-4H3"/></svg>
                     </div>
                 </div>
-            </div>
+            </a>
 
             {{-- Collection 3: Outerwear --}}
-            <div class="collection-card">
+            <a href="{{ route('products.index', ['category' => 'outerwear']) }}" class="collection-card block">
                 <img src="{{ asset('images/products/coat-camel.jpg') }}" alt="Outerwear & Coats">
                 <div class="collection-card-overlay"></div>
                 <div class="collection-card-content">
@@ -775,13 +900,13 @@
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 8l4 4m0 0l-4 4m4-4H3"/></svg>
                     </div>
                 </div>
-            </div>
+            </a>
         </div>
 
         {{-- Bottom Row: 3 smaller collections --}}
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-6 mt-6">
             {{-- Blazers --}}
-            <div class="collection-card" style="aspect-ratio: 1/1;">
+            <a href="{{ route('products.index', ['q' => 'Blazer']) }}" class="collection-card block" style="aspect-ratio: 1/1;">
                 <img src="{{ asset('images/products/blazer-navy.jpg') }}" alt="Blazers & Suits">
                 <div class="collection-card-overlay"></div>
                 <div class="collection-card-content">
@@ -792,10 +917,10 @@
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 8l4 4m0 0l-4 4m4-4H3"/></svg>
                     </div>
                 </div>
-            </div>
+            </a>
 
             {{-- Tops & Blouses --}}
-            <div class="collection-card" style="aspect-ratio: 1/1;">
+            <a href="{{ route('products.index', ['category' => 'tops']) }}" class="collection-card block" style="aspect-ratio: 1/1;">
                 <img src="{{ asset('images/products/blouse-rose.jpg') }}" alt="Tops & Blouses">
                 <div class="collection-card-overlay"></div>
                 <div class="collection-card-content">
@@ -806,10 +931,10 @@
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 8l4 4m0 0l-4 4m4-4H3"/></svg>
                     </div>
                 </div>
-            </div>
+            </a>
 
             {{-- Dresses --}}
-            <div class="collection-card" style="aspect-ratio: 1/1;">
+            <a href="{{ route('products.index', ['category' => 'dresses']) }}" class="collection-card block" style="aspect-ratio: 1/1;">
                 <img src="{{ asset('images/products/dress-cream.jpg') }}" alt="Dresses & Gowns">
                 <div class="collection-card-overlay"></div>
                 <div class="collection-card-content">
@@ -820,7 +945,7 @@
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 8l4 4m0 0l-4 4m4-4H3"/></svg>
                     </div>
                 </div>
-            </div>
+            </a>
         </div>
     </section>
 

@@ -27,6 +27,20 @@
 
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
 
+        {{-- Flash Notifications dari Server --}}
+        @if(session('success'))
+            <div class="mb-5 p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs sm:text-sm font-semibold flex items-center gap-3 shadow-xs">
+                <svg class="w-5 h-5 text-emerald-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/></svg>
+                <span>{{ session('success') }}</span>
+            </div>
+        @endif
+        @if(session('error'))
+            <div class="mb-5 p-4 rounded-2xl bg-rose-50 border border-rose-200 text-rose-800 text-xs sm:text-sm font-semibold flex items-center gap-3 shadow-xs">
+                <svg class="w-5 h-5 text-rose-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                <span>{{ session('error') }}</span>
+            </div>
+        @endif
+
         {{-- Breadcrumb Navigation --}}
         <nav class="flex items-center gap-2 text-xs text-slate-500 mb-6">
             <a href="{{ route('home') }}" class="hover:text-[#1B2A4A] transition">Beranda</a>
@@ -67,8 +81,16 @@
                     </div>
                 </div>
 
-                {{-- Action: Quick Stats & Logout --}}
+                {{-- Action: Quick Stats, Saldo Poin & Logout --}}
                 <div class="flex flex-wrap items-center gap-3 sm:gap-4 w-full md:w-auto pt-4 md:pt-0 border-t md:border-t-0 border-white/10">
+                    <div
+                        @click="activeTab = 'account'"
+                        class="px-4 py-2.5 bg-amber-400/15 hover:bg-amber-400/25 rounded-2xl border border-amber-400/30 text-center flex-1 md:flex-none cursor-pointer transition"
+                        title="1 Poin = Rp1 — Bisa dipakai belanja di Checkout"
+                    >
+                        <span class="block text-lg font-extrabold text-amber-300" x-text="Number(user.poinReward || 0).toLocaleString('id-ID')">0</span>
+                        <span class="text-[10px] text-amber-200/80 tracking-wider uppercase">Poin Belanja</span>
+                    </div>
                     <div class="px-4 py-2.5 bg-white/5 rounded-2xl border border-white/10 text-center flex-1 md:flex-none">
                         <span class="block text-lg font-bold text-amber-300" x-text="orders.filter(o => o.status === 'unpaid').length">0</span>
                         <span class="text-[10px] text-white/60 tracking-wider uppercase">Belum Bayar</span>
@@ -347,24 +369,151 @@
                                     </span>
                                 </template>
 
-                                {{-- Aksi 3: Sedang Dikirim -> Lacak Paket --}}
+                                {{-- Aksi 3: Sedang Dikirim -> Resi, Pesanan Diterima & Retur --}}
                                 <template x-if="order.status === 'shipping'">
-                                    <div class="flex gap-2">
+                                    <div class="flex flex-wrap items-center gap-2">
                                         <span class="text-xs font-mono text-blue-700 bg-blue-50 border border-blue-200 px-3 py-2 rounded-xl" x-text="order.courier + ': ' + order.trackingNumber"></span>
+                                        <template x-if="order.canConfirmReceived">
+                                            <button
+                                                type="button"
+                                                @click="confirmOrderReceived(order)"
+                                                class="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl transition shadow-xs cursor-pointer"
+                                            >
+                                                ✓ Pesanan Diterima
+                                            </button>
+                                        </template>
+                                        <template x-if="order.canReturn">
+                                            <button
+                                                type="button"
+                                                @click="openReturnModal(order)"
+                                                class="px-4 py-2.5 bg-purple-50 hover:bg-purple-100 text-purple-700 border border-purple-200 text-xs font-bold rounded-xl transition cursor-pointer"
+                                            >
+                                                ↩ Ajukan Retur
+                                            </button>
+                                        </template>
                                     </div>
                                 </template>
 
-                                {{-- Aksi 4: Selesai / Beli Lagi --}}
+                                {{-- Aksi 4: Selesai / Dibatalkan -> Ajukan Retur & Beli Lagi --}}
                                 <template x-if="order.status === 'delivered' || order.status === 'cancelled'">
-                                    <a
-                                        href="{{ route('products.index') }}"
-                                        class="px-5 py-2.5 bg-[#1B2A4A] hover:bg-[#243B66] text-white text-xs font-bold rounded-xl transition shadow-xs"
-                                    >
-                                        Beli Lagi
-                                    </a>
+                                    <div class="flex flex-wrap items-center gap-2">
+                                        <template x-if="order.canReturn">
+                                            <button
+                                                type="button"
+                                                @click="openReturnModal(order)"
+                                                class="px-4 py-2.5 bg-purple-50 hover:bg-purple-100 text-purple-700 border border-purple-200 text-xs font-bold rounded-xl transition cursor-pointer"
+                                            >
+                                                ↩ Ajukan Retur &amp; Refund
+                                            </button>
+                                        </template>
+                                        <a
+                                            href="{{ route('products.index') }}"
+                                            class="px-5 py-2.5 bg-[#1B2A4A] hover:bg-[#243B66] text-white text-xs font-bold rounded-xl transition shadow-xs"
+                                        >
+                                            Beli Lagi
+                                        </a>
+                                    </div>
+                                </template>
+
+                                {{-- Aksi 5: Pengembalian / Refund --}}
+                                <template x-if="order.status === 'return' && order.retur">
+                                    <div class="flex flex-wrap items-center gap-2">
+                                        <span class="text-xs font-mono font-bold text-purple-700 bg-purple-50 border border-purple-200 px-3 py-2 rounded-xl" x-text="order.retur.kode_retur"></span>
+                                        <a
+                                            href="{{ route('products.index') }}"
+                                            x-show="order.retur.status_retur === 'refund_selesai' && order.retur.metode_refund === 'poin'"
+                                            class="px-4 py-2.5 bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold rounded-xl transition shadow-xs"
+                                        >
+                                            Belanjakan Poin Lagi →
+                                        </a>
+                                    </div>
                                 </template>
                             </div>
                         </div>
+
+                        {{-- Panel Rincian Retur & Pengembalian Dana (Jika Ada Pengajuan Retur) --}}
+                        <template x-if="order.retur">
+                            <div class="mt-4 p-4 sm:p-5 rounded-2xl border text-xs space-y-3"
+                                 :class="{
+                                     'bg-purple-50/70 border-purple-200': order.retur.status_retur !== 'ditolak' && order.retur.status_retur !== 'refund_selesai',
+                                     'bg-emerald-50/80 border-emerald-200': order.retur.status_retur === 'refund_selesai',
+                                     'bg-rose-50/80 border-rose-200': order.retur.status_retur === 'ditolak'
+                                 }">
+                                <div class="flex flex-wrap items-center justify-between gap-2">
+                                    <div class="flex items-center gap-2">
+                                        <span class="font-extrabold text-[#1B2A4A] uppercase tracking-wider">Detail Retur &amp; Pengembalian Dana</span>
+                                        <span class="font-mono font-bold px-2 py-0.5 rounded bg-white border border-slate-200 text-slate-700" x-text="order.retur.kode_retur"></span>
+                                    </div>
+                                    <span class="px-2.5 py-1 rounded-full font-bold text-[11px]"
+                                          :class="{
+                                              'bg-amber-100 text-amber-800': order.retur.status_retur === 'menunggu_konfirmasi',
+                                              'bg-blue-100 text-blue-800': order.retur.status_retur === 'disetujui' || order.retur.status_retur === 'barang_dikirim',
+                                              'bg-emerald-100 text-emerald-800': order.retur.status_retur === 'refund_selesai',
+                                              'bg-rose-100 text-rose-800': order.retur.status_retur === 'ditolak'
+                                          }"
+                                          x-text="order.retur.status_label"></span>
+                                </div>
+
+                                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 bg-white/80 p-3 rounded-xl border border-slate-200/70">
+                                    <div>
+                                        <span class="text-[10px] font-bold uppercase text-slate-400 block">Alasan Retur</span>
+                                        <span class="font-semibold text-slate-800" x-text="order.retur.alasan"></span>
+                                        <p class="text-[11px] text-slate-500 mt-0.5" x-show="order.retur.deskripsi" x-text="order.retur.deskripsi"></p>
+                                    </div>
+                                    <div>
+                                        <span class="text-[10px] font-bold uppercase text-slate-400 block">Tujuan Refund</span>
+                                        <span class="font-bold text-[#1B2A4A]" x-text="order.retur.metode_refund_label"></span>
+                                        <p class="text-[11px] text-slate-600 mt-0.5" x-show="order.retur.metode_refund !== 'poin'"
+                                           x-text="order.retur.tujuan_penyedia + ' • ' + order.retur.tujuan_nomor + ' (a.n. ' + order.retur.tujuan_nama + ')'"></p>
+                                        <p class="text-[11px] text-amber-700 font-semibold mt-0.5" x-show="order.retur.metode_refund === 'poin'">
+                                            Masuk ke Saldo Poin Akun (1 Poin = Rp1)
+                                        </p>
+                                    </div>
+                                    <div>
+                                        <span class="text-[10px] font-bold uppercase text-slate-400 block">Nilai Pengembalian</span>
+                                        <span class="text-sm font-black text-emerald-700" x-text="order.retur.nominal_formatted"></span>
+                                        <span class="block text-[11px] font-bold text-amber-700" x-show="order.retur.metode_refund === 'poin'"
+                                              x-text="'= ' + Number(order.retur.poin_refund || 0).toLocaleString('id-ID') + ' Poin Belanja'"></span>
+                                    </div>
+                                </div>
+
+                                <template x-if="order.retur.catatan_admin">
+                                    <div class="p-2.5 rounded-xl bg-white border border-slate-200 text-slate-700">
+                                        <span class="font-bold text-[#1B2A4A]">Catatan Admin:</span>
+                                        <span x-text="order.retur.catatan_admin"></span>
+                                        <template x-if="order.retur.referensi_refund">
+                                            <span class="block text-[11px] font-mono text-emerald-700 mt-0.5" x-text="'Ref. Transfer: ' + order.retur.referensi_refund"></span>
+                                        </template>
+                                    </div>
+                                </template>
+
+                                {{-- Input Resi Pengembalian oleh Pembeli jika sudah disetujui --}}
+                                <template x-if="order.retur.status_retur === 'disetujui'">
+                                    <div class="p-3.5 rounded-xl bg-white border border-blue-200 space-y-2.5">
+                                        <p class="font-bold text-[#1B2A4A]">📦 Kirimkan Barang Retur ke Gudang FERVENT</p>
+                                        <p class="text-[11px] text-slate-600">Alamat Retur: <strong>Jl. Pandanaran No. 58, Semarang Tengah, Jawa Tengah 50135 (Gudang FERVENT APPAREL)</strong>. Masukkan nomor resi pengiriman balik di bawah:</p>
+                                        <form :action="`/returns/${order.retur.id_retur}/tracking`" method="POST" class="flex flex-col sm:flex-row gap-2">
+                                            @csrf
+                                            @method('PATCH')
+                                            <input type="text" name="kurir_retur" placeholder="Nama Kurir (JNE / J&T / SiCepat)" required
+                                                   class="sm:w-48 px-3 py-2 rounded-lg border border-slate-300 text-xs">
+                                            <input type="text" name="resi_retur" placeholder="Nomor Resi Pengiriman Retur" required
+                                                   class="flex-1 px-3 py-2 rounded-lg border border-slate-300 text-xs font-mono">
+                                            <button type="submit" class="px-4 py-2 bg-[#2563EB] hover:bg-blue-700 text-white font-bold rounded-lg text-xs cursor-pointer">
+                                                Kirim Resi Retur
+                                            </button>
+                                        </form>
+                                    </div>
+                                </template>
+
+                                <template x-if="order.retur.status_retur === 'barang_dikirim' && order.retur.resi_retur">
+                                    <div class="p-2.5 rounded-xl bg-blue-50 border border-blue-200 text-blue-800 flex items-center justify-between">
+                                        <span>Resi Retur Anda: <strong class="font-mono" x-text="order.retur.kurir_retur + ' — ' + order.retur.resi_retur"></strong></span>
+                                        <span class="text-[11px] font-semibold">Menunggu gudang menerima &amp; mencairkan dana</span>
+                                    </div>
+                                </template>
+                            </div>
+                        </template>
 
                     </div>
                 </template>
@@ -745,6 +894,42 @@
                         </div>
                         <span class="px-2.5 py-1 bg-amber-100 text-amber-800 text-[10px] font-bold rounded-full">Aktif</span>
                     </div>
+
+                    {{-- Saldo Poin Belanja & Riwayat Poin --}}
+                    <div class="p-5 bg-gradient-to-br from-amber-50 to-orange-50/70 rounded-2xl border border-amber-200/80 space-y-3">
+                        <div class="flex flex-wrap items-center justify-between gap-3">
+                            <div>
+                                <span class="text-[10px] uppercase font-bold text-amber-700 block tracking-wider">Saldo Poin Belanja FERVENT (1 Poin = Rp1)</span>
+                                <p class="text-2xl font-black text-[#1B2A4A] mt-0.5">
+                                    <span x-text="Number(user.poinReward || 0).toLocaleString('id-ID')"></span>
+                                    <span class="text-xs font-bold text-amber-700">Poin</span>
+                                </p>
+                                <p class="text-[11px] text-slate-600 mt-0.5">
+                                    Setara <strong class="text-emerald-700" x-text="'Rp' + Number(user.poinReward || 0).toLocaleString('id-ID')"></strong> — dapat langsung dibelanjakan saat checkout!
+                                </p>
+                            </div>
+                            <a href="{{ route('products.index') }}" class="px-4 py-2 bg-[#1B2A4A] hover:bg-[#243B66] text-white text-xs font-bold rounded-xl transition">
+                                Belanjakan Poin
+                            </a>
+                        </div>
+
+                        @if(isset($pointTransactions) && $pointTransactions->isNotEmpty())
+                            <div class="pt-3 border-t border-amber-200/60 space-y-2 max-h-56 overflow-y-auto">
+                                <span class="text-[10px] font-bold uppercase tracking-wider text-slate-500 block">Riwayat Mutasi Poin Terakhir</span>
+                                @foreach($pointTransactions as $ptx)
+                                    <div class="flex items-center justify-between bg-white/90 px-3 py-2 rounded-xl border border-amber-100 text-xs">
+                                        <div class="min-w-0 pr-3">
+                                            <p class="font-semibold text-slate-800 truncate">{{ $ptx->description }}</p>
+                                            <span class="text-[10px] text-slate-400">{{ $ptx->created_at?->translatedFormat('d M Y, H:i') }} WIB</span>
+                                        </div>
+                                        <span class="font-extrabold shrink-0 {{ $ptx->points >= 0 ? 'text-emerald-600' : 'text-rose-600' }}">
+                                            {{ $ptx->points >= 0 ? '+' : '' }}{{ number_format($ptx->points, 0, ',', '.') }} Poin
+                                        </span>
+                                    </div>
+                                @endforeach
+                            </div>
+                        @endif
+                    </div>
                 </div>
 
                 {{-- Mode Edit Akun --}}
@@ -877,6 +1062,202 @@
         </div>
     </div>
 
+    {{-- ========================================================= --}}
+    {{-- MODAL INTERAKTIF: AJUKAN RETUR BARANG & PENGEMBALIAN DANA --}}
+    {{-- ========================================================= --}}
+    <div
+        x-show="returnModalOpen"
+        x-cloak
+        class="fixed inset-0 z-50 overflow-y-auto bg-black/60 backdrop-blur-xs flex items-center justify-center p-4"
+        @click.self="returnModalOpen = false"
+        @keydown.escape.window="returnModalOpen = false"
+    >
+        <div
+            x-show="returnModalOpen"
+            x-transition:enter="transition ease-out duration-300"
+            x-transition:enter-start="opacity-0 scale-95"
+            x-transition:enter-end="opacity-100 scale-100"
+            class="bg-white rounded-3xl max-w-2xl w-full shadow-2xl border border-slate-200 overflow-hidden my-8"
+        >
+            <div class="p-6 border-b border-slate-100 bg-gradient-to-r from-[#1B2A4A] to-[#243B66] text-white flex items-start justify-between">
+                <div>
+                    <span class="text-[10px] font-bold uppercase tracking-widest text-amber-300 block">Garansi Kepuasan 30 Hari</span>
+                    <h3 class="text-lg font-extrabold mt-0.5">Ajukan Retur Barang &amp; Pengembalian Dana</h3>
+                    <p class="text-xs text-slate-300 mt-0.5" x-text="'Pesanan: ' + (returnOrder?.kode_pesanan || '')"></p>
+                </div>
+                <button type="button" @click="returnModalOpen = false" class="p-1.5 rounded-full hover:bg-white/10 text-slate-200">&times;</button>
+            </div>
+
+            <form
+                x-if="returnOrder"
+                :action="`/orders/${returnOrder.id}/return`"
+                method="POST"
+                enctype="multipart/form-data"
+                class="p-6 space-y-5 max-h-[78vh] overflow-y-auto text-xs"
+            >
+                @csrf
+
+                {{-- 1. Pilih Barang yang Ingin Diretur --}}
+                <div>
+                    <label class="block font-bold uppercase tracking-wider text-slate-600 mb-2">1. Pilih Produk yang Diretur</label>
+                    <div class="space-y-2 max-h-44 overflow-y-auto pr-1">
+                        <template x-for="item in (returnOrder?.items || [])" :key="item.detail_id">
+                            <label class="flex items-center justify-between gap-3 p-3 rounded-xl border cursor-pointer transition"
+                                   :class="returnForm.selectedItemIds.includes(item.detail_id) ? 'border-[#1B2A4A] bg-slate-50' : 'border-slate-200'">
+                                <div class="flex items-center gap-3 min-w-0">
+                                    <input
+                                        type="checkbox"
+                                        name="item_ids[]"
+                                        :value="item.detail_id"
+                                        :checked="returnForm.selectedItemIds.includes(item.detail_id)"
+                                        @change="toggleReturnItem(item.detail_id)"
+                                        class="w-4 h-4 rounded text-[#1B2A4A]"
+                                    >
+                                    <img :src="item.image" class="w-10 h-12 rounded-lg object-cover border border-slate-200 shrink-0">
+                                    <div class="min-w-0">
+                                        <p class="font-bold text-[#1B2A4A] truncate" x-text="item.name"></p>
+                                        <p class="text-[11px] text-slate-500" x-text="`Ukuran: ${item.size} • Qty: ${item.qty}`"></p>
+                                    </div>
+                                </div>
+                                <span class="font-extrabold text-[#1B2A4A] shrink-0" x-text="item.priceFormatted"></span>
+                            </label>
+                        </template>
+                    </div>
+                </div>
+
+                {{-- 2. Alasan & Bukti Foto --}}
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block font-bold uppercase tracking-wider text-slate-600 mb-1.5">2. Alasan Retur <span class="text-rose-500">*</span></label>
+                        <select name="alasan" x-model="returnForm.alasan" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-slate-800">
+                            <option value="Ukuran Tidak Sesuai">Ukuran Tidak Sesuai (Kekecilan / Kebesaran)</option>
+                            <option value="Barang Cacat / Rusak">Barang Cacat / Jahitan Rusak</option>
+                            <option value="Barang Tidak Sesuai Pesanan">Salah Kirim Model / Warna</option>
+                            <option value="Kualitas Tidak Sesuai Ekspektasi">Kualitas Bahan Tidak Sesuai</option>
+                            <option value="Lainnya">Alasan Lainnya</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block font-bold uppercase tracking-wider text-slate-600 mb-1.5">Foto Bukti Barang (Opsional)</label>
+                        <input type="file" name="bukti_foto" accept="image/*" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 text-[11px]">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block font-bold uppercase tracking-wider text-slate-600 mb-1.5">Keterangan Tambahan</label>
+                    <textarea name="deskripsi" x-model="returnForm.deskripsi" rows="2" placeholder="Jelaskan kendala produk yang diterima..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300"></textarea>
+                </div>
+
+                {{-- 3. Pilih Metode Pengembalian Dana (Bank / E-Wallet / Poin Belanja) --}}
+                <div class="space-y-3">
+                    <label class="block font-bold uppercase tracking-wider text-slate-600">3. Pilih Metode Pengembalian Dana <span class="text-rose-500">*</span></label>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                        {{-- Opsi A: Transfer Bank --}}
+                        <label class="p-3.5 rounded-2xl border-2 cursor-pointer transition flex flex-col gap-1"
+                               :class="returnForm.metode_refund === 'bank' ? 'border-[#2563EB] bg-blue-50/40' : 'border-slate-200 hover:border-slate-300'">
+                            <div class="flex items-center justify-between">
+                                <span class="font-extrabold text-[#1B2A4A]">🏦 Transfer Bank</span>
+                                <input type="radio" name="metode_refund" value="bank" x-model="returnForm.metode_refund" class="text-[#2563EB]">
+                            </div>
+                            <span class="text-[11px] text-slate-500">BCA, Mandiri, BNI, BRI, dll (1–2 hari kerja)</span>
+                        </label>
+
+                        {{-- Opsi B: E-Wallet --}}
+                        <label class="p-3.5 rounded-2xl border-2 cursor-pointer transition flex flex-col gap-1"
+                               :class="returnForm.metode_refund === 'ewallet' ? 'border-[#2563EB] bg-blue-50/40' : 'border-slate-200 hover:border-slate-300'">
+                            <div class="flex items-center justify-between">
+                                <span class="font-extrabold text-[#1B2A4A]">📱 E-Wallet</span>
+                                <input type="radio" name="metode_refund" value="ewallet" x-model="returnForm.metode_refund" class="text-[#2563EB]">
+                            </div>
+                            <span class="text-[11px] text-slate-500">GoPay, OVO, DANA, ShopeePay, LinkAja</span>
+                        </label>
+
+                        {{-- Opsi C: Poin Belanja FERVENT --}}
+                        <label class="p-3.5 rounded-2xl border-2 cursor-pointer transition flex flex-col gap-1"
+                               :class="returnForm.metode_refund === 'poin' ? 'border-amber-500 bg-amber-50/60' : 'border-slate-200 hover:border-slate-300'">
+                            <div class="flex items-center justify-between">
+                                <span class="font-extrabold text-[#1B2A4A]">🪙 Poin Belanja</span>
+                                <input type="radio" name="metode_refund" value="poin" x-model="returnForm.metode_refund" class="text-amber-600">
+                            </div>
+                            <span class="text-[11px] text-amber-800 font-semibold">1 Poin = Rp1 • Langsung bisa dibelanjakan lagi!</span>
+                        </label>
+                    </div>
+
+                    {{-- Sub-form Bank --}}
+                    <div x-show="returnForm.metode_refund === 'bank'" x-transition class="p-4 rounded-2xl bg-slate-50 border border-slate-200 grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        <div>
+                            <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Nama Bank <span class="text-rose-500">*</span></label>
+                            <select name="tujuan_penyedia" x-model="returnForm.tujuan_penyedia" :disabled="returnForm.metode_refund !== 'bank'" required class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white">
+                                <option value="BCA">BCA</option>
+                                <option value="Mandiri">Bank Mandiri</option>
+                                <option value="BNI">BNI</option>
+                                <option value="BRI">BRI</option>
+                                <option value="CIMB Niaga">CIMB Niaga</option>
+                                <option value="Permata">Permata Bank</option>
+                                <option value="BSI">Bank Syariah Indonesia (BSI)</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Nomor Rekening <span class="text-rose-500">*</span></label>
+                            <input type="text" name="tujuan_nomor" x-model="returnForm.tujuan_nomor" :disabled="returnForm.metode_refund !== 'bank'" required placeholder="Contoh: 8270192837" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-mono">
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Nama Pemilik Rekening <span class="text-rose-500">*</span></label>
+                            <input type="text" name="tujuan_nama" x-model="returnForm.tujuan_nama" :disabled="returnForm.metode_refund !== 'bank'" required placeholder="Sesuai buku tabungan" class="w-full px-3 py-2 rounded-xl border border-slate-300">
+                        </div>
+                    </div>
+
+                    {{-- Sub-form E-Wallet --}}
+                    <div x-show="returnForm.metode_refund === 'ewallet'" x-transition class="p-4 rounded-2xl bg-slate-50 border border-slate-200 grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        <div>
+                            <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Pilih E-Wallet <span class="text-rose-500">*</span></label>
+                            <select name="tujuan_penyedia" x-model="returnForm.tujuan_penyedia" :disabled="returnForm.metode_refund !== 'ewallet'" required class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white">
+                                <option value="GoPay">GoPay</option>
+                                <option value="OVO">OVO</option>
+                                <option value="DANA">DANA</option>
+                                <option value="ShopeePay">ShopeePay</option>
+                                <option value="LinkAja">LinkAja</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Nomor HP E-Wallet <span class="text-rose-500">*</span></label>
+                            <input type="text" name="tujuan_nomor" x-model="returnForm.tujuan_nomor" :disabled="returnForm.metode_refund !== 'ewallet'" required placeholder="0812xxxxxxxx" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-mono">
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Nama Akun E-Wallet <span class="text-rose-500">*</span></label>
+                            <input type="text" name="tujuan_nama" x-model="returnForm.tujuan_nama" :disabled="returnForm.metode_refund !== 'ewallet'" required placeholder="Nama terdaftar di aplikasi" class="w-full px-3 py-2 rounded-xl border border-slate-300">
+                        </div>
+                    </div>
+
+                    {{-- Sub-info Poin Belanja --}}
+                    <div x-show="returnForm.metode_refund === 'poin'" x-transition class="p-4 rounded-2xl bg-amber-50 border border-amber-200 flex items-center justify-between gap-3">
+                        <div>
+                            <p class="font-bold text-[#1B2A4A]">Pengembalian Instan ke Poin Belanja FERVENT</p>
+                            <p class="text-[11px] text-amber-900 mt-0.5">Nilai <strong>1 Poin = Rp1</strong> tanpa biaya admin. Setelah retur disetujui, poin otomatis masuk ke akun Anda dan bisa langsung digunakan saat checkout.</p>
+                        </div>
+                        <span class="px-3 py-1.5 rounded-xl bg-white border border-amber-300 font-black text-amber-700 shrink-0"
+                              x-text="estimatedRefundAmount.toLocaleString('id-ID') + ' Poin'"></span>
+                    </div>
+                </div>
+
+                {{-- Estimasi Nilai Pengembalian --}}
+                <div class="p-4 rounded-2xl bg-[#1B2A4A] text-white flex items-center justify-between">
+                    <div>
+                        <span class="text-[10px] uppercase tracking-wider text-slate-300 block">Estimasi Dana / Poin yang Dikembalikan</span>
+                        <span class="text-lg font-black" x-text="'Rp' + estimatedRefundAmount.toLocaleString('id-ID')"></span>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <button type="button" @click="returnModalOpen = false" class="px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white font-semibold cursor-pointer">Batal</button>
+                        <button type="submit" :disabled="returnForm.selectedItemIds.length === 0" class="px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 disabled:opacity-40 text-white font-bold uppercase tracking-wider cursor-pointer shadow-md">
+                            Kirim Pengajuan Retur
+                        </button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
 </div>
 @endsection
 
@@ -888,6 +1269,17 @@
             orderFilter: 'all',
             trackingModalOpen: false,
             selectedOrderForTracking: null,
+            returnModalOpen: false,
+            returnOrder: null,
+            returnForm: {
+                alasan: 'Ukuran Tidak Sesuai',
+                deskripsi: '',
+                metode_refund: 'bank',
+                tujuan_penyedia: 'BCA',
+                tujuan_nomor: '',
+                tujuan_nama: '{{ auth()->check() ? addslashes(auth()->user()->name) : '' }}',
+                selectedItemIds: [],
+            },
             editAddressMode: false,
             editAccountMode: false,
             toastMessage: '',
@@ -898,7 +1290,8 @@
                 email: '{{ auth()->check() ? auth()->user()->email : 'jessica@fervent.com' }}',
                 phone: '{{ auth()->check() && !empty(auth()->user()->nomor_telepon) ? auth()->user()->nomor_telepon : '0812-3456-7890' }}',
                 memberTier: '{{ auth()->check() && auth()->user()->role === "admin" ? "FERVENT Administrator" : "FERVENT VIP Black Tier" }}',
-                joinedDate: '{{ auth()->check() && auth()->user()->created_at ? auth()->user()->created_at->translatedFormat("F Y") : "Januari 2025" }}'
+                joinedDate: '{{ auth()->check() && auth()->user()->created_at ? auth()->user()->created_at->translatedFormat("F Y") : "Januari 2025" }}',
+                poinReward: {{ auth()->check() ? (int) (auth()->user()->poin_reward ?? 0) : 0 }}
             },
 
             addresses: @json($userAddresses ?? []),
@@ -933,6 +1326,14 @@
 
                 // Muat master provinsi
                 await this.fetchProvinces();
+
+                this.$watch('returnForm.metode_refund', (val) => {
+                    if (val === 'bank' && !['BCA', 'Mandiri', 'BNI', 'BRI', 'CIMB Niaga', 'Permata', 'BSI'].includes(this.returnForm.tujuan_penyedia)) {
+                        this.returnForm.tujuan_penyedia = 'BCA';
+                    } else if (val === 'ewallet' && !['GoPay', 'OVO', 'DANA', 'ShopeePay', 'LinkAja'].includes(this.returnForm.tujuan_penyedia)) {
+                        this.returnForm.tujuan_penyedia = 'GoPay';
+                    }
+                });
 
                 // Muat data user dari localStorage jika ada
                 try {
@@ -1358,6 +1759,63 @@
             openTracking(order) {
                 this.selectedOrderForTracking = order;
                 this.trackingModalOpen = true;
+            },
+
+            openReturnModal(order) {
+                this.returnOrder = order;
+                this.returnForm = {
+                    alasan: 'Ukuran Tidak Sesuai',
+                    deskripsi: '',
+                    metode_refund: 'bank',
+                    tujuan_penyedia: 'BCA',
+                    tujuan_nomor: '',
+                    tujuan_nama: this.user.fullName || '',
+                    selectedItemIds: (order.items || []).map(i => i.detail_id),
+                };
+                this.returnModalOpen = true;
+            },
+
+            toggleReturnItem(detailId) {
+                const idx = this.returnForm.selectedItemIds.indexOf(detailId);
+                if (idx > -1) {
+                    this.returnForm.selectedItemIds.splice(idx, 1);
+                } else {
+                    this.returnForm.selectedItemIds.push(detailId);
+                }
+            },
+
+            get estimatedRefundAmount() {
+                if (!this.returnOrder) return 0;
+                const items = this.returnOrder.items || [];
+                const totalSub = items.reduce((s, i) => s + Number(i.subtotal || 0), 0);
+                const selectedSub = items
+                    .filter(i => this.returnForm.selectedItemIds.includes(i.detail_id))
+                    .reduce((s, i) => s + Number(i.subtotal || 0), 0);
+                const maxRef = Number(this.returnOrder.maxRefundable || this.returnOrder.total || 0);
+                if (totalSub <= 0) return Math.round(maxRef);
+                return Math.round(maxRef * Math.min(1, selectedSub / totalSub));
+            },
+
+            async confirmOrderReceived(order) {
+                if (!confirm(`Konfirmasi bahwa pesanan ${order.kode_pesanan} sudah diterima?`)) return;
+                try {
+                    const res = await fetch(`/orders/${order.id}/confirm-received`, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'X-CSRF-TOKEN': '{{ csrf_token() }}',
+                            'Accept': 'application/json',
+                        },
+                    });
+                    const json = await res.json();
+                    if (res.ok && json.success) {
+                        window.location.reload();
+                    } else {
+                        alert(json.message || 'Gagal mengonfirmasi penerimaan pesanan.');
+                    }
+                } catch (e) {
+                    alert('Terjadi kesalahan jaringan.');
+                }
             },
 
             get filteredOrders() {

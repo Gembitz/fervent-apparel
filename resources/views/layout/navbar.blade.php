@@ -31,8 +31,20 @@
                 <!-- Desktop Nav Links -->
                 <nav class="hidden lg:flex items-center space-x-8 text-[13px] font-semibold tracking-wider uppercase">
                     @php
-                        $isMenActive = request()->is('men*') || request()->is('collections/men*');
-                        $isWomenActive = ((request()->is('collections*') || request()->is('/')) && !$isMenActive);
+                        $isHomeActive = request()->is('/');
+                        $isMenActive = request()->is('men*') || request()->is('collections/men*') || strtolower((string) request('category')) === 'men';
+                        $isNewReleaseActive = request()->is('new-release*') || request()->is('collections/new-release*') || strtolower((string) request('category')) === 'new-release';
+                        $isCollectionsActive = request()->routeIs('collections.index') || request()->is('collections-page*');
+                        $isSaleActive = request()->routeIs('sale.*') || request()->is('sale*');
+                        $isWomenActive = !$isHomeActive && !$isMenActive && !$isNewReleaseActive && !$isCollectionsActive && !$isSaleActive && (
+                            request()->is('collections/women*') ||
+                            request()->is('collections/dresses*') ||
+                            request()->is('collections/skirts*') ||
+                            request()->is('collections/tops*') ||
+                            request()->is('collections/outerwear*') ||
+                            request()->is('collections/pants*') ||
+                            strtolower((string) request('category')) === 'women'
+                        );
                     @endphp
                     <a href="{{ route('products.index', ['category' => 'women']) }}" class="transition py-1 relative after:absolute after:bottom-0 after:left-0 after:right-0 after:h-0.5 after:bg-[#1B2A4A] {{ $isWomenActive ? 'after:block text-[#2563EB] font-bold' : 'after:hidden text-slate-600 hover:text-[#1B2A4A]' }}">
                         Women
@@ -40,13 +52,13 @@
                     <a href="{{ route('men.index') }}" class="transition py-1 relative after:absolute after:bottom-0 after:left-0 after:right-0 after:h-0.5 after:bg-[#1B2A4A] {{ $isMenActive ? 'after:block text-[#2563EB] font-bold' : 'after:hidden text-slate-600 hover:text-[#1B2A4A]' }}">
                         Men
                     </a>
-                    <a href="{{ route('products.index', ['category' => 'new-release']) }}" class="text-slate-600 hover:text-[#1B2A4A] transition py-1">
+                    <a href="{{ route('new-release.index') }}" class="transition py-1 relative after:absolute after:bottom-0 after:left-0 after:right-0 after:h-0.5 after:bg-[#1B2A4A] {{ $isNewReleaseActive ? 'after:block text-[#2563EB] font-bold' : 'after:hidden text-slate-600 hover:text-[#1B2A4A]' }}">
                         New Release
                     </a>
-                    <a href="{{ route('collections.index') }}" class="text-slate-600 hover:text-[#1B2A4A] transition py-1">
+                    <a href="{{ route('collections.index') }}" class="transition py-1 relative after:absolute after:bottom-0 after:left-0 after:right-0 after:h-0.5 after:bg-[#1B2A4A] {{ $isCollectionsActive ? 'after:block text-[#2563EB] font-bold' : 'after:hidden text-slate-600 hover:text-[#1B2A4A]' }}">
                         Collections
                     </a>
-                    <a href="{{ route('sale.index') }}" class="text-[#DC2626] hover:text-red-700 font-bold transition py-1 relative after:absolute after:bottom-0 after:left-0 after:right-0 after:h-0.5 after:bg-[#DC2626] {{ request()->routeIs('sale.*') ? 'after:block' : 'after:hidden' }}">
+                    <a href="{{ route('sale.index') }}" class="text-[#DC2626] hover:text-red-700 font-bold transition py-1 relative after:absolute after:bottom-0 after:left-0 after:right-0 after:h-0.5 after:bg-[#DC2626] {{ $isSaleActive ? 'after:block' : 'after:hidden' }}">
                         Sale
                     </a>
                 </nav>

@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 550" width="500" height="550">
+  <defs>
+    <filter id="shirtShadow" x="-10%" y="-10%" width="125%" height="125%">
+      <feDropShadow dx="0" dy="12" stdDeviation="15" flood-color="#000000" flood-opacity="0.35"/>
+    </filter>
+
+    <linearGradient id="oxfordBlue" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#E0F2FE"/>
+      <stop offset="50%" stop-color="#BAE6FD"/>
+      <stop offset="100%" stop-color="#7DD3FC"/>
+    </linearGradient>
+
+    <linearGradient id="collarGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="100%" stop-color="#BAE6FD"/>
+    </linearGradient>
+  </defs>
+
+  <g filter="url(#shirtShadow)">
+    <!-- Main Shirt Body -->
+    <path d="
+      M 190,35
+      C 155,40 100,60 65,85
+      L 20,220
+      C 16,232 24,244 38,246
+      L 85,254
+      C 97,256 108,248 111,236
+      L 125,195
+      C 126,210 124,330 120,510
+      C 120,522 130,530 142,530
+      C 190,515 310,515 358,530
+      C 370,530 380,522 380,510
+      C 376,330 374,210 375,195
+      L 389,236
+      C 392,248 403,256 415,254
+      L 462,246
+      C 476,244 484,232 480,220
+      L 435,85
+      C 400,60 345,40 310,35
+      C 285,55 215,55 190,35
+      Z
+    " fill="url(#oxfordBlue)" stroke="#38BDF8" stroke-width="1.2" />
+
+    <!-- Front Placket (Center Strip with Buttons) -->
+    <rect x="238" y="70" width="24" height="445" fill="#E0F2FE" stroke="#7DD3FC" stroke-width="1"/>
+
+    <!-- Mother of Pearl Buttons -->
+    <circle cx="250" cy="115" r="5" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1"/>
+    <circle cx="250" cy="175" r="5" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1"/>
+    <circle cx="250" cy="235" r="5" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1"/>
+    <circle cx="250" cy="295" r="5" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1"/>
+    <circle cx="250" cy="355" r="5" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1"/>
+    <circle cx="250" cy="415" r="5" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1"/>
+    <circle cx="250" cy="475" r="5" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1"/>
+
+    <!-- Chest Pocket Left -->
+    <path d="M 150,165 L 195,165 L 195,215 L 172,228 L 150,215 Z" fill="#BAE6FD" stroke="#38BDF8" stroke-width="1.2"/>
+
+    <!-- Left Button-Down Collar Wing -->
+    <polygon points="190,35 240,65 210,105 175,65" fill="url(#collarGrad)" stroke="#38BDF8" stroke-width="1.2"/>
+    <!-- Right Button-Down Collar Wing -->
+    <polygon points="310,35 260,65 290,105 325,65" fill="url(#collarGrad)" stroke="#38BDF8" stroke-width="1.2"/>
+
+    <!-- Collar Button Detail -->
+    <circle cx="205" cy="98" r="3" fill="#FFFFFF" stroke="#94A3B8"/>
+    <circle cx="295" cy="98" r="3" fill="#FFFFFF" stroke="#94A3B8"/>
+
+    <!-- Inner Neck Opening Depth -->
+    <path d="M 215,50 Q 250,75 285,50 Q 250,58 215,50 Z" fill="#0369A1" opacity="0.4"/>
+  </g>
+</svg>

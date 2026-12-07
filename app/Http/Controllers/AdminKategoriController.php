@@ -40,18 +40,35 @@ class AdminKategoriController extends Controller
 
         // Filter berdasarkan pencarian nama kategori / style / bahan (cross-DB: PostgreSQL, MySQL, SQLite)
         if ($request->filled('search')) {
+<<<<<<< HEAD
             $searchLike = '%' . strtolower(trim($request->query('search'))) . '%';
             $query->where(function ($q) use ($searchLike) {
                 $q->whereRaw('LOWER(nama_kategori) LIKE ?', [$searchLike])
                   ->orWhereRaw('LOWER(trend_style) LIKE ?', [$searchLike])
                   ->orWhereRaw('LOWER(bahan) LIKE ?', [$searchLike]);
+=======
+            $search = trim($request->query('search'));
+            $query->where(function ($q) use ($search) {
+                $q->where('nama_kategori', 'LIKE', "%{$search}%")
+                  ->orWhere('trend_style', 'LIKE', "%{$search}%")
+                  ->orWhere('bahan', 'LIKE', "%{$search}%");
+>>>>>>> 71a9c440aa3728717a19a681ca6e72de89f2171e
             });
+        }
+
+        // Filter berdasarkan gender (women / men / unisex)
+        if ($request->filled('gender') && in_array($request->query('gender'), ['women', 'men', 'unisex'], true)) {
+            $query->where('gender', $request->query('gender'));
         }
 
         // Filter berdasarkan jenis style
         if ($request->filled('style') && $request->query('style') !== 'all') {
+<<<<<<< HEAD
             $styleLike = '%' . strtolower(trim($request->query('style'))) . '%';
             $query->whereRaw('LOWER(trend_style) LIKE ?', [$styleLike]);
+=======
+            $query->where('trend_style', 'LIKE', '%' . trim($request->query('style')) . '%');
+>>>>>>> 71a9c440aa3728717a19a681ca6e72de89f2171e
         }
 
         // Filter status rekomendasi
@@ -100,6 +117,7 @@ class AdminKategoriController extends Controller
     {
         $validated = $request->validate([
             'nama_kategori'      => ['required', 'string', 'max:120'],
+            'gender'             => ['required', 'string', 'in:women,men,unisex'],
             'trend_style'        => ['required', 'string', 'max:100'],
             'bahan'              => ['nullable', 'string', 'max:120'],
             'diskon'             => ['nullable', 'numeric', 'min:0', 'max:100'],
@@ -109,6 +127,7 @@ class AdminKategoriController extends Controller
             'urutan_rekomendasi' => ['nullable', 'integer', 'min:0', 'max:999'],
         ], [
             'nama_kategori.required' => 'Nama kategori wajib diisi.',
+            'gender.required'        => 'Target gender (Women / Men / Unisex) wajib dipilih.',
             'trend_style.required'   => 'Jenis style wajib dipilih atau diisi.',
         ]);
 
@@ -122,6 +141,7 @@ class AdminKategoriController extends Controller
         $kategori = Kategori::create([
             'nama_kategori'      => trim($validated['nama_kategori']),
             'slug'               => $slug,
+            'gender'             => $validated['gender'],
             'trend_style'        => trim($validated['trend_style']),
             'bahan'              => $validated['bahan'] ?? null,
             'diskon'             => $validated['diskon'] ?? 0,
@@ -149,6 +169,7 @@ class AdminKategoriController extends Controller
 
         $validated = $request->validate([
             'nama_kategori'      => ['required', 'string', 'max:120'],
+            'gender'             => ['required', 'string', 'in:women,men,unisex'],
             'trend_style'        => ['required', 'string', 'max:100'],
             'bahan'              => ['nullable', 'string', 'max:120'],
             'diskon'             => ['nullable', 'numeric', 'min:0', 'max:100'],
@@ -160,6 +181,7 @@ class AdminKategoriController extends Controller
 
         $kategori->update([
             'nama_kategori'      => trim($validated['nama_kategori']),
+            'gender'             => $validated['gender'],
             'trend_style'        => trim($validated['trend_style']),
             'bahan'              => $validated['bahan'] ?? null,
             'diskon'             => $validated['diskon'] ?? 0,
