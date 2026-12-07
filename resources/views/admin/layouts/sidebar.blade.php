@@ -22,7 +22,7 @@
 >
     {{-- Brand Header --}}
     <div class="flex items-center justify-between h-16 px-4 border-b border-white/10 flex-shrink-0">
-        <a href="{{ url('/admin/products') }}" class="flex items-center gap-3 overflow-hidden">
+        <a href="{{ route('admin.dashboard') }}" class="flex items-center gap-3 overflow-hidden">
             <div class="w-9 h-9 bg-[#2563EB] rounded-xl flex items-center justify-center flex-shrink-0 shadow-lg shadow-blue-500/20">
                 <span class="text-white font-extrabold text-sm">F</span>
             </div>
@@ -45,9 +45,9 @@
         <p class="text-[10px] font-bold tracking-widest uppercase text-slate-500 px-3 mb-2" x-show="sidebarOpen" x-cloak>Menu Utama</p>
 
         {{-- Dashboard --}}
-        <a href="{{ url('/admin/products') }}"
+        <a href="{{ route('admin.dashboard') }}"
            class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all duration-200
-                  {{ request()->is('admin') && !request()->is('admin/products*') ? 'bg-white/15 text-white shadow-sm' : 'text-slate-300 hover:bg-white/8 hover:text-white' }}"
+                  {{ (request()->is('admin') || request()->is('admin/dashboard')) ? 'bg-[#2563EB] text-white shadow-md shadow-blue-500/25' : 'text-slate-300 hover:bg-white/8 hover:text-white' }}"
            :class="!sidebarOpen && 'justify-center'"
         >
             <svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -159,8 +159,9 @@
         </a>
 
         {{-- Pengaturan --}}
-        <a href="#"
-           class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-300 hover:bg-white/8 hover:text-white transition-all duration-200"
+        <a href="{{ route('admin.settings.index') }}"
+           class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all duration-200
+                  {{ request()->is('admin/settings*') ? 'bg-[#2563EB] text-white shadow-md shadow-blue-500/25' : 'text-slate-300 hover:bg-white/8 hover:text-white' }}"
            :class="!sidebarOpen && 'justify-center'"
         >
             <svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">

@@ -3,9 +3,13 @@
     <div class="max-w-7xl mx-auto flex items-center justify-between">
         <span class="hidden sm:inline-block text-slate-300">CURATED EDITORIAL 2025</span>
         <div class="mx-auto text-center">
-            <span>GRATIS ONGKIR SELURUH INDONESIA DENGAN BELANJA MIN. Rp500.000</span>
-            <span class="mx-2 text-slate-400">|</span>
-            <span class="text-amber-300 font-semibold">KODE: FERVENTVIP</span>
+            @php
+                $announcementText = \App\Models\Pengaturan::getValue(
+                    'announcement_bar_text',
+                    'GRATIS ONGKIR SELURUH INDONESIA DENGAN BELANJA MIN. RP500.000 | KODE: FERVENTVIP'
+                );
+            @endphp
+            <span>{{ $announcementText }}</span>
         </div>
         <div class="hidden sm:flex items-center space-x-4 text-slate-300">
             <a href="#" class="hover:text-white transition">Bantuan</a>
@@ -198,11 +202,11 @@
                 </div>
 
                 <!-- Wishlist -->
-                <a href="#" class="hidden sm:flex p-2 text-slate-700 hover:text-[#1B2A4A] transition rounded-full hover:bg-slate-100 relative" title="Favorit">
+                <a href="{{ route('favorites.index') }}" class="flex p-2 text-slate-700 hover:text-[#1B2A4A] transition rounded-full hover:bg-slate-100 relative items-center" title="Favorit Saya">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"/>
                     </svg>
-                    <span class="absolute top-1 right-1 w-2 h-2 bg-[#DC2626] rounded-full"></span>
+                    <span x-show="favoriteCount > 0" x-text="favoriteCount" x-cloak class="absolute -top-1 -right-1 bg-[#DC2626] text-white text-[10px] font-bold w-4 h-4 rounded-full flex items-center justify-center"></span>
                 </a>
 
                 <!-- Cart Bag -->

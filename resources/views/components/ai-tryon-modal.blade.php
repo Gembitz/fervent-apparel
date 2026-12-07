@@ -10,10 +10,10 @@
        drag & drop, serta snapshot unduh hasil fitting.
     ========================================================================= --}}
 
-{{-- External Decart AI Anywear Script --}}
-<script src="https://anywear.decart.ai/widget/latest/anywear.js?domain=yourstore.com" async></script>
+{{-- Widget Virtual Try-On Terintegrasi (hanya aktif di halaman detail produk) --}}
 
 <div
+    id="anywear-local-widget"
     x-data="anywearPipWidget()"
     x-init="init()"
     @anywear-tryon.window="tryOnItem($event.detail)"

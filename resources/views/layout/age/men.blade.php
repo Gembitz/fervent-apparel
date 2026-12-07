@@ -451,8 +451,14 @@ $badgeColors = [
                     @foreach($menProducts as $product)
                         @php $badgeClass = $badgeColors[$product['badge']] ?? 'bg-slate-700 text-white'; @endphp
 
+                        {{-- [PRESENTASI - FILTER INSTAN MEN] x-show memfilter kartu langsung di browser lewat matchesFilter() --}}
                         <div
-                            x-data="{ hovered: false, wishlisted: false }"
+                            x-data="{
+                                hovered: false,
+                                get wishlisted() {
+                                    return Array.isArray(favoriteIds) && favoriteIds.includes({{ (int) $product['id'] }});
+                                }
+                            }"
                             x-show="matchesFilter(@js($product['category'] ?? ''), {{ (int) ($product['price'] ?? 0) }}, @js($product['sizes'] ?? []), @js($product['colors'] ?? []))"
                             @mouseenter="hovered = true"
                             @mouseleave="hovered = false"
@@ -474,27 +480,9 @@ $badgeColors = [
                                     ></div>
                                 </a>
 
-                                {{-- + Virtual Try-On Button (Persis Video Anywear) --}}
-                                <button
-                                    type="button"
-                                    @click.prevent.stop="$dispatch('anywear-tryon', {
-                                        id: {{ $product['id'] }},
-                                        name: '{{ addslashes($product['name']) }}',
-                                        image: '{{ $product['image'] }}',
-                                        brand: '{{ addslashes($product['brand']) }}',
-                                        price: '{{ number_format($product['price'], 0, ',', '.') }}',
-                                        url: '{{ route('products.show', $product['slug']) }}'
-                                    })"
-                                    class="absolute top-3 left-3 z-20 bg-white/95 hover:bg-white text-slate-900 px-2.5 py-1 rounded-full text-[10px] font-bold tracking-tight shadow-md border border-slate-200/90 flex items-center gap-1 transition-all duration-200 hover:scale-105 active:scale-95 cursor-pointer backdrop-blur-xs group"
-                                    title="Coba Baju di Kamera Real-Time"
-                                >
-                                    <span class="text-xs font-bold leading-none text-slate-800 group-hover:rotate-90 transition-transform duration-200">+</span>
-                                    <span>Virtual Try-On</span>
-                                </button>
-
                                 {{-- Badge --}}
                                 @if(!empty($product['badge']))
-                                    <span class="absolute top-11 left-3 {{ $badgeClass }} text-[9px] font-bold tracking-widest uppercase px-2.5 py-0.5 rounded-full shadow-md z-10">
+                                    <span class="absolute top-3 left-3 {{ $badgeClass }} text-[9px] font-bold tracking-widest uppercase px-2.5 py-0.5 rounded-full shadow-md z-10">
                                         {{ $product['badge'] }}
                                     </span>
                                 @endif
@@ -509,8 +497,8 @@ $badgeColors = [
                                 {{-- Wishlist Button --}}
                                 <button
                                     type="button"
-                                    @click.prevent.stop="wishlisted = !wishlisted"
-                                    class="absolute right-3 top-3 z-20 p-2 rounded-full backdrop-blur-sm transition-all duration-300 focus:outline-none"
+                                    @click.prevent.stop="toggleFavorite({{ (int) $product['id'] }})"
+                                    class="absolute right-3 top-3 z-20 p-2 rounded-full backdrop-blur-sm transition-all duration-300 focus:outline-none cursor-pointer"
                                     :class="wishlisted ? 'bg-red-50 text-[#DC2626] shadow-md' : 'bg-white/80 text-slate-400 hover:text-[#DC2626] hover:bg-white shadow-sm'"
                                     style="{{ !empty($product['discount']) ? 'top: 3.5rem;' : '' }}"
                                     title="Tambah ke Favorit"
@@ -672,6 +660,7 @@ $badgeColors = [
 
 @push('scripts')
 <script>
+    // [PRESENTASI - STATE FILTER MEN] Filter kategori, harga, ukuran, dan warna bekerja reaktif secara client-side
     function catalogFiltersMen() {
         return {
             drawerOpen: false,

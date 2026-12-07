@@ -111,4 +111,12 @@ class User extends Authenticatable implements MustVerifyEmail
     {
         return $this->hasMany(UlasanProduk::class, 'user_id', 'id')->latest('id_ulasan');
     }
+
+    /**
+     * Produk Favorit (Wishlist) Pelanggan
+     */
+    public function favorits(): HasMany
+    {
+        return $this->hasMany(Favorit::class, 'user_id', 'id')->latest('id_favorit');
+    }
 }

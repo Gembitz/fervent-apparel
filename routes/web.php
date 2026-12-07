@@ -1,7 +1,9 @@
 <?php
 
+use App\Http\Controllers\AdminDashboardController;
 use App\Http\Controllers\AdminKategoriController;
 use App\Http\Controllers\AdminPelangganController;
+use App\Http\Controllers\AdminPengaturanController;
 use App\Http\Controllers\AdminPesananController;
 use App\Http\Controllers\AdminReturController;
 use App\Http\Controllers\AlamatPengirimanController;
@@ -9,6 +11,7 @@ use App\Http\Controllers\AuthController;
 use App\Http\Controllers\CartController;
 use App\Http\Controllers\CheckoutController;
 use App\Http\Controllers\DecartTryOnController;
+use App\Http\Controllers\FavoritController;
 use App\Http\Controllers\ForgotPasswordController;
 use App\Http\Controllers\GoogleAuthController;
 use App\Http\Controllers\HomeController;
@@ -120,6 +123,11 @@ Route::middleware('auth')->group(function () {
 
     // Ulasan Produk (Wajib Login & Sudah Membeli Produk)
     Route::post('/products/{id}/reviews', [UlasanController::class, 'store'])->name('products.reviews.store');
+
+    // Produk Favorit (Wishlist)
+    Route::get('/favorites', [FavoritController::class, 'index'])->name('favorites.index');
+    Route::post('/favorites/toggle/{id}', [FavoritController::class, 'toggle'])->name('favorites.toggle');
+    Route::delete('/favorites/{id}', [FavoritController::class, 'destroy'])->name('favorites.destroy');
 });
 
 /*
@@ -138,7 +146,8 @@ Route::get('/owner/reports', [LaporanController::class, 'index'])->name('owner.r
 |--------------------------------------------------------------------------
 */
 Route::middleware(['auth', 'admin'])->prefix('admin')->group(function () {
-    Route::get('/', fn () => redirect()->route('admin.products.index'));
+    Route::get('/', [AdminDashboardController::class, 'index'])->name('admin.dashboard');
+    Route::get('/dashboard', [AdminDashboardController::class, 'index'])->name('admin.dashboard.alias');
 
     // Manajemen Produk & Diskon
     Route::resource('products', ProdukController::class)->names([
@@ -191,6 +200,10 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->group(function () {
     Route::patch('/categories/{id}/toggle-recommendation', [AdminKategoriController::class, 'toggleRecommendation'])->name('admin.categories.toggle-recommendation');
     Route::post('/categories/{id}/assign-products', [AdminKategoriController::class, 'assignProducts'])->name('admin.categories.assign-products');
     Route::delete('/categories/{id}', [AdminKategoriController::class, 'destroy'])->name('admin.categories.destroy');
+
+    // Pengaturan Toko
+    Route::get('/settings', [AdminPengaturanController::class, 'index'])->name('admin.settings.index');
+    Route::put('/settings', [AdminPengaturanController::class, 'update'])->name('admin.settings.update');
 });
 
 /*
