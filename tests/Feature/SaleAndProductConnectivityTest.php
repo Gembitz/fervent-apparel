@@ -110,7 +110,8 @@ class SaleAndProductConnectivityTest extends TestCase
     }
 
     /**
-     * Test halaman Men (/men) dapat diakses dan memiliki tautan detail produk & keranjang.
+     * Test halaman Men (/men) dapat diakses, memiliki tautan langsung ke detail produk,
+     * serta kartu bersih tanpa overlay "Lihat Detail" dan "+ Tambah ke Keranjang".
      */
     public function test_men_page_loads_and_has_product_detail_links(): void
     {
@@ -118,8 +119,9 @@ class SaleAndProductConnectivityTest extends TestCase
 
         $response->assertStatus(200);
         $response->assertSee('Koleksi Pria');
-        $response->assertSee('Lihat Detail');
-        $response->assertSee('addToCartMen');
+        $response->assertSee('/products/');
+        $response->assertDontSee('Lihat Detail');
+        $response->assertDontSee('+ Tambah ke Keranjang');
     }
 
     /**
