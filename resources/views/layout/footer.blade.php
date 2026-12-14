@@ -56,7 +56,7 @@
             </ul>
         </div>
 
-        <div>
+        <div id="footer-layanan">
             <h4 class="text-xs font-bold text-white tracking-widest uppercase mb-4">Layanan</h4>
             <ul class="space-y-2 text-xs text-slate-400">
                 <li><a href="#" class="hover:text-white transition">Panduan Ukuran (Size Guide)</a></li>
@@ -71,7 +71,7 @@
             <h4 class="text-xs font-bold text-white tracking-widest uppercase mb-4">Newsletter Eksklusif</h4>
             <p class="text-xs text-slate-400 mb-3">Dapatkan akses privat untuk rilisan kapsul dan penawaran spesial.</p>
             <form class="flex" onsubmit="event.preventDefault(); alert('Terima kasih telah berlangganan!');">
-                <input type="email" placeholder="Alamat email Anda..." class="bg-slate-800/80 text-white text-xs px-3 py-2 border border-slate-700 rounded-l-md w-full focus:outline-hidden focus:border-[#2563EB]">
+                <input type="email" placeholder="Alamat email Anda..." class="bg-slate-800/80 text-white text-xs px-3 py-2 border border-slate-700 rounded-l-md w-full focus:outline-none focus:border-[#2563EB]">
                 <button type="submit" class="bg-[#2563EB] hover:bg-blue-600 text-white text-xs font-semibold px-4 py-2 rounded-r-md transition">DAFTAR</button>
             </form>
         </div>

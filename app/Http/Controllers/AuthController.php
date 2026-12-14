@@ -248,10 +248,8 @@ class AuthController extends Controller
      */
     public function logout(Request $request): JsonResponse|RedirectResponse
     {
-        // Logout Web Session & Reset Keranjang Pengguna
+        // Logout Web Session (data keranjang di database tetap disimpan per akun agar tersedia saat login kembali)
         if (Auth::check()) {
-            $userId = Auth::id();
-            \App\Models\Keranjang::where('user_id', $userId)->delete();
             $request->session()->forget('cart');
 
             Auth::logout();

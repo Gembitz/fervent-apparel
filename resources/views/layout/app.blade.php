@@ -24,7 +24,9 @@
         }
     }
 @endphp
-<body class="bg-[#FBFBFB] text-slate-800 min-h-screen flex flex-col font-sans antialiased"
+<body class="bg-[#FBFBFB] text-slate-800 min-h-screen flex flex-col font-sans antialiased overflow-x-clip"
+      @keydown.escape.window="mobileMenuOpen = false; searchOpen = false"
+      x-effect="document.body.style.overflowY = mobileMenuOpen ? 'hidden' : ''"
       {{-- [PRESENTASI - GLOBAL STATE] Data auth, jumlah keranjang, & daftar ID favorit dikirim aman dari Laravel via Js::from --}}
       x-data="{
           mobileMenuOpen: false,

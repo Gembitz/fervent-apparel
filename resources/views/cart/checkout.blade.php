@@ -109,7 +109,7 @@
                     </div>
 
                     {{-- Tab Kurir --}}
-                    <div class="grid grid-cols-3 gap-2.5 mb-4">
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 mb-4">
                         <button
                             type="button"
                             @click="selectCourier('jne')"

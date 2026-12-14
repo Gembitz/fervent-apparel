@@ -447,7 +447,7 @@ $badgeColors = [
                 </div>
 
                 {{-- Grid Produk --}}
-                <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-5">
+                <div class="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-3.5 sm:gap-5">
                     @foreach($menProducts as $product)
                         @php $badgeClass = $badgeColors[$product['badge']] ?? 'bg-slate-700 text-white'; @endphp
 

@@ -72,6 +72,45 @@
         width: 26px;
         background: #FFFFFF;
     }
+    @media (max-width: 639px) {
+        .hero-content {
+            bottom: 1.7rem;
+            padding: 0 1rem;
+        }
+        .hero-content .hero-btn {
+            padding: 0.45rem 1.25rem;
+            font-size: 0.625rem;
+            letter-spacing: 0.16em;
+            border-width: 1.5px;
+        }
+        .hero-dots {
+            bottom: 0.55rem;
+            gap: 0.4rem;
+        }
+        .hero-dot {
+            width: 6px;
+            height: 6px;
+        }
+        .hero-dot.active {
+            width: 18px;
+        }
+        .slider-btn {
+            width: 36px;
+            height: 36px;
+        }
+    }
+    @media (min-width: 640px) and (max-width: 1023px) {
+        .hero-content {
+            bottom: 2.15rem;
+        }
+        .hero-content .hero-btn {
+            padding: 0.65rem 1.9rem;
+            font-size: 0.7rem;
+        }
+        .hero-dots {
+            bottom: 0.9rem;
+        }
+    }
     .hero-content h1 {
         font-family: 'Playfair Display', serif;
         font-weight: 700;
@@ -840,7 +879,7 @@
 
         <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {{-- Collection 1: Women --}}
-            <a href="{{ route('products.index', ['category' => 'women']) }}" class="collection-card block lg:col-span-2 lg:row-span-2" style="aspect-ratio: auto; min-height: 500px;">
+            <a href="{{ route('products.index', ['category' => 'women']) }}" class="collection-card block lg:col-span-2 lg:row-span-2 min-h-[260px] sm:min-h-[340px] lg:min-h-[500px]" style="aspect-ratio: auto;">
                 <img src="{{ asset('images/products/dress-cream.jpg') }}" alt="Women's Collection">
                 <div class="collection-card-overlay"></div>
                 <div class="collection-card-content">
@@ -883,7 +922,7 @@
         </div>
 
         {{-- Bottom Row: 3 smaller collections --}}
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-6 mt-6">
+        <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4 sm:gap-6 mt-6">
             {{-- Blazers --}}
             <a href="{{ route('products.index', ['q' => 'Blazer']) }}" class="collection-card block" style="aspect-ratio: 1/1;">
                 <img src="{{ asset('images/products/blazer-navy.jpg') }}" alt="Blazers & Suits">

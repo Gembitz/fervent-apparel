@@ -380,15 +380,15 @@
             </div>
 
             {{-- ================= GRID PRODUK FLASH SALE ================= --}}
-            <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+            <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3.5 sm:gap-6">
                 @foreach($flashSaleCatalog as $product)
                     <div
                         class="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm hover:shadow-xl transition-all duration-300 flex flex-col h-full group"
                         x-show="activeDiscountFilter === 'all' || activeDiscountFilter === '{{ $product['discount_percent'] }}'"
                         x-transition
                     >
-                        {{-- Image & Badges Container (Fixed Height 320px untuk Tampilan Rata & Rapi) --}}
-                        <div class="relative w-full overflow-hidden bg-slate-100" style="height: 320px; min-height: 320px; max-height: 320px;">
+                        {{-- Image & Badges Container (Responsif di HP, Tablet, & Desktop) --}}
+                        <div class="relative w-full aspect-[3/4] sm:aspect-auto sm:h-[300px] overflow-hidden bg-slate-100">
                             <a href="{{ route('products.show', $product['slug']) }}" class="block w-full h-full">
                                 <img
                                     src="{{ $product['image'] }}"
