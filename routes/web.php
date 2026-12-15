@@ -201,7 +201,9 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->group(function () {
     Route::post('/categories/{id}/assign-products', [AdminKategoriController::class, 'assignProducts'])->name('admin.categories.assign-products');
     Route::delete('/categories/{id}', [AdminKategoriController::class, 'destroy'])->name('admin.categories.destroy');
 
-    // Pengaturan Toko
+    // Pengaturan Toko & Jadwal Flash Sale
+    Route::get('/flash-sale', [AdminPengaturanController::class, 'flashSale'])->name('admin.flash-sale.edit');
+    Route::put('/flash-sale', [AdminPengaturanController::class, 'updateFlashSale'])->name('admin.flash-sale.update');
     Route::get('/settings', [AdminPengaturanController::class, 'index'])->name('admin.settings.index');
     Route::put('/settings', [AdminPengaturanController::class, 'update'])->name('admin.settings.update');
 });

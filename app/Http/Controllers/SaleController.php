@@ -2,7 +2,9 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Pengaturan;
 use App\Models\Produk;
+use Carbon\Carbon;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
 
@@ -353,12 +355,61 @@ class SaleController extends Controller
             ],
         ];
 
-        // 6. Data sesi Flash Sale Real-time
+        // 6. Data sesi & jadwal Flash Sale Real-time dari Pengaturan Admin (Zona Waktu WIB / Asia/Jakarta)
+        $settings = Pengaturan::allWithDefaults();
+        $tz = 'Asia/Jakarta';
+        $now = Carbon::now($tz);
+
+        $flashSaleEnabled = ($settings['flash_sale_enabled'] ?? '1') === '1';
+        $flashSaleTitle = trim((string) ($settings['flash_sale_title'] ?? 'FLASH SALE SPESIAL HARI INI'));
+        if ($flashSaleTitle === '') {
+            $flashSaleTitle = 'FLASH SALE SPESIAL HARI INI';
+        }
+
+        $parseSchedule = static function (?string $raw) use ($tz): ?Carbon {
+            $val = trim((string) $raw);
+            if ($val === '') {
+                return null;
+            }
+            try {
+                return Carbon::parse($val, $tz);
+            } catch (\Throwable $e) {
+                return null;
+            }
+        };
+
+        $startAt = $parseSchedule($settings['flash_sale_start_at'] ?? null);
+        $endAt = $parseSchedule($settings['flash_sale_end_at'] ?? null);
+        $hasCustomSchedule = ($startAt !== null || $endAt !== null);
+
+        if (! $flashSaleEnabled) {
+            $saleStatus = 'inactive';
+            $targetAt = null;
+        } elseif ($startAt && $now->lt($startAt)) {
+            $saleStatus = 'upcoming';
+            $targetAt = $startAt;
+        } elseif ($endAt && $now->gte($endAt)) {
+            $saleStatus = 'ended';
+            $targetAt = $endAt;
+        } else {
+            $saleStatus = 'active';
+            $targetAt = $endAt ?? $now->copy()->addHours(6)->addMinutes(42)->addSeconds(18);
+        }
+
         $flashSaleSession = [
-            'title'       => 'FLASH SALE SPESIAL HARI INI',
-            'subtitle'    => 'Penawaran kilat diskon terbatas 20%, 40%, 50%, dan 60%. Stok bergerak sangat cepat!',
-            'ends_at'     => now()->addHours(6)->addMinutes(42)->addSeconds(18)->toISOString(),
-            'total_items' => count($flashSaleCatalog),
+            'title'               => $flashSaleTitle,
+            'subtitle'            => 'Penawaran kilat diskon terbatas 20%, 40%, 50%, dan 60%. Stok bergerak sangat cepat!',
+            'status'              => $saleStatus,
+            'enabled'             => $flashSaleEnabled,
+            'has_custom_schedule' => $hasCustomSchedule,
+            'starts_at'           => $startAt?->toIso8601String(),
+            'ends_at'             => ($endAt ?? $targetAt)?->toIso8601String(),
+            'start_label'         => $startAt ? $startAt->format('d M Y, H:i') . ' WIB' : null,
+            'end_label'           => $endAt ? $endAt->format('d M Y, H:i') . ' WIB' : null,
+            'target_timestamp_ms' => $targetAt ? ($targetAt->getTimestamp() * 1000) : null,
+            'end_timestamp_ms'    => $endAt ? ($endAt->getTimestamp() * 1000) : null,
+            'server_now_ms'       => $now->getTimestamp() * 1000,
+            'total_items'         => count($flashSaleCatalog),
         ];
 
         return view('sale.index', compact(
