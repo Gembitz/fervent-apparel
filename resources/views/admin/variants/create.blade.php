@@ -309,11 +309,37 @@
                        this.form.stok_fisik >= 0;
             },
 
-            submitForm() {
+            async submitForm() {
                 if (!this.validateStock()) return;
 
-                alert('Varian SKU ' + this.computedSku + ' berhasil dibuat dengan stok ' + this.form.stok_fisik + ' pcs! (demo)');
-                window.location.href = "{{ url('/admin/variants') }}";
+                try {
+                    const res = await fetch(`{{ route('admin.variants.store') }}`, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'X-CSRF-TOKEN': '{{ csrf_token() }}',
+                            'Accept': 'application/json',
+                        },
+                        body: JSON.stringify({
+                            produk_id: Number(this.form.produk_id),
+                            warna: this.form.warna,
+                            ukuran: this.form.ukuran,
+                            stok_fisik: Number(this.form.stok_fisik),
+                        }),
+                    });
+
+                    const json = await res.json();
+
+                    if (!res.ok || !json.success) {
+                        const firstError = json.errors ? Object.values(json.errors)[0]?.[0] : null;
+                        this.stockError = firstError || json.message || 'Gagal menyimpan varian SKU ke database.';
+                        return;
+                    }
+
+                    window.location.href = "{{ route('admin.variants.index') }}";
+                } catch (err) {
+                    this.stockError = 'Terjadi kesalahan jaringan saat menyimpan varian SKU.';
+                }
             }
         }
     }

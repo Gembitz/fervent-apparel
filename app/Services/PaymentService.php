@@ -45,7 +45,20 @@ class PaymentService
 
             if (!$pesanan) {
                 Log::warning("Pesanan dengan kode {$orderId} tidak ditemukan pada callback webhook.");
-                return ['success' => false, 'message' => "Order {$orderId} not found"];
+                return ['success' => false, 'http_status' => 404, 'message' => "Order {$orderId} not found"];
+            }
+
+            // Validasi kecocokan nominal pembayaran (Anti Webhook Amount Mismatch)
+            $expectedAmount = (int) round((float) $pesanan->total_tagihan);
+            $receivedAmount = is_numeric($grossAmount) ? (int) round((float) $grossAmount) : -1;
+
+            if ($receivedAmount <= 0 || $receivedAmount !== $expectedAmount) {
+                Log::critical("FRAUD / AMOUNT MISMATCH: Webhook Midtrans untuk order {$orderId} ditolak. Tagihan DB: {$expectedAmount}, gross_amount diterima: {$grossAmount}");
+                return [
+                    'success'     => false,
+                    'http_status' => 422,
+                    'message'     => "Payment amount mismatch for order {$orderId}. Expected {$expectedAmount}, got {$receivedAmount}.",
+                ];
             }
 
             // Ambil atau buat record pembayaran

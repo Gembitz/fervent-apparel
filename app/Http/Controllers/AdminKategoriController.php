@@ -38,13 +38,21 @@ class AdminKategoriController extends Controller
             ->withCount('produks')
             ->with(['produks' => fn ($q) => $q->select('id_produk', 'kategori_id', 'nama_produk', 'sku', 'harga_dasar', 'gambar')->limit(6)]);
 
-        // Filter berdasarkan pencarian nama kategori / style / bahan
+        // Filter berdasarkan pencarian nama kategori / style / bahan (cross-DB: PostgreSQL, MySQL, SQLite)
         if ($request->filled('search')) {
+<<<<<<< HEAD
+            $searchLike = '%' . strtolower(trim($request->query('search'))) . '%';
+            $query->where(function ($q) use ($searchLike) {
+                $q->whereRaw('LOWER(nama_kategori) LIKE ?', [$searchLike])
+                  ->orWhereRaw('LOWER(trend_style) LIKE ?', [$searchLike])
+                  ->orWhereRaw('LOWER(bahan) LIKE ?', [$searchLike]);
+=======
             $search = trim($request->query('search'));
             $query->where(function ($q) use ($search) {
                 $q->where('nama_kategori', 'LIKE', "%{$search}%")
                   ->orWhere('trend_style', 'LIKE', "%{$search}%")
                   ->orWhere('bahan', 'LIKE', "%{$search}%");
+>>>>>>> 71a9c440aa3728717a19a681ca6e72de89f2171e
             });
         }
 
@@ -55,7 +63,12 @@ class AdminKategoriController extends Controller
 
         // Filter berdasarkan jenis style
         if ($request->filled('style') && $request->query('style') !== 'all') {
+<<<<<<< HEAD
+            $styleLike = '%' . strtolower(trim($request->query('style'))) . '%';
+            $query->whereRaw('LOWER(trend_style) LIKE ?', [$styleLike]);
+=======
             $query->where('trend_style', 'LIKE', '%' . trim($request->query('style')) . '%');
+>>>>>>> 71a9c440aa3728717a19a681ca6e72de89f2171e
         }
 
         // Filter status rekomendasi

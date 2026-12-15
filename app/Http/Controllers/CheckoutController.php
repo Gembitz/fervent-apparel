@@ -26,189 +26,6 @@ class CheckoutController extends Controller
     {
         $this->midtransService = $midtransService;
     }
-    /**
-     * Tampilkan formulir checkout & pembayaran.
-     */
-    public function index(Request $request)
-    {
-        $user = Auth::user();
-
-        // Ambil alamat tersimpan jika user sudah login
-        $savedAddresses = [];
-        if ($user) {
-            $savedAddresses = AlamatPengiriman::where('user_id', $user->id)
-                ->orderByDesc('is_utama')
-                ->latest('id_alamat')
-                ->get();
-        }
-
-        // Layanan Pengiriman / Kurir
-        $couriers = [
-            [
-                'id' => 'jne_reg',
-                'name' => 'JNE Reguler',
-                'service' => 'Layanan Standar Terpercaya',
-                'etd' => '2-3 hari kerja',
-                'cost' => 18000,
-                'badge' => 'POPULER',
-            ],
-            [
-                'id' => 'sicepat',
-                'name' => 'SiCepat REG',
-                'service' => 'Pengiriman Cepat Aman',
-                'etd' => '1-2 hari kerja',
-                'cost' => 20000,
-                'badge' => 'REKOMENDASI',
-            ],
-            [
-                'id' => 'jnt',
-                'name' => 'J&T Express',
-                'service' => 'Jangkauan Luas ke Pelosok',
-                'etd' => '2-3 hari kerja',
-                'cost' => 19000,
-                'badge' => null,
-            ],
-            [
-                'id' => 'express',
-                'name' => 'JNE YES (Next Day)',
-                'service' => 'Tiba Esok Hari Dijamin',
-                'etd' => '1 hari kerja',
-                'cost' => 35000,
-                'badge' => 'KILAT',
-            ],
-        ];
-
-        // Daftar Metode Pembayaran
-        $paymentMethods = [
-            'va' => [
-                'title' => 'Bank Virtual Account (Verifikasi Otomatis 24 Jam)',
-                'description' => 'Tidak perlu upload bukti transfer. Pembayaran dicek otomatis dalam 1 menit.',
-                'options' => [
-                    [
-                        'id' => 'bca_va',
-                        'name' => 'BCA Virtual Account',
-                        'bank_code' => '014',
-                        'prefix' => '8277',
-                        'fee' => 0,
-                        'logo' => 'https://upload.wikimedia.org/wikipedia/commons/5/5c/Bank_Central_Asia.svg',
-                        'badge' => 'BEBAS BIAYA',
-                    ],
-                    [
-                        'id' => 'mandiri_va',
-                        'name' => 'Mandiri Virtual Account',
-                        'bank_code' => '008',
-                        'prefix' => '8870',
-                        'fee' => 0,
-                        'logo' => 'https://upload.wikimedia.org/wikipedia/commons/a/ad/Bank_Mandiri_logo_2016.svg',
-                        'badge' => 'BEBAS BIAYA',
-                    ],
-                    [
-                        'id' => 'bni_va',
-                        'name' => 'BNI Virtual Account',
-                        'bank_code' => '009',
-                        'prefix' => '8241',
-                        'fee' => 0,
-                        'logo' => 'https://upload.wikimedia.org/wikipedia/id/5/55/BNI_logo.svg',
-                        'badge' => 'BEBAS BIAYA',
-                    ],
-                    [
-                        'id' => 'bri_va',
-                        'name' => 'BRI BRIVA',
-                        'bank_code' => '002',
-                        'prefix' => '8881',
-                        'fee' => 0,
-                        'logo' => 'https://upload.wikimedia.org/wikipedia/commons/6/68/BANK_BRI_logo.svg',
-                        'badge' => 'BEBAS BIAYA',
-                    ],
-                    [
-                        'id' => 'permata_va',
-                        'name' => 'Permata Virtual Account',
-                        'bank_code' => '013',
-                        'prefix' => '8528',
-                        'fee' => 0,
-                        'logo' => 'https://upload.wikimedia.org/wikipedia/commons/c/cd/PermataBank_logo.svg',
-                        'badge' => 'BEBAS BIAYA',
-                    ],
-                ],
-            ],
-            'qris' => [
-                'title' => 'QRIS Real-Time (Semua Pembayaran Digital)',
-                'description' => 'Scan QRIS menggunakan GoPay, OVO, DANA, ShopeePay, BCA Mobile, Livin, atau semua Mobile Banking.',
-                'id' => 'qris',
-                'name' => 'QRIS Instant Payment',
-                'fee' => 0,
-                'badge' => 'INSTAN',
-            ],
-            'debit' => [
-                'title' => 'Kartu Debit / Kartu Kredit Online',
-                'description' => 'Pembayaran aman 3D-Secure berstandar enkripsi perbankan 256-bit SSL.',
-                'id' => 'debit',
-                'name' => 'Kartu Debit / Kredit (Visa, Mastercard, JCB, GPN)',
-                'fee' => 0,
-                'badge' => 'AMAN 3D-SECURE',
-            ],
-            'cod' => [
-                'title' => 'COD (Cash on Delivery / Bayar di Tempat)',
-                'description' => 'Bayar tunai kepada kurir saat paket Anda tiba di depan pintu rumah.',
-                'id' => 'cod',
-                'name' => 'Bayar di Tempat (COD)',
-                'fee' => 0,
-                'badge' => 'BAYAR DI TEMPAT',
-            ],
-        ];
-
-        // Voucher Diskon
-        $availableVouchers = [
-            [
-                'code' => 'FERVENTVIP',
-                'name' => 'Diskon Eksklusif Member VIP',
-                'type' => 'percent',
-                'value' => 15,
-                'max_discount' => 100000,
-                'min_spend' => 300000,
-                'badge' => 'POPULER',
-                'description' => 'Diskon 15% hingga Rp 100.000 dengan min. belanja Rp 300.000',
-            ],
-            [
-                'code' => 'GRATISONGKIR',
-                'name' => 'Bebas Ongkir Seluruh Indonesia',
-                'type' => 'shipping',
-                'value' => 20000,
-                'max_discount' => 20000,
-                'min_spend' => 150000,
-                'badge' => 'GRATIS ONGKIR',
-                'description' => 'Potongan ongkos kirim Rp 20.000 dengan min. belanja Rp 150.000',
-            ],
-            [
-                'code' => 'NEWLOOK',
-                'name' => 'Potongan Langsung Koleksi Baru',
-                'type' => 'fixed',
-                'value' => 50000,
-                'max_discount' => 50000,
-                'min_spend' => 250000,
-                'badge' => 'HEMAT Rp50RB',
-                'description' => 'Potongan langsung Rp 50.000 untuk transaksi min. Rp 250.000',
-            ],
-            [
-                'code' => 'LUXURY10',
-                'name' => 'Diskon Spesial Koleksi Luxury',
-                'type' => 'percent',
-                'value' => 10,
-                'max_discount' => 250000,
-                'min_spend' => 500000,
-                'badge' => 'LUXURY',
-                'description' => 'Diskon 10% hingga Rp 250.000 untuk tas & busana mewah',
-            ],
-        ];
-
-        return view('checkout.index', compact(
-            'user',
-            'savedAddresses',
-            'couriers',
-            'paymentMethods',
-            'availableVouchers'
-        ));
-    }
 
     /**
      * Proses pembuatan pesanan dan transaksi checkout ke database.
@@ -222,8 +39,10 @@ class CheckoutController extends Controller
             'shipping_address' => 'required|string',
             'city'             => 'nullable|string|max:100',
             'postal_code'      => 'nullable|string|max:10',
-            'courier'          => 'required|string|max:50',
-            'shipping_cost'    => 'required|numeric|min:0',
+            'courier'             => 'required|string|max:50',
+            'courier_service'     => 'nullable|string|max:50',
+            'destination_city_id' => 'nullable|integer|min:1',
+            'shipping_cost'       => 'required|numeric|min:0',
             'payment_method'   => 'required|string|max:50',
             'voucher_code'     => 'nullable|string|max:50',
             'discount_amount'  => 'nullable|numeric|min:0',
@@ -235,16 +54,154 @@ class CheckoutController extends Controller
 
         try {
             return DB::transaction(function () use ($request, $validated) {
-                // Tentukan user: jika sedang login pakai user_id
                 $user = Auth::user();
-                if (!$user) {
-                    $user = User::where('role', 'pelanggan')->first() ?? User::first();
+                if (! $user) {
+                    abort(401, 'Silakan masuk terlebih dahulu.');
+                }
+
+                // 0. Validasi kepemilikan address_id (Anti-IDOR)
+                $verifiedAddress = null;
+                if (! empty($validated['address_id'])) {
+                    $addressCandidate = AlamatPengiriman::find((int) $validated['address_id']);
+                    if (! $addressCandidate) {
+                        throw \Illuminate\Validation\ValidationException::withMessages([
+                            'address_id' => ['Alamat pengiriman tidak ditemukan.'],
+                        ]);
+                    }
+                    if ((int) $addressCandidate->user_id !== (int) $user->id) {
+                        abort(403, 'Anda tidak memiliki akses ke alamat pengiriman tersebut.');
+                    }
+                    $verifiedAddress = $addressCandidate;
                 }
 
                 $items = $validated['items'];
                 $subtotal = 0;
+                $totalQty = 0;
                 $midtransItems = [];
+                $resolvedItems = [];
 
+<<<<<<< HEAD
+                // 1. Validasi & hitung harga + status aktif + stok SECARA OTORITATIF dari database
+                foreach ($items as $item) {
+                    $qty = max(1, (int) ($item['quantity'] ?? 1));
+                    $productId = (int) ($item['id'] ?? $item['produk_id'] ?? 0);
+                    $variantIdInput = ! empty($item['variant_id']) ? (int) $item['variant_id'] : (! empty($item['varian_sku_id']) ? (int) $item['varian_sku_id'] : null);
+
+                    $produk = Produk::find($productId);
+                    if (! $produk) {
+                        throw \Illuminate\Validation\ValidationException::withMessages([
+                            'items' => ["Produk dengan ID {$productId} tidak ditemukan di katalog."],
+                        ]);
+                    }
+
+                    // Tolak produk berstatus draft / inactive / archived
+                    if (strtolower((string) $produk->status) !== 'active') {
+                        throw \Illuminate\Validation\ValidationException::withMessages([
+                            'items' => ["Produk \"{$produk->nama_produk}\" sedang tidak aktif dan tidak dapat dibeli."],
+                        ]);
+                    }
+
+                    // Harga WAJIB diambil dari database, abaikan field 'price' dari klien
+                    $price = (float) $produk->harga_dasar;
+
+                    // Lock varian SKU untuk mencegah race-condition & overselling
+                    $varian = null;
+                    if ($variantIdInput) {
+                        $varian = VarianSku::where('id_varian', $variantIdInput)
+                            ->where('produk_id', $produk->id_produk)
+                            ->lockForUpdate()
+                            ->first();
+                    }
+                    if (! $varian && (! empty($item['size']) || ! empty($item['color']))) {
+                        $varian = VarianSku::where('produk_id', $produk->id_produk)
+                            ->when(! empty($item['size']), fn ($q) => $q->where('ukuran', $item['size']))
+                            ->when(! empty($item['color']), fn ($q) => $q->where('warna', $item['color']))
+                            ->lockForUpdate()
+                            ->first();
+                    }
+                    if (! $varian) {
+                        $varian = VarianSku::where('produk_id', $produk->id_produk)
+                            ->lockForUpdate()
+                            ->first();
+                    }
+
+                    if (! $varian || (int) $varian->stok_fisik < $qty) {
+                        $available = $varian ? (int) $varian->stok_fisik : 0;
+                        throw \Illuminate\Validation\ValidationException::withMessages([
+                            'items' => ["Stok produk \"{$produk->nama_produk}\" tidak mencukupi (tersedia: {$available}, diminta: {$qty})."],
+                        ]);
+                    }
+
+                    // Kurangi stok fisik secara atomik di dalam transaksi & lock
+                    $varian->stok_fisik = (int) $varian->stok_fisik - $qty;
+                    $varian->save();
+
+                    $subtotalItem = $qty * $price;
+                    $subtotal += $subtotalItem;
+                    $totalQty += $qty;
+
+                    $resolvedItems[] = [
+                        'varian_sku_id'  => $varian->id_varian,
+                        'kuantitas'      => $qty,
+                        'subtotal_harga' => $subtotalItem,
+                    ];
+
+                    $midtransItems[] = [
+                        'id'       => (string) $produk->id_produk,
+                        'price'    => (int) round($price),
+                        'quantity' => $qty,
+                        'name'     => mb_substr($produk->nama_produk, 0, 50),
+                    ];
+                }
+
+                // 2. Hitung ongkos kirim SECARA OTORITATIF di server (konsisten 500g/item & cocokkan courier_service)
+                $courierRaw = strtolower(trim((string) $validated['courier']));
+                $courierServiceRaw = strtolower(trim((string) ($validated['courier_service'] ?? '')));
+                $combinedCourier = trim($courierRaw . ' ' . $courierServiceRaw);
+                $courierCode = str_contains($combinedCourier, 'pos') ? 'pos' : (str_contains($combinedCourier, 'tiki') ? 'tiki' : 'jne');
+
+                $destCity = $verifiedAddress?->kota ?: ($validated['city'] ?? null);
+                $destProvince = $verifiedAddress?->provinsi ?: null;
+                $destCityId = (int) ($validated['destination_city_id'] ?? 0);
+                $weightGram = max(500, $totalQty * 500); // Konsisten 500g per item dengan CartController
+
+                $serverRates = app(\App\Services\RajaOngkirService::class)->calculateCost(
+                    $destCityId,
+                    $weightGram,
+                    $courierCode,
+                    $destProvince,
+                    $destCity
+                );
+
+                // Cocokkan layanan spesifik (mis. jne_yes / YES / OKE / REG) dari courier_service atau courier
+                $serviceTarget = $courierServiceRaw !== '' ? $courierServiceRaw : $courierRaw;
+                $serviceTokens = array_values(array_filter(preg_split('/[_\-\s]+/', $serviceTarget) ?: []));
+                $selectedServiceName = '';
+                $serverShippingCost = 15000.0;
+
+                if (! empty($serverRates)) {
+                    $matchedRate = collect($serverRates)->first(function ($r) use ($serviceTokens) {
+                        $svc = strtolower((string) ($r['service'] ?? ''));
+                        return $svc !== '' && in_array($svc, $serviceTokens, true);
+                    }) ?? collect($serverRates)->first(function ($r) use ($serviceTarget) {
+                        $svc = strtolower((string) ($r['service'] ?? ''));
+                        return $svc !== '' && str_contains($serviceTarget, $svc);
+                    });
+
+                    $chosen = $matchedRate ?? $serverRates[0];
+                    $serverShippingCost = (float) ($chosen['cost'] ?? 15000);
+                    $selectedServiceName = strtoupper((string) ($chosen['service'] ?? ''));
+                }
+                $shippingCost = $serverShippingCost;
+                $shippingCourierLabel = trim(strtoupper($courierCode) . ($selectedServiceName ? ' ' . $selectedServiceName : ''));
+
+                // 3. Hitung diskon voucher SECARA OTORITATIF di server (termasuk voucher promo halaman /sale)
+                $voucherCode = strtoupper(trim((string) ($validated['voucher_code'] ?? '')));
+                $discount = $this->calculateVoucherDiscount($voucherCode, $subtotal, $shippingCost);
+
+                $serviceFee = 1000; // Biaya penanganan sistem
+                $grandTotal = max(1000, $subtotal + $shippingCost + $serviceFee - $discount);
+=======
                 // Hitung subtotal produk menggunakan integer Rupiah presisi agar cocok 100% dengan Midtrans
                 foreach ($items as $item) {
                     $qty = max(1, (int) ($item['quantity'] ?? 1));
@@ -263,6 +220,7 @@ class CheckoutController extends Controller
                 $rawDiscount = max(0, (int) round((float) ($validated['discount_amount'] ?? 0)));
                 $discount = min($rawDiscount, $subtotal + $shippingCost);
                 $totalBeforePoints = max(0, $subtotal + $shippingCost - $discount);
+>>>>>>> 71a9c440aa3728717a19a681ca6e72de89f2171e
 
                 // Pemakaian Poin Belanja (1 Poin = Rp1)
                 $pointsToRedeem = 0;
@@ -294,18 +252,26 @@ class CheckoutController extends Controller
                 if ($shippingCost > 0) {
                     $midtransItems[] = [
                         'id'       => 'SHIPPING',
+<<<<<<< HEAD
+                        'price'    => (int) round($shippingCost),
+=======
                         'price'    => $shippingCost,
+>>>>>>> 71a9c440aa3728717a19a681ca6e72de89f2171e
                         'quantity' => 1,
-                        'name'     => 'Ongkos Kirim (' . strtoupper($validated['courier']) . ')',
+                        'name'     => 'Ongkos Kirim (' . $shippingCourierLabel . ')',
                     ];
                 }
 
                 if ($discount > 0) {
                     $midtransItems[] = [
                         'id'       => 'DISCOUNT',
+<<<<<<< HEAD
+                        'price'    => -((int) round($discount)),
+=======
                         'price'    => -$discount,
+>>>>>>> 71a9c440aa3728717a19a681ca6e72de89f2171e
                         'quantity' => 1,
-                        'name'     => 'Potongan Diskon Voucher',
+                        'name'     => 'Potongan Diskon Voucher (' . $voucherCode . ')',
                     ];
                 }
 
@@ -323,10 +289,10 @@ class CheckoutController extends Controller
                 $paidFullyWithPoints = ($grandTotal === 0 && $pointsToRedeem > 0);
                 $chosenMethod = $paidFullyWithPoints ? 'poin_belanja' : $validated['payment_method'];
 
-                // 1. Buat Header Pesanan di database
+                // 4. Buat Header Pesanan di database
                 $pesanan = Pesanan::create([
                     'user_id'                   => $user?->id ?? 1,
-                    'alamat_pengiriman_id'      => $validated['address_id'] ?? null,
+                    'alamat_pengiriman_id'      => $verifiedAddress?->id_alamat,
                     'kode_pesanan'              => $kodePesanan,
                     'tanggal_pesan'             => now(),
                     'status_pesanan'            => ($paidFullyWithPoints || $chosenMethod === 'cod') ? 'diproses' : 'pending',
@@ -337,6 +303,10 @@ class CheckoutController extends Controller
                     'catatan_pesanan'           => $validated['notes'] ?? null,
                 ]);
 
+<<<<<<< HEAD
+                // 5. Buat Detail Pesanan dari item yang telah terverifikasi dari database
+                foreach ($resolvedItems as $resolved) {
+=======
                 // Potong Poin Belanja & catat riwayat mutasi secara atomik
                 if ($pointsToRedeem > 0 && $user) {
                     app(RewardPointService::class)->redeemForOrder($user, $pesanan, $pointsToRedeem);
@@ -370,11 +340,12 @@ class CheckoutController extends Controller
                         }
                     }
 
+>>>>>>> 71a9c440aa3728717a19a681ca6e72de89f2171e
                     DetailPesanan::create([
                         'pesanan_id'     => $pesanan->id_pesanan,
-                        'varian_sku_id'  => $varianId,
-                        'kuantitas'      => $qty,
-                        'subtotal_harga' => $subtotalItem,
+                        'varian_sku_id'  => $resolved['varian_sku_id'],
+                        'kuantitas'      => $resolved['kuantitas'],
+                        'subtotal_harga' => $resolved['subtotal_harga'],
                     ]);
                 }
 
@@ -418,12 +389,12 @@ class CheckoutController extends Controller
                     'status_bayar' => $statusBayar,
                 ]);
 
-                // 4. Buat Catatan Pengiriman
+                // 4. Buat Catatan Pengiriman (nomor resi diisi oleh admin/kurir saat status menjadi dikirim)
                 Pengiriman::create([
                     'id_pesanan'        => $pesanan->id_pesanan,
-                    'nama_kurir'        => strtoupper($validated['courier']),
+                    'nama_kurir'        => $shippingCourierLabel,
                     'ongkos_kirim'      => $shippingCost,
-                    'nomor_resi'        => 'FRV' . date('Ymd') . rand(1000, 9999),
+                    'nomor_resi'        => null,
                     'status_pengiriman' => 'pending',
                 ]);
 
@@ -545,6 +516,8 @@ class CheckoutController extends Controller
                     'redirect_url'   => route('checkout.success', ['id' => $pesanan->id_pesanan]),
                 ]);
             });
+        } catch (\Illuminate\Validation\ValidationException|\Symfony\Component\HttpKernel\Exception\HttpExceptionInterface $e) {
+            throw $e;
         } catch (\Throwable $e) {
             \Illuminate\Support\Facades\Log::error('Checkout store error: ' . $e->getMessage(), [
                 'exception' => $e,
@@ -564,19 +537,29 @@ class CheckoutController extends Controller
      */
     public function checkStatus($id)
     {
+        $user = Auth::user();
         $pesanan = Pesanan::with('pembayaran')->find($id);
 
         if (!$pesanan) {
-            return response()->json(['status' => 'not_found'], 404);
+            return response()->json(['status' => 'not_found', 'message' => 'Pesanan tidak ditemukan.'], 404);
+        }
+
+        // Security (Anti-IDOR): Hanya pemilik pesanan atau admin yang boleh melihat status pesanan
+        if (!$user || ((int) $pesanan->user_id !== (int) $user->id && ! $user->isAdmin())) {
+            return response()->json([
+                'status'  => 'forbidden',
+                'message' => 'Anda tidak memiliki akses ke pesanan ini.',
+            ], 403);
         }
 
         $statusBayar = strtolower($pesanan->pembayaran?->status_bayar ?? 'unpaid');
         $statusPesanan = strtolower($pesanan->status_pesanan ?? 'pending');
 
-        $isPaid = in_array($statusBayar, ['paid', 'settlement']) || in_array($statusPesanan, ['diproses', 'selesai']);
+        $isPendingCod = ($statusBayar === 'pending_cod');
+        $isPaid = !$isPendingCod && (in_array($statusBayar, ['paid', 'settlement']) || in_array($statusPesanan, ['diproses', 'selesai']));
 
-        // Jika di database lokal belum lunas, langsung verifikasi status terbaru ke server Midtrans API
-        if (!$isPaid && $pesanan->kode_pesanan) {
+        // Jika di database lokal belum lunas (dan bukan COD), langsung verifikasi status terbaru ke server Midtrans API
+        if (!$isPaid && !$isPendingCod && $pesanan->kode_pesanan) {
             try {
                 $statusRes = $this->midtransService->getTransactionStatus($pesanan->kode_pesanan);
                 if ($statusRes && isset($statusRes->transaction_status)) {
@@ -589,7 +572,9 @@ class CheckoutController extends Controller
                         $statusBayar = 'paid';
                     }
                 }
-            } catch (\Throwable $e) {
+            } catch (\Illuminate\Validation\ValidationException|\Symfony\Component\HttpKernel\Exception\HttpExceptionInterface $e) {
+            throw $e;
+        } catch (\Throwable $e) {
                 \Illuminate\Support\Facades\Log::warning("Gagal auto-sync status Midtrans untuk order {$pesanan->kode_pesanan}: " . $e->getMessage());
             }
         }
@@ -606,6 +591,11 @@ class CheckoutController extends Controller
      */
     public function success(Request $request, $id = null)
     {
+        $user = Auth::user();
+        if (! $user) {
+            abort(403, 'Anda harus masuk terlebih dahulu.');
+        }
+
         $pesanan = null;
 
         if ($id) {
@@ -615,15 +605,23 @@ class CheckoutController extends Controller
                 'pengiriman',
                 'user'
             ])->find($id);
-        }
 
-        if (!$pesanan) {
+            if (! $pesanan) {
+                abort(404, 'Pesanan tidak ditemukan.');
+            }
+
+            // Security (Anti-IDOR): Tolak jika pesanan bukan milik user yang sedang login (kecuali admin)
+            if ((int) $pesanan->user_id !== (int) $user->id && ! $user->isAdmin()) {
+                abort(403, 'Anda tidak memiliki akses ke pesanan ini.');
+            }
+        } else {
+            // Hanya ambil pesanan terbaru milik user yang sedang login
             $pesanan = Pesanan::with([
                 'detailPesanan.varianSku.produk',
                 'pembayaran',
                 'pengiriman',
                 'user'
-            ])->latest('id_pesanan')->first();
+            ])->where('user_id', $user->id)->latest('id_pesanan')->first();
         }
 
         if ($pesanan && $pesanan->kode_pesanan) {
@@ -641,7 +639,9 @@ class CheckoutController extends Controller
                             $pesanan->refresh();
                         }
                     }
-                } catch (\Throwable $e) {
+                } catch (\Illuminate\Validation\ValidationException|\Symfony\Component\HttpKernel\Exception\HttpExceptionInterface $e) {
+            throw $e;
+        } catch (\Throwable $e) {
                     \Illuminate\Support\Facades\Log::warning("Gagal auto-sync di halaman success: " . $e->getMessage());
                 }
             }
@@ -654,5 +654,117 @@ class CheckoutController extends Controller
         $metode = $pesanan?->pembayaran?->metode_bayar ?? 'bca_va';
 
         return view('checkout.success', compact('pesanan', 'invoiceNumber', 'metode'));
+    }
+
+    /**
+     * Daftar voucher resmi yang tersedia (sinkron antara /sale, checkout UI, dan kalkulasi server).
+     */
+    public function getAvailableVouchers(): array
+    {
+        return [
+            [
+                'code' => 'ATELIER60',
+                'name' => 'FERVENT ATELIER Official (60%)',
+                'type' => 'percent',
+                'value' => 60,
+                'max_discount' => 150000,
+                'min_spend' => 250000,
+                'badge' => 'DISKON 60%',
+                'description' => 'Diskon 60% hingga Rp 150.000 dengan min. belanja Rp 250.000',
+            ],
+            [
+                'code' => 'STUDIO50',
+                'name' => 'Studio 94 Contemporary (50%)',
+                'type' => 'percent',
+                'value' => 50,
+                'max_discount' => 200000,
+                'min_spend' => 300000,
+                'badge' => 'DISKON 50%',
+                'description' => 'Diskon 50% hingga Rp 200.000 dengan min. belanja Rp 300.000',
+            ],
+            [
+                'code' => 'BASICS40',
+                'name' => 'FERVENT Basics Everyday (40%)',
+                'type' => 'percent',
+                'value' => 40,
+                'max_discount' => 100000,
+                'min_spend' => 150000,
+                'badge' => 'DISKON 40%',
+                'description' => 'Diskon 40% hingga Rp 100.000 dengan min. belanja Rp 150.000',
+            ],
+            [
+                'code' => 'MCMLUXE20',
+                'name' => 'MCM Luxury Corner (20%)',
+                'type' => 'percent',
+                'value' => 20,
+                'max_discount' => 1000000,
+                'min_spend' => 2000000,
+                'badge' => 'DISKON 20%',
+                'description' => 'Diskon 20% hingga Rp 1.000.000 dengan min. belanja Rp 2.000.000',
+            ],
+            [
+                'code' => 'FERVENTVIP',
+                'name' => 'Diskon Eksklusif Member VIP',
+                'type' => 'percent',
+                'value' => 15,
+                'max_discount' => 100000,
+                'min_spend' => 200000,
+                'badge' => 'POPULER',
+                'description' => 'Diskon 15% hingga Rp 100.000 dengan min. belanja Rp 200.000',
+            ],
+            [
+                'code' => 'GRATISONGKIR',
+                'name' => 'Bebas Ongkir Seluruh Indonesia',
+                'type' => 'shipping',
+                'value' => 25000,
+                'max_discount' => 25000,
+                'min_spend' => 100000,
+                'badge' => 'GRATIS ONGKIR',
+                'description' => 'Potongan ongkos kirim hingga Rp 25.000 dengan min. belanja Rp 100.000',
+            ],
+            [
+                'code' => 'NEWLOOK',
+                'name' => 'Potongan Langsung Koleksi Baru',
+                'type' => 'fixed',
+                'value' => 50000,
+                'max_discount' => 50000,
+                'min_spend' => 250000,
+                'badge' => 'HEMAT Rp50RB',
+                'description' => 'Potongan langsung Rp 50.000 untuk transaksi min. Rp 250.000',
+            ],
+            [
+                'code' => 'LUXURY10',
+                'name' => 'Diskon Spesial Koleksi Luxury',
+                'type' => 'percent',
+                'value' => 10,
+                'max_discount' => 250000,
+                'min_spend' => 500000,
+                'badge' => 'LUXURY',
+                'description' => 'Diskon 10% hingga Rp 250.000 untuk tas & busana mewah',
+            ],
+        ];
+    }
+
+    /**
+     * Menghitung potongan diskon voucher secara otoritatif di sisi server.
+     */
+    public function calculateVoucherDiscount(string $voucherCode, float $subtotal, float $shippingCost): int
+    {
+        $code = strtoupper(trim($voucherCode));
+        if ($code === '') {
+            return 0;
+        }
+
+        $voucher = collect($this->getAvailableVouchers())->firstWhere('code', $code);
+        if (! $voucher || $subtotal < ($voucher['min_spend'] ?? 0)) {
+            return 0;
+        }
+
+        return match ($voucher['type']) {
+            'percent'  => min((int) $voucher['max_discount'], (int) round($subtotal * ($voucher['value'] / 100))),
+            'fixed'    => min((int) $subtotal, (int) $voucher['value']),
+            'shipping' => min((int) round($shippingCost), (int) $voucher['max_discount']),
+            default    => 0,
+        };
     }
 }

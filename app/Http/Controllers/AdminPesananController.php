@@ -44,17 +44,17 @@ class AdminPesananController extends Controller
             }
         }
 
-        // Pencarian berdasarkan kode_pesanan, nama pelanggan, atau nomor resi
+        // Pencarian berdasarkan kode_pesanan, nama pelanggan, atau nomor resi (cross-DB: PostgreSQL, MySQL, SQLite)
         if ($request->filled('search')) {
-            $search = trim($request->query('search'));
-            $query->where(function ($q) use ($search) {
-                $q->where('kode_pesanan', 'ILIKE', "%{$search}%")
-                  ->orWhereHas('user', function ($uq) use ($search) {
-                      $uq->where('name', 'ILIKE', "%{$search}%")
-                         ->orWhere('email', 'ILIKE', "%{$search}%");
+            $searchLike = '%' . strtolower(trim($request->query('search'))) . '%';
+            $query->where(function ($q) use ($searchLike) {
+                $q->whereRaw('LOWER(kode_pesanan) LIKE ?', [$searchLike])
+                  ->orWhereHas('user', function ($uq) use ($searchLike) {
+                      $uq->whereRaw('LOWER(name) LIKE ?', [$searchLike])
+                         ->orWhereRaw('LOWER(email) LIKE ?', [$searchLike]);
                   })
-                  ->orWhereHas('pengiriman', function ($pq) use ($search) {
-                      $pq->where('nomor_resi', 'ILIKE', "%{$search}%");
+                  ->orWhereHas('pengiriman', function ($pq) use ($searchLike) {
+                      $pq->whereRaw('LOWER(nomor_resi) LIKE ?', [$searchLike]);
                   });
             });
         }

@@ -5,6 +5,12 @@
 @section('content')
 
 @php
+<<<<<<< HEAD
+$menProducts = $menProducts ?? [];
+$menCategories = $menCategories ?? [];
+$menSizes = $menSizes ?? [];
+$menColorPalette = $menColorPalette ?? [];
+=======
 // ===== AMBIL PRODUK PRIA DARI DATABASE (Hanya Kategori Khusus Men: gender = 'men') =====
 $dbMenList = \App\Models\Produk::with(['kategori', 'varianSkus'])
     ->whereHas('kategori', function ($q) {
@@ -197,6 +203,7 @@ $menColorPalette = [
     ['name' => 'Cokelat Tua', 'hex' => '#78350F'],
     ['name' => 'Hijau',       'hex' => '#059669'],
 ];
+>>>>>>> 71a9c440aa3728717a19a681ca6e72de89f2171e
 
 $badgeColors = [
     'TRENDING'      => 'bg-[#1B2A4A] text-white',

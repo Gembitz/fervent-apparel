@@ -43,15 +43,15 @@ class AdminPelangganController extends Controller
             $query->whereNull('email_verified_at');
         }
 
-        // Pencarian nama, email, atau nomor telepon di alamat pengiriman (PostgreSQL ILIKE)
+        // Pencarian nama, email, atau nomor telepon di alamat pengiriman (cross-DB: PostgreSQL, MySQL, SQLite)
         if ($request->filled('search')) {
-            $search = trim($request->query('search'));
-            $query->where(function ($q) use ($search) {
-                $q->where('name', 'ILIKE', "%{$search}%")
-                  ->orWhere('email', 'ILIKE', "%{$search}%")
-                  ->orWhereHas('alamatPengiriman', function ($aq) use ($search) {
-                      $aq->where('nomor_telepon', 'ILIKE', "%{$search}%")
-                         ->orWhere('kota', 'ILIKE', "%{$search}%");
+            $searchLike = '%' . strtolower(trim($request->query('search'))) . '%';
+            $query->where(function ($q) use ($searchLike) {
+                $q->whereRaw('LOWER(name) LIKE ?', [$searchLike])
+                  ->orWhereRaw('LOWER(email) LIKE ?', [$searchLike])
+                  ->orWhereHas('alamatPengiriman', function ($aq) use ($searchLike) {
+                      $aq->whereRaw('LOWER(nomor_telepon) LIKE ?', [$searchLike])
+                         ->orWhereRaw('LOWER(kota) LIKE ?', [$searchLike]);
                   });
             });
         }
@@ -137,6 +137,10 @@ class AdminPelangganController extends Controller
      */
     public function store(Request $request): RedirectResponse|JsonResponse
     {
+        if ($request->has('email')) {
+            $request->merge(['email' => strtolower(trim((string) $request->input('email')))]);
+        }
+
         $validated = $request->validate([
             'name'        => ['required', 'string', 'max:255'],
             'email'       => ['required', 'string', 'email', 'max:255', 'unique:users,email'],
@@ -185,6 +189,10 @@ class AdminPelangganController extends Controller
     {
         $pelanggan = User::where('role', 'pelanggan')->findOrFail($id);
 
+        if ($request->has('email')) {
+            $request->merge(['email' => strtolower(trim((string) $request->input('email')))]);
+        }
+
         $validated = $request->validate([
             'name'        => ['required', 'string', 'max:255'],
             'email'       => ['required', 'string', 'email', 'max:255', Rule::unique('users', 'email')->ignore($pelanggan->id)],
@@ -199,8 +207,9 @@ class AdminPelangganController extends Controller
         $pelanggan->name = trim($validated['name']);
         $pelanggan->email = strtolower(trim($validated['email']));
 
+        $requestedPoints = null;
         if (array_key_exists('poin_reward', $validated) && $validated['poin_reward'] !== null) {
-            $pelanggan->poin_reward = (int) $validated['poin_reward'];
+            $requestedPoints = (int) $validated['poin_reward'];
         }
 
         if (array_key_exists('is_active', $validated) && $validated['is_active'] !== null) {
@@ -212,6 +221,16 @@ class AdminPelangganController extends Controller
         }
 
         $pelanggan->save();
+
+        // Catat mutasi poin ke ledger point_transactions jika poin_reward diubah melalui edit profil
+        if ($requestedPoints !== null && $requestedPoints !== (int) $pelanggan->poin_reward) {
+            app(\App\Services\RewardPointService::class)->adminAdjust(
+                $pelanggan,
+                'set',
+                $requestedPoints,
+                'Penyesuaian poin melalui Edit Profil Pelanggan oleh Admin'
+            );
+        }
 
         $message = "Data pelanggan {$pelanggan->name} berhasil diperbarui.";
 
@@ -235,6 +254,16 @@ class AdminPelangganController extends Controller
 
         $pelanggan->is_active = ! $pelanggan->is_active;
         $pelanggan->save();
+
+        // Jika akun baru saja dinonaktifkan, cabut seluruh token Sanctum & sesi login aktif
+        if (! $pelanggan->is_active) {
+            if (method_exists($pelanggan, 'tokens')) {
+                $pelanggan->tokens()->delete();
+            }
+            if (\Illuminate\Support\Facades\Schema::hasTable('sessions')) {
+                DB::table('sessions')->where('user_id', $pelanggan->id)->delete();
+            }
+        }
 
         $statusLabel = $pelanggan->is_active ? 'diaktifkan kembali' : 'dinonaktifkan (suspended)';
         $message = "Akun pelanggan {$pelanggan->name} berhasil {$statusLabel}.";

@@ -17,6 +17,14 @@ use Illuminate\View\View;
 class ProdukController extends Controller
 {
     /**
+     * Mengarahkan rute root admin ke halaman manajemen produk.
+     */
+    public function dashboard(): RedirectResponse
+    {
+        return redirect()->route('admin.products.index');
+    }
+
+    /**
      * Menampilkan halaman dashboard list produk (Web) atau JSON (API).
      */
     public function index(Request $request): View|JsonResponse
