@@ -122,7 +122,6 @@ Route::middleware('auth')->group(function () {
     Route::delete('/favorites/{id}', [FavoritController::class, 'destroy'])->name('favorites.destroy');
 });
 
-<<<<<<< HEAD
 // ─── Owner & Admin: Laporan Keuangan & Statistik Penjualan (Terproteksi Auth + Admin) ───
 Route::middleware(['auth', 'admin'])->group(function () {
     Route::get('/admin/reports', [LaporanController::class, 'index'])->name('admin.reports.index');
@@ -137,8 +136,7 @@ Route::middleware(['auth', 'admin'])->group(function () {
 |--------------------------------------------------------------------------
 */
 Route::middleware(['auth', 'admin'])->prefix('admin')->group(function () {
-<<<<<<< HEAD
-    Route::get('/', [ProdukController::class, 'dashboard']);
+Route::get('/', [ProdukController::class, 'dashboard']);
 
     // Manajemen Produk & Diskon
     Route::resource('products', ProdukController::class)->names([
@@ -197,7 +195,6 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->group(function () {
     Route::put('/settings', [AdminPengaturanController::class, 'update'])->name('admin.settings.update');
 });
 
-<<<<<<< HEAD
 // Profile & Order/Location Management
 Route::middleware('auth')->group(function () {
     Route::get('/profile', [ProfileController::class, 'index'])->name('profile');
@@ -216,13 +213,6 @@ Route::middleware('auth')->group(function () {
 Route::get('/cart', [CartController::class, 'index'])->name('cart.index');
 
 // RajaOngkir Web Routes
-=======
-/*
-|--------------------------------------------------------------------------
-| RajaOngkir Web Shipping Cost Endpoints
-|--------------------------------------------------------------------------
-*/
->>>>>>> 71a9c440aa3728717a19a681ca6e72de89f2171e
 Route::prefix('rajaongkir')->group(function () {
     Route::get('/provinces', [RajaOngkirController::class, 'getProvinces'])->name('rajaongkir.provinces');
     Route::get('/cities/{provinceId}', [RajaOngkirController::class, 'getCities'])->name('rajaongkir.cities');
