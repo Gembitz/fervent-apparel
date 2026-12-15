@@ -24,6 +24,21 @@ class ProdukController extends Controller
     }
 
     /**
+     * Hapus berkas media lokal/cloud jika path relatif valid.
+     */
+    private function deleteMediaFile(?string $path): void
+    {
+        if (! $path || str_starts_with($path, 'http://') || str_starts_with($path, 'https://')) {
+            return;
+        }
+
+        $disk = Storage::disk(ImageService::mediaDisk());
+        if ($disk->exists($path)) {
+            $disk->delete($path);
+        }
+    }
+
+    /**
      * Menampilkan halaman dashboard list produk (Web) atau JSON (API).
      */
     public function index(Request $request): View|JsonResponse
@@ -161,7 +176,10 @@ class ProdukController extends Controller
 
         $videoPath = null;
         if ($request->hasFile('video')) {
-            $videoPath = $request->file('video')->store('products/videos', 'public');
+            $videoPath = $request->file('video')->store('products/videos', [
+                'disk'       => ImageService::mediaDisk(),
+                'visibility' => 'public',
+            ]);
         } elseif ($request->filled('video_url')) {
             $videoPath = trim($request->input('video_url'));
         }
@@ -327,16 +345,11 @@ class ProdukController extends Controller
         ]);
 
         if ($request->hasFile('gambar')) {
-            // Hapus gambar lama jika ada di storage lokal
-            if ($produk->gambar && ! str_starts_with($produk->gambar, 'http') && Storage::disk('public')->exists($produk->gambar)) {
-                Storage::disk('public')->delete($produk->gambar);
-            }
+            $this->deleteMediaFile($produk->gambar);
             $validated['gambar'] = ImageService::convertAndStoreAsWebp($request->file('gambar'), 'products');
         } elseif ($request->filled('gambar_url')) {
             $newGambarUrl = trim($request->input('gambar_url'));
-            if ($produk->gambar && ! str_starts_with($produk->gambar, 'http') && Storage::disk('public')->exists($produk->gambar)) {
-                Storage::disk('public')->delete($produk->gambar);
-            }
+            $this->deleteMediaFile($produk->gambar);
             $validated['gambar'] = $newGambarUrl;
         }
 
@@ -350,11 +363,9 @@ class ProdukController extends Controller
                 fn ($p) => is_string($p) && trim($p) !== ''
             ));
 
-            // Hapus file storage lokal yang dihapus oleh admin dari galeri
+            // Hapus file storage yang dihapus oleh admin dari galeri
             foreach (array_diff($oldGaleri, $keptGaleri) as $removedPath) {
-                if (is_string($removedPath) && ! str_starts_with($removedPath, 'http') && Storage::disk('public')->exists($removedPath)) {
-                    Storage::disk('public')->delete($removedPath);
-                }
+                $this->deleteMediaFile(is_string($removedPath) ? $removedPath : null);
             }
 
             $newGaleri = $keptGaleri;
@@ -375,16 +386,15 @@ class ProdukController extends Controller
         }
 
         if ($request->hasFile('video')) {
-            if ($produk->video && ! str_starts_with($produk->video, 'http') && Storage::disk('public')->exists($produk->video)) {
-                Storage::disk('public')->delete($produk->video);
-            }
-            $validated['video'] = $request->file('video')->store('products/videos', 'public');
+            $this->deleteMediaFile($produk->video);
+            $validated['video'] = $request->file('video')->store('products/videos', [
+                'disk'       => ImageService::mediaDisk(),
+                'visibility' => 'public',
+            ]);
         } elseif ($request->filled('video_url')) {
             $validated['video'] = trim($request->input('video_url'));
         } elseif ($request->boolean('remove_video')) {
-            if ($produk->video && ! str_starts_with($produk->video, 'http') && Storage::disk('public')->exists($produk->video)) {
-                Storage::disk('public')->delete($produk->video);
-            }
+            $this->deleteMediaFile($produk->video);
             $validated['video'] = null;
         }
 
@@ -487,21 +497,15 @@ class ProdukController extends Controller
     {
         $produk = Produk::findOrFail($id);
 
-        if ($produk->gambar && ! str_starts_with($produk->gambar, 'http') && Storage::disk('public')->exists($produk->gambar)) {
-            Storage::disk('public')->delete($produk->gambar);
-        }
+        $this->deleteMediaFile($produk->gambar);
 
         if (is_array($produk->galeri_gambar)) {
             foreach ($produk->galeri_gambar as $gPath) {
-                if (is_string($gPath) && ! str_starts_with($gPath, 'http') && Storage::disk('public')->exists($gPath)) {
-                    Storage::disk('public')->delete($gPath);
-                }
+                $this->deleteMediaFile(is_string($gPath) ? $gPath : null);
             }
         }
 
-        if ($produk->video && ! str_starts_with($produk->video, 'http') && Storage::disk('public')->exists($produk->video)) {
-            Storage::disk('public')->delete($produk->video);
-        }
+        $this->deleteMediaFile($produk->video);
 
         $namaProduk = $produk->nama_produk;
         $produk->delete();

@@ -67,15 +67,7 @@ class ReturPesanan extends Model
 
     public function getBuktiFotoUrlAttribute(): ?string
     {
-        if (! $this->bukti_foto) {
-            return null;
-        }
-
-        if (str_starts_with($this->bukti_foto, 'http://') || str_starts_with($this->bukti_foto, 'https://')) {
-            return $this->bukti_foto;
-        }
-
-        return Storage::url($this->bukti_foto);
+        return \App\Services\ImageService::mediaUrl($this->bukti_foto);
     }
 
     public function getStatusLabelAttribute(): string

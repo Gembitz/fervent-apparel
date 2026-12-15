@@ -214,24 +214,29 @@ class ReturnAndRefundTest extends TestCase
         $this->assertSame(300000, (int) $this->customer->poin_reward);
 
         // 3. Pelanggan belanja produk baru & membayar penuh menggunakan Poin hasil refund
-        // Harga 280.000 + ongkir 20.000 = 300.000 -> 100% terbayar pakai 300.000 poin!
+        // Harga 290.000 + ongkir Semarang 9.000 + serviceFee 1.000 = 300.000 -> 100% terbayar pakai 300.000 poin!
+        $this->produk->update(['harga_dasar' => 290000]);
+
         $checkoutRes = $this->actingAs($this->customer)->postJson(route('checkout.process'), [
-            'items'            => [[
+            'items'               => [[
                 'id'       => $this->produk->id_produk,
                 'name'     => $this->produk->nama_produk,
-                'price'    => 280000,
+                'price'    => 290000,
                 'quantity' => 1,
                 'size'     => 'L',
                 'color'    => '#1B2A4A',
             ]],
-            'recipient_name'   => $this->customer->name,
-            'recipient_phone'  => '081234567890',
-            'shipping_address' => 'Jl. Pandanaran No. 58, Semarang',
-            'courier'          => 'jne',
-            'shipping_cost'    => 20000,
-            'payment_method'   => 'qris',
-            'use_points'       => true,
-            'points_used'      => 300000,
+            'recipient_name'      => $this->customer->name,
+            'recipient_phone'     => '081234567890',
+            'shipping_address'    => 'Jl. Pandanaran No. 58, Semarang',
+            'city'                => 'Semarang',
+            'destination_city_id' => 399,
+            'courier'             => 'jne',
+            'courier_service'     => 'jne_reg',
+            'shipping_cost'       => 9000,
+            'payment_method'      => 'qris',
+            'use_points'          => true,
+            'points_used'         => 300000,
         ]);
 
         $checkoutRes->assertStatus(200)->assertJson(['success' => true]);

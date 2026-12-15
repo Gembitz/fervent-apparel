@@ -20,9 +20,7 @@
             $trimmed = trim($p);
             return [
                 'path' => $trimmed,
-                'url'  => (str_starts_with($trimmed, 'http://') || str_starts_with($trimmed, 'https://'))
-                    ? $trimmed
-                    : \Illuminate\Support\Facades\Storage::url($trimmed),
+                'url'  => \App\Services\ImageService::mediaUrl($trimmed),
             ];
         })
         ->values()

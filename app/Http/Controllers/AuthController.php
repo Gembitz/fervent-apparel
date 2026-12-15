@@ -262,7 +262,6 @@ class AuthController extends Controller
      */
     public function logout(Request $request): JsonResponse|RedirectResponse
     {
-<<<<<<< HEAD
         $user = $request->user();
 
         // 1. Cabut Sanctum Bearer Token terlebih dahulu sebelum logout session
@@ -273,20 +272,15 @@ class AuthController extends Controller
             }
         }
 
-        // 2. Logout Web Session hanya jika request memiliki session aktif (bukan API stateless)
+        // 2. Logout Web Session & Reset Keranjang Pengguna (hanya jika request memiliki session aktif)
         if ($request->hasSession()) {
             if (Auth::guard('web')->check()) {
+                $userId = Auth::guard('web')->id();
+                \App\Models\Keranjang::where('user_id', $userId)->delete();
+                $request->session()->forget('cart');
+
                 Auth::guard('web')->logout();
             }
-=======
-        // Logout Web Session & Reset Keranjang Pengguna
-        if (Auth::check()) {
-            $userId = Auth::id();
-            \App\Models\Keranjang::where('user_id', $userId)->delete();
-            $request->session()->forget('cart');
-
-            Auth::logout();
->>>>>>> 71a9c440aa3728717a19a681ca6e72de89f2171e
             $request->session()->invalidate();
             $request->session()->regenerateToken();
         }
@@ -418,7 +412,7 @@ class AuthController extends Controller
                 'statusBayar'        => $statusBayar,
                 'statusLabel'        => $statusLabel,
                 'courier'            => $order->pengiriman?->nama_kurir ?: 'JNE Express',
-                'trackingNumber'     => $order->pengiriman?->nomor_resi ?: ('FRV' . date('Ymd', strtotime($order->created_at)) . $order->id_pesanan),
+                'trackingNumber'     => ! empty($order->pengiriman?->nomor_resi) ? $order->pengiriman->nomor_resi : 'Menunggu Resi',
                 'estimatedArrival'   => 'Estimasi 2-3 hari kerja',
                 'total'              => (float) $order->total_tagihan,
                 'shippingCost'       => $shippingCost,

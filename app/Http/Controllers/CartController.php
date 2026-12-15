@@ -84,14 +84,8 @@ class CartController extends Controller
             }
 
             $variant = $record->varianSku;
-<<<<<<< HEAD
             $stock = $variant ? (int) $variant->stok_fisik : 0;
-=======
-            $stock = $variant
-                ? (int) $variant->stok_fisik
-                : ($product->varianSkus->isNotEmpty() ? (int) $product->varianSkus->sum('stok_fisik') : 20);
             $isAvailable = ($product->status === 'active') && ($stock > 0);
->>>>>>> 71a9c440aa3728717a19a681ca6e72de89f2171e
             $cartKey = $record->produk_id . '_' . ($record->varian_sku_id ?: 'default');
             $colorHex = $variant ? $variant->warna : '#1B2A4A';
             $catName = $product->kategori?->nama_kategori ?? 'Editorial Collection';
@@ -108,11 +102,7 @@ class CartController extends Controller
                 'sku'             => $product->sku,
                 'price'           => (float) $product->harga_dasar,
                 'formatted_price' => 'Rp' . number_format($product->harga_dasar, 0, ',', '.'),
-<<<<<<< HEAD
                 'image'           => $product->gambar_url ?: 'https://images.unsplash.com/photo-1584273143981-41c073dfe8f8?auto=format&fit=crop&w=600&q=80',
-=======
-                'image'           => $product->gambar_url ?: ($product->gambar ?: 'https://images.unsplash.com/photo-1584273143981-41c073dfe8f8?auto=format&fit=crop&w=600&q=80'),
->>>>>>> 71a9c440aa3728717a19a681ca6e72de89f2171e
                 'size'            => $variant ? $variant->ukuran : 'M',
                 'color'           => $colorHex,
                 'color_name'      => self::COLOR_NAMES[strtoupper($colorHex)] ?? 'Signature Tone',
