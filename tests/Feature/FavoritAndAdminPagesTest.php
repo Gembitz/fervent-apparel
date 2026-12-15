@@ -198,4 +198,118 @@ class FavoritAndAdminPagesTest extends TestCase
             'return_window_days',
         ]);
     }
+
+    public function test_admin_can_configure_flash_sale_schedule_and_status_reflects_on_sale_page(): void
+    {
+        $nowWib = now('Asia/Jakarta');
+
+        $basePayload = [
+            'store_name'            => 'FERVENT APPAREL',
+            'store_tagline'         => 'Contemporary Luxury Fashion',
+            'support_email'         => 'cs@fervent.id',
+            'support_phone'         => '0811-9988-7766',
+            'store_address'         => 'Jl. Pemuda No. 10, Semarang',
+            'free_shipping_min'     => 500000,
+            'default_shipping_cost' => 20000,
+            'points_per_10k_spend'  => 100,
+            'return_window_days'    => 30,
+        ];
+
+        // 1. Validasi menolak jika waktu selesai <= waktu mulai
+        $this->actingAs($this->admin)
+            ->put(route('admin.settings.update'), array_merge($basePayload, [
+                'flash_sale_enabled'  => '1',
+                'flash_sale_start_at' => $nowWib->copy()->addHours(4)->format('Y-m-d\TH:i'),
+                'flash_sale_end_at'   => $nowWib->copy()->addHours(2)->format('Y-m-d\TH:i'),
+            ]))
+            ->assertSessionHasErrors(['flash_sale_end_at']);
+
+        // 2. Jadwal sedang berlangsung (active)
+        $this->actingAs($this->admin)
+            ->put(route('admin.settings.update'), array_merge($basePayload, [
+                'flash_sale_enabled'  => '1',
+                'flash_sale_title'    => 'FLASH SALE PAYDAY 12.12',
+                'flash_sale_start_at' => $nowWib->copy()->subHour()->format('Y-m-d\TH:i'),
+                'flash_sale_end_at'   => $nowWib->copy()->addHours(3)->format('Y-m-d\TH:i'),
+            ]))
+            ->assertRedirect(route('admin.settings.index'))
+            ->assertSessionHas('success');
+
+        $this->get(route('sale.index'))
+            ->assertStatus(200)
+            ->assertSee('FLASH SALE PAYDAY 12.12')
+            ->assertSee('SEDANG BERLANGSUNG • FLASH SALE')
+            ->assertSee('WIB');
+
+        // 3. Jadwal akan datang (upcoming)
+        $this->actingAs($this->admin)
+            ->put(route('admin.settings.update'), array_merge($basePayload, [
+                'flash_sale_enabled'  => '1',
+                'flash_sale_title'    => 'FLASH SALE MIDNIGHT',
+                'flash_sale_start_at' => $nowWib->copy()->addHours(2)->format('Y-m-d\TH:i'),
+                'flash_sale_end_at'   => $nowWib->copy()->addHours(6)->format('Y-m-d\TH:i'),
+            ]))
+            ->assertRedirect(route('admin.settings.index'));
+
+        $this->get(route('sale.index'))
+            ->assertStatus(200)
+            ->assertSee('SEGERA DIMULAI • FLASH SALE')
+            ->assertSee('DIMULAI DALAM WAKTU REAL-TIME:');
+
+        // 4. Jadwal sudah berakhir (ended)
+        $this->actingAs($this->admin)
+            ->put(route('admin.settings.update'), array_merge($basePayload, [
+                'flash_sale_enabled'  => '1',
+                'flash_sale_title'    => 'FLASH SALE KEMARIN',
+                'flash_sale_start_at' => $nowWib->copy()->subHours(5)->format('Y-m-d\TH:i'),
+                'flash_sale_end_at'   => $nowWib->copy()->subHour()->format('Y-m-d\TH:i'),
+            ]))
+            ->assertRedirect(route('admin.settings.index'));
+
+        $this->get(route('sale.index'))
+            ->assertStatus(200)
+            ->assertSee('SESI BERAKHIR • FLASH SALE')
+            ->assertSee('SESI FLASH SALE TELAH BERAKHIR');
+
+        // 5. Flash Sale dinonaktifkan admin (inactive)
+        $this->actingAs($this->admin)
+            ->put(route('admin.settings.update'), array_merge($basePayload, [
+                'flash_sale_enabled' => '0',
+            ]))
+            ->assertRedirect(route('admin.settings.index'));
+
+        $this->get(route('sale.index'))
+            ->assertStatus(200)
+            ->assertSee('DIJEDA ADMIN • FLASH SALE')
+            ->assertSee('FLASH SALE SEDANG DIJEDA');
+    }
+
+    public function test_admin_dedicated_flash_sale_page_works_and_blocks_customer(): void
+    {
+        $nowWib = now('Asia/Jakarta');
+
+        $this->actingAs($this->customer)
+            ->get(route('admin.flash-sale.edit'))
+            ->assertRedirect(route('home'));
+
+        $this->actingAs($this->admin)
+            ->get(route('admin.flash-sale.edit'))
+            ->assertStatus(200)
+            ->assertSee('Pengaturan Waktu Flash Sale');
+
+        $this->actingAs($this->admin)
+            ->put(route('admin.flash-sale.update'), [
+                'flash_sale_enabled'  => '1',
+                'flash_sale_title'    => 'FLASH SALE EKSKLUSIF WEEKEND',
+                'flash_sale_start_at' => $nowWib->copy()->subMinutes(15)->format('Y-m-d\TH:i'),
+                'flash_sale_end_at'   => $nowWib->copy()->addHours(5)->format('Y-m-d\TH:i'),
+            ])
+            ->assertRedirect(route('admin.flash-sale.edit'))
+            ->assertSessionHas('success');
+
+        $this->get(route('sale.index'))
+            ->assertStatus(200)
+            ->assertSee('FLASH SALE EKSKLUSIF WEEKEND')
+            ->assertSee('SEDANG BERLANGSUNG • FLASH SALE');
+    }
 }

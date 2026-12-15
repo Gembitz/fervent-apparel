@@ -1,23 +1,4 @@
 <!-- Top Announcement Bar -->
-<div class="bg-[#1B2A4A] text-white text-[10px] sm:text-xs font-medium tracking-wider sm:tracking-widest uppercase py-2 px-3 sm:px-4 text-center border-b border-slate-700/40 relative z-30">
-    <div class="max-w-7xl mx-auto flex items-center justify-between gap-3">
-        <span class="hidden md:inline-block text-slate-300 shrink-0">CURATED EDITORIAL 2025</span>
-        <div class="mx-auto text-center leading-snug">
-            @php
-                $announcementText = \App\Models\Pengaturan::getValue(
-                    'announcement_bar_text',
-                    'GRATIS ONGKIR SELURUH INDONESIA DENGAN BELANJA MIN. RP500.000 | KODE: FERVENTVIP'
-                );
-            @endphp
-            <span>{{ $announcementText }}</span>
-        </div>
-        <div class="hidden md:flex items-center space-x-4 text-slate-300 shrink-0">
-            <a href="#footer-layanan" class="hover:text-white transition">Bantuan</a>
-            <span>•</span>
-            <a href="{{ route('profile') }}?tab=orders" class="hover:text-white transition">Lacak Pesanan</a>
-        </div>
-    </div>
-</div>
 
 <!-- Main Navigation Bar -->
 <header class="bg-white/95 backdrop-blur-md sticky top-0 z-40 border-b border-slate-200/80 shadow-xs">

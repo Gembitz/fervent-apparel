@@ -32,6 +32,10 @@ class Pengaturan extends Model
             'points_per_10k_spend'       => '100',
             'return_window_days'         => '30',
             'maintenance_mode'           => '0',
+            'flash_sale_enabled'         => '1',
+            'flash_sale_title'           => 'FLASH SALE SPESIAL HARI INI',
+            'flash_sale_start_at'        => null,
+            'flash_sale_end_at'          => null,
         ];
     }
 

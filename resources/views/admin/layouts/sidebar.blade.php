@@ -158,6 +158,18 @@
             <span x-show="sidebarOpen" x-cloak>Laporan Keuangan</span>
         </a>
 
+        {{-- Jadwal Flash Sale --}}
+        <a href="{{ route('admin.flash-sale.edit') }}"
+           class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all duration-200
+                  {{ request()->is('admin/flash-sale*') ? 'bg-[#2563EB] text-white shadow-md shadow-blue-500/25' : 'text-slate-300 hover:bg-white/8 hover:text-white' }}"
+           :class="!sidebarOpen && 'justify-center'"
+        >
+            <svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M13 10V3L4 14h7v7l9-11h-7z"/>
+            </svg>
+            <span x-show="sidebarOpen" x-cloak>Jadwal Flash Sale</span>
+        </a>
+
         {{-- Pengaturan --}}
         <a href="{{ route('admin.settings.index') }}"
            class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all duration-200

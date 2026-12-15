@@ -90,10 +90,24 @@
             </div>
         </div>
 
-        {{-- 3. Tampilan Storefront --}}
+        {{-- 3. Pengaturan Jadwal Flash Sale --}}
+        <div id="flash-sale-settings" class="bg-white rounded-2xl border border-slate-200 p-6 shadow-2xs space-y-4">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-3">
+                <h2 class="text-sm font-bold text-[#1B2A4A] uppercase tracking-wider">
+                    3. Jadwal &amp; Waktu Berlangsung Flash Sale (WIB)
+                </h2>
+                <a href="{{ route('admin.flash-sale.edit') }}" class="text-[11px] font-semibold text-[#2563EB] hover:underline">
+                    Buka Halaman Khusus Flash Sale &rarr;
+                </a>
+            </div>
+
+            @include('admin.settings._flash_sale_fields')
+        </div>
+
+        {{-- 4. Tampilan Storefront --}}
         <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-2xs space-y-4">
             <h2 class="text-sm font-bold text-[#1B2A4A] uppercase tracking-wider border-b border-slate-100 pb-3">
-                3. Tampilan Etalase &amp; Status Toko
+                4. Tampilan Etalase &amp; Status Toko
             </h2>
             <div>
                 <label for="announcement_bar_text" class="block text-xs font-bold text-slate-700 mb-1.5">Teks Bilah Pengumuman Atas (Navbar)</label>
