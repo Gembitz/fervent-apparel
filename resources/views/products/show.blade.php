@@ -657,10 +657,10 @@
                     @endif
 
                     {{-- Review Score Breakdown Header --}}
-                    <div class="bg-slate-50 rounded-2xl p-6 sm:p-8 border border-slate-200">
+                    <div class="bg-slate-50 rounded-2xl p-4 sm:p-8 border border-slate-200">
                         <div class="grid grid-cols-1 md:grid-cols-3 gap-6 items-center">
                             {{-- Score Big --}}
-                            <div class="text-center md:border-r border-slate-200 pr-4">
+                            <div class="text-center md:border-r border-slate-200 md:pr-4 pb-4 md:pb-0 border-b md:border-b-0">
                                 <div class="text-4xl sm:text-5xl font-extrabold text-[#1B2A4A] mb-1">
                                     {{ number_format($product['rating'], 1) }}
                                 </div>
@@ -686,7 +686,7 @@
                             </div>
 
                             {{-- Verified Purchase Policy Summary --}}
-                            <div class="space-y-2 md:border-l border-slate-200 pl-4 text-xs">
+                            <div class="space-y-2 md:border-l border-slate-200 md:pl-4 pt-4 md:pt-0 border-t md:border-t-0 text-xs">
                                 <span class="font-bold text-slate-800 uppercase tracking-wider block">Ulasan Terverifikasi</span>
                                 <p class="text-slate-600 leading-relaxed">
                                     {{ $ratingStats['satisfaction'] }}. Setiap ulasan hanya dapat dikirim oleh pengguna yang telah login dan membeli produk ini (maksimal 1 ulasan per produk).

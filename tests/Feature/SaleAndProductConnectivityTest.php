@@ -245,12 +245,32 @@ class SaleAndProductConnectivityTest extends TestCase
         // 2. User logout
         $this->actingAs($user)->post(route('logout'));
 
-        // 3. Halaman keranjang harus kosong (0 item) dan tidak menyimpan item user sebelumnya
+        // 3. Halaman keranjang guest harus kosong (0 item) dan tidak membocorkan item user sebelumnya
         $this->get(route('cart.index'))
             ->assertStatus(200)
             ->assertSee('Keranjang Anda Kosong')
             ->assertSee('Keranjang Belanja (0)')
             ->assertDontSee($produk->nama_produk);
+
+        // 4. Akun lain yang login tidak melihat keranjang user pertama
+        $otherUser = User::factory()->create();
+        $this->assertSame(0, \App\Models\Keranjang::where('user_id', $otherUser->id)->count());
+        $this->actingAs($otherUser)->get(route('cart.index'))
+            ->assertStatus(200)
+            ->assertSee('Keranjang Anda Kosong')
+            ->assertSee('Keranjang Belanja (0)');
+        $this->actingAs($otherUser)->post(route('logout'));
+
+        // 5. User pertama login kembali -> isi keranjang tetap tersimpan dari database
+        $this->post(route('login'), [
+            'email'    => $user->email,
+            'password' => 'password',
+        ])->assertRedirect(route('home'));
+
+        $this->get(route('cart.index'))
+            ->assertStatus(200)
+            ->assertSee($produk->nama_produk)
+            ->assertSee('Keranjang Belanja (1)');
     }
 
     /**
@@ -354,5 +374,28 @@ class SaleAndProductConnectivityTest extends TestCase
 
         $resolved = VideoUrlResolver::resolve('https://pin.it/abc123');
         $this->assertSame('https://v1.pinimg.com/videos/iht/expMp4/demo/clip_720w.mp4', $resolved);
+    }
+
+    /**
+     * Test drawer menu mobile (#mobile-nav-drawer) berada di luar <header> (agar tidak terpotong backdrop-blur),
+     * menggunakan tinggi header valid Tailwind v3, dan tidak menampilkan badge pesanan hardcoded saat belum ada pesanan.
+     */
+    public function test_mobile_hamburger_drawer_is_outside_header_and_renders_cleanly(): void
+    {
+        $response = $this->get(route('products.index'));
+        $response->assertStatus(200);
+
+        $html = $response->getContent();
+        $headerClosePos = strpos($html, '</header>');
+        $drawerPos = strpos($html, 'id="mobile-nav-drawer"');
+
+        $this->assertNotFalse($headerClosePos);
+        $this->assertNotFalse($drawerPos);
+        $this->assertGreaterThan($headerClosePos, $drawerPos, 'Mobile drawer harus berada di luar </header>');
+
+        $response->assertSee('h-16 sm:h-[72px]', false);
+        $response->assertDontSee('h-18', false);
+        $response->assertSee('overflow-x-clip', false);
+        $response->assertDontSee('Dalam Pengiriman', false);
     }
 }

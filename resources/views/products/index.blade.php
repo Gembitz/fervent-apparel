@@ -344,7 +344,7 @@
                     </div>
                 @else
                     {{-- Kriteria 1: Menampilkan Grid Katalog Produk beserta Harga Dasarnya --}}
-                    <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-5">
+                    <div class="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-3.5 sm:gap-5">
                         @foreach($products as $product)
                             <x-product-card :product="$product" />
                         @endforeach

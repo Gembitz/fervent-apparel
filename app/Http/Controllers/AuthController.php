@@ -262,7 +262,7 @@ class AuthController extends Controller
      */
     public function logout(Request $request): JsonResponse|RedirectResponse
     {
-<<<<<<< HEAD
+        // Logout Web Session (data keranjang di database tetap disimpan per akun agar tersedia saat login kembali)
         $user = $request->user();
 
         // 1. Cabut Sanctum Bearer Token terlebih dahulu sebelum logout session
@@ -278,15 +278,10 @@ class AuthController extends Controller
             if (Auth::guard('web')->check()) {
                 Auth::guard('web')->logout();
             }
-=======
-        // Logout Web Session & Reset Keranjang Pengguna
         if (Auth::check()) {
-            $userId = Auth::id();
-            \App\Models\Keranjang::where('user_id', $userId)->delete();
             $request->session()->forget('cart');
 
             Auth::logout();
->>>>>>> 71a9c440aa3728717a19a681ca6e72de89f2171e
             $request->session()->invalidate();
             $request->session()->regenerateToken();
         }
