@@ -341,7 +341,9 @@ class CartAndCheckoutTest extends TestCase
 
         $cartRes = $this->actingAs($user)->get(route('cart.index'));
         $cartRes->assertStatus(200);
-        $cartRes->assertSee($expectedUrl);
+        $cartRes->assertViewHas('cartItems', function ($items) use ($expectedUrl) {
+            return collect($items)->contains(fn ($item) => ($item['image'] ?? null) === $expectedUrl);
+        });
 
         $checkoutRes = $this->actingAs($user)->get(route('checkout'));
         $checkoutRes->assertStatus(200);

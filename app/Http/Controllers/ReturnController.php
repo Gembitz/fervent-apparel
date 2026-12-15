@@ -155,7 +155,10 @@ class ReturnController extends Controller
 
         $buktiPath = null;
         if ($request->hasFile('bukti_foto')) {
-            $buktiPath = $request->file('bukti_foto')->store('returns', 'public');
+            $buktiPath = $request->file('bukti_foto')->store('returns', [
+                'disk'       => \App\Services\ImageService::mediaDisk(),
+                'visibility' => 'public',
+            ]);
         }
 
         $kodeRetur = 'RTR-' . date('YmdHis') . '-' . strtoupper(Str::random(4));

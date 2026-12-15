@@ -896,16 +896,10 @@
                 return Math.min(rawDisc, v.max_discount || rawDisc);
             },
 
-<<<<<<< HEAD
-            get totalAmount() {
+            get totalBeforePoints() {
                 if (this.items.length === 0) return 0;
                 const shippingCost = this.selectedService ? Number(this.selectedService.cost) : 0;
-                return Math.max(1000, this.subtotal + shippingCost + this.serviceFee - this.discountAmount);
-=======
-            get totalBeforePoints() {
-                const shippingCost = this.selectedService ? this.selectedService.cost : 0;
-                return Math.max(0, this.subtotal + shippingCost - this.discountAmount);
->>>>>>> 71a9c440aa3728717a19a681ca6e72de89f2171e
+                return Math.max(0, this.subtotal + shippingCost + this.serviceFee - this.discountAmount);
             },
 
             get maxRedeemablePoints() {

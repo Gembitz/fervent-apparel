@@ -80,7 +80,6 @@ class CheckoutController extends Controller
                 $midtransItems = [];
                 $resolvedItems = [];
 
-<<<<<<< HEAD
                 // 1. Validasi & hitung harga + status aktif + stok SECARA OTORITATIF dari database
                 foreach ($items as $item) {
                     $qty = max(1, (int) ($item['quantity'] ?? 1));
@@ -102,7 +101,7 @@ class CheckoutController extends Controller
                     }
 
                     // Harga WAJIB diambil dari database, abaikan field 'price' dari klien
-                    $price = (float) $produk->harga_dasar;
+                    $price = (int) round((float) $produk->harga_dasar);
 
                     // Lock varian SKU untuk mencegah race-condition & overselling
                     $varian = null;
@@ -148,7 +147,7 @@ class CheckoutController extends Controller
 
                     $midtransItems[] = [
                         'id'       => (string) $produk->id_produk,
-                        'price'    => (int) round($price),
+                        'price'    => $price,
                         'quantity' => $qty,
                         'name'     => mb_substr($produk->nama_produk, 0, 50),
                     ];
@@ -192,35 +191,15 @@ class CheckoutController extends Controller
                     $serverShippingCost = (float) ($chosen['cost'] ?? 15000);
                     $selectedServiceName = strtoupper((string) ($chosen['service'] ?? ''));
                 }
-                $shippingCost = $serverShippingCost;
+                $shippingCost = (int) round($serverShippingCost);
                 $shippingCourierLabel = trim(strtoupper($courierCode) . ($selectedServiceName ? ' ' . $selectedServiceName : ''));
 
                 // 3. Hitung diskon voucher SECARA OTORITATIF di server (termasuk voucher promo halaman /sale)
                 $voucherCode = strtoupper(trim((string) ($validated['voucher_code'] ?? '')));
-                $discount = $this->calculateVoucherDiscount($voucherCode, $subtotal, $shippingCost);
+                $discount = (int) round($this->calculateVoucherDiscount($voucherCode, $subtotal, $shippingCost));
 
                 $serviceFee = 1000; // Biaya penanganan sistem
-                $grandTotal = max(1000, $subtotal + $shippingCost + $serviceFee - $discount);
-=======
-                // Hitung subtotal produk menggunakan integer Rupiah presisi agar cocok 100% dengan Midtrans
-                foreach ($items as $item) {
-                    $qty = max(1, (int) ($item['quantity'] ?? 1));
-                    $price = max(0, (int) round((float) ($item['price'] ?? 0)));
-                    $subtotal += ($qty * $price);
-
-                    $midtransItems[] = [
-                        'id'       => (string) ($item['id'] ?? 'PROD'),
-                        'price'    => $price,
-                        'quantity' => $qty,
-                        'name'     => mb_substr((string) ($item['name'] ?? 'Produk Fervent'), 0, 50),
-                    ];
-                }
-
-                $shippingCost = max(0, (int) round((float) $validated['shipping_cost']));
-                $rawDiscount = max(0, (int) round((float) ($validated['discount_amount'] ?? 0)));
-                $discount = min($rawDiscount, $subtotal + $shippingCost);
-                $totalBeforePoints = max(0, $subtotal + $shippingCost - $discount);
->>>>>>> 71a9c440aa3728717a19a681ca6e72de89f2171e
+                $totalBeforePoints = max(0, $subtotal + $shippingCost + $serviceFee - $discount);
 
                 // Pemakaian Poin Belanja (1 Poin = Rp1)
                 $pointsToRedeem = 0;
@@ -252,24 +231,25 @@ class CheckoutController extends Controller
                 if ($shippingCost > 0) {
                     $midtransItems[] = [
                         'id'       => 'SHIPPING',
-<<<<<<< HEAD
                         'price'    => (int) round($shippingCost),
-=======
-                        'price'    => $shippingCost,
->>>>>>> 71a9c440aa3728717a19a681ca6e72de89f2171e
                         'quantity' => 1,
                         'name'     => 'Ongkos Kirim (' . $shippingCourierLabel . ')',
+                    ];
+                }
+
+                if ($serviceFee > 0) {
+                    $midtransItems[] = [
+                        'id'       => 'SERVICE_FEE',
+                        'price'    => $serviceFee,
+                        'quantity' => 1,
+                        'name'     => 'Biaya Layanan & Asuransi',
                     ];
                 }
 
                 if ($discount > 0) {
                     $midtransItems[] = [
                         'id'       => 'DISCOUNT',
-<<<<<<< HEAD
                         'price'    => -((int) round($discount)),
-=======
-                        'price'    => -$discount,
->>>>>>> 71a9c440aa3728717a19a681ca6e72de89f2171e
                         'quantity' => 1,
                         'name'     => 'Potongan Diskon Voucher (' . $voucherCode . ')',
                     ];
@@ -303,44 +283,13 @@ class CheckoutController extends Controller
                     'catatan_pesanan'           => $validated['notes'] ?? null,
                 ]);
 
-<<<<<<< HEAD
-                // 5. Buat Detail Pesanan dari item yang telah terverifikasi dari database
-                foreach ($resolvedItems as $resolved) {
-=======
                 // Potong Poin Belanja & catat riwayat mutasi secara atomik
                 if ($pointsToRedeem > 0 && $user) {
                     app(RewardPointService::class)->redeemForOrder($user, $pesanan, $pointsToRedeem);
                 }
 
-                // 2. Buat Detail Pesanan (Rincian Barang yang Dipesan)
-                foreach ($items as $item) {
-                    $qty = max(1, (int) ($item['quantity'] ?? 1));
-                    $price = (float) ($item['price'] ?? 0);
-                    $subtotalItem = $qty * $price;
-                    $productId = (int) ($item['id'] ?? 1);
-
-                    // Cari varian_sku_id yang cocok jika ada
-                    $varianId = null;
-                    if (!empty($item['size']) || !empty($item['color'])) {
-                        $varian = VarianSku::where('produk_id', $productId)
-                            ->when(!empty($item['size']), fn($q) => $q->where('ukuran', $item['size']))
-                            ->first();
-                        if ($varian) {
-                            $varianId = $varian->id_varian;
-                            // Kurangi stok fisik di varian
-                            VarianSku::where('id_varian', $varianId)->where('stok_fisik', '>=', $qty)->decrement('stok_fisik', $qty);
-                        }
-                    }
-
-                    if (!$varianId) {
-                        $varianFirst = VarianSku::where('produk_id', $productId)->first();
-                        $varianId = $varianFirst?->id_varian ?? VarianSku::first()?->id_varian ?? 1;
-                        if ($varianFirst) {
-                            VarianSku::where('id_varian', $varianId)->where('stok_fisik', '>=', $qty)->decrement('stok_fisik', $qty);
-                        }
-                    }
-
->>>>>>> 71a9c440aa3728717a19a681ca6e72de89f2171e
+                // 5. Buat Detail Pesanan dari item yang telah terverifikasi dari database
+                foreach ($resolvedItems as $resolved) {
                     DetailPesanan::create([
                         'pesanan_id'     => $pesanan->id_pesanan,
                         'varian_sku_id'  => $resolved['varian_sku_id'],

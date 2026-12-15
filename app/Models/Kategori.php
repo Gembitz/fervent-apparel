@@ -16,6 +16,7 @@ class Kategori extends Model
     protected $fillable = [
         'nama_kategori',
         'slug',
+        'gender',
         'trend_style',
         'bahan',
         'diskon',
@@ -24,6 +25,15 @@ class Kategori extends Model
         'is_recommended',
         'urutan_rekomendasi',
     ];
+
+    public function getGenderLabelAttribute(): string
+    {
+        return match (strtolower((string) $this->gender)) {
+            'men'    => 'Men (Pria)',
+            'unisex' => 'Unisex',
+            default  => 'Women (Wanita)',
+        };
+    }
 
     protected function casts(): array
     {

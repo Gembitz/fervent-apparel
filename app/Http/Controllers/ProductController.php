@@ -83,9 +83,11 @@ class ProductController extends Controller
     {
         $dbMenList = Produk::with(['kategori', 'varianSkus'])
             ->whereHas('kategori', function ($q) {
-                $q->where('nama_kategori', 'LIKE', '%Men%');
+                $q->where('gender', 'men');
             })
             ->where('status', 'active')
+            ->orderByDesc('created_at')
+            ->orderByDesc('id_produk')
             ->get();
 
         if ($dbMenList->isNotEmpty()) {
@@ -100,6 +102,7 @@ class ProductController extends Controller
                     'name'          => $p->nama_produk,
                     'slug'          => Str::slug($p->nama_produk) . '-' . $p->id_produk,
                     'brand'         => $p->brand ?: 'FERVENT MEN',
+                    'category'      => $p->kategori?->nama_kategori ?? 'Kemeja Men',
                     'price'         => (int) round($p->harga_dasar),
                     'originalPrice' => $orig,
                     'discount'      => $disc,
@@ -236,14 +239,23 @@ class ProductController extends Controller
             ];
         }
 
-        $menCategories = [
-            ['name' => 'Kemeja & Shirt',    'count' => 42],
-            ['name' => 'Celana & Trouser',  'count' => 38],
-            ['name' => 'Blazer & Jas',      'count' => 19],
-            ['name' => 'Kaos & T-Shirt',    'count' => 61],
-            ['name' => 'Jaket & Outerwear', 'count' => 27],
-            ['name' => 'Aksesoris',         'count' => 15],
-        ];
+        $dbMenCategories = Kategori::where('gender', 'men')
+            ->withCount(['produks' => fn ($q) => $q->where('status', 'active')])
+            ->orderBy('nama_kategori')
+            ->get();
+
+        $menCategories = $dbMenCategories->isNotEmpty()
+            ? $dbMenCategories->map(fn ($k) => [
+                'name'  => $k->nama_kategori,
+                'count' => $k->produks_count,
+            ])->all()
+            : [
+                ['name' => 'Kemeja Men',      'count' => 2],
+                ['name' => 'Blazer Men',      'count' => 1],
+                ['name' => 'Celana Men',      'count' => 2],
+                ['name' => 'Kaos & Polo Men', 'count' => 2],
+                ['name' => 'Outerwear Men',   'count' => 1],
+            ];
 
         $menSizes = ['S', 'M', 'L', 'XL', 'XXL', '28', '30', '32', '34', '36'];
 
@@ -446,11 +458,7 @@ class ProductController extends Controller
                 'badge' => $isNewRelease ? ($p->badge ?: 'NEW') : $p->badge,
                 'category' => $p->kategori?->nama_kategori ?? 'Koleksi',
                 'sizes' => !empty($sizes) ? $sizes : ['S', 'M', 'L'],
-<<<<<<< HEAD
                 'image' => $p->gambar_url ?: 'https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?auto=format&fit=crop&w=800&q=80',
-=======
-                'image' => $p->gambar_url ?: ($p->gambar ?: 'https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?auto=format&fit=crop&w=800&q=80'),
->>>>>>> 71a9c440aa3728717a19a681ca6e72de89f2171e
                 'description' => $p->deskripsi,
             ];
         })->all();
@@ -572,26 +580,9 @@ class ProductController extends Controller
             });
         }
 
-<<<<<<< HEAD
         // 5. Jika produk tidak ditemukan atau masih berstatus draft/inactive, kembalikan HTTP 404
         if (! $produk || strtolower((string) $produk->status) !== 'active') {
             abort(404, 'Produk tidak ditemukan.');
-=======
-        // 5. Fallback cerdas: jika slug mengindikasikan produk pria, fallback ke produk pria pertama
-        if (! $produk) {
-            $targetSlug = Str::slug($slug);
-            if (Str::contains($targetSlug, ['men', 'kemeja', 'chino', 'polo', 'bomber', 'flannel', 'denim', 'pria', 'suit', 'oxford'])) {
-                $produk = Produk::with(['kategori', 'varianSkus'])
-                    ->whereHas('kategori', fn ($q) => $q->where('gender', 'men'))
-                    ->where('status', 'active')
-                    ->first();
-            }
-        }
-
-        // 6. Fallback final ke produk aktif pertama jika tidak ditemukan
-        if (! $produk) {
-            $produk = Produk::with(['kategori', 'varianSkus'])->where('status', 'active')->first();
->>>>>>> 71a9c440aa3728717a19a681ca6e72de89f2171e
         }
 
         // Ambil produk rekomendasi terkait dari database (prioritaskan kategori & gender yang sama)

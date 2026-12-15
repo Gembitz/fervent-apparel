@@ -44,9 +44,8 @@ Route::get('/cart', [CartController::class, 'index'])->name('cart.index');
 
 // Men's Collection
 Route::get('/men', [ProductController::class, 'men'])->name('men.index');
-
-// Collections Page
 Route::get('/collections-page', [HomeController::class, 'collectionsPage'])->name('collections.index');
+Route::get('/cart', [CartController::class, 'index'])->name('cart.index');
 
 // Autentikasi
 Route::middleware('guest')->group(function () {
@@ -137,9 +136,7 @@ Route::middleware(['auth', 'admin'])->group(function () {
 |--------------------------------------------------------------------------
 */
 Route::middleware(['auth', 'admin'])->prefix('admin')->group(function () {
-    Route::get('/', [AdminDashboardController::class, 'index'])->name('admin.dashboard');
-    Route::get('/dashboard', [AdminDashboardController::class, 'index'])->name('admin.dashboard.alias');
-    Route::get('/', [ProdukController::class, 'dashboard']);
+Route::get('/', [ProdukController::class, 'dashboard']);
 
     // Manajemen Produk & Diskon
     Route::resource('products', ProdukController::class)->names([

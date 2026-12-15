@@ -12,6 +12,9 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        // Percayai reverse proxy TLS (Render / Cloudflare) agar skema HTTPS & IP klien terbaca benar
+        $middleware->trustProxies(at: '*');
+
         $middleware->alias([
             'admin'  => \App\Http\Middleware\EnsureUserIsAdmin::class,
             'active' => \App\Http\Middleware\EnsureUserIsActive::class,

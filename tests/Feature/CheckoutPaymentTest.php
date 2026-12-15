@@ -56,7 +56,7 @@ class CheckoutPaymentTest extends TestCase
     public function test_checkout_cod_succeeds_and_matches_exact_total(): void
     {
         $response = $this->actingAs($this->user)->postJson(route('checkout.process'), [
-            'items'            => [[
+            'items'               => [[
                 'id'       => $this->produk->id_produk,
                 'name'     => $this->produk->nama_produk,
                 'price'    => 349000,
@@ -64,23 +64,26 @@ class CheckoutPaymentTest extends TestCase
                 'size'     => 'M',
                 'color'    => '#1B2A4A',
             ]],
-            'recipient_name'   => 'Budi Santoso',
-            'recipient_phone'  => '081234567890',
-            'shipping_address' => 'Jl. Pandanaran No. 58, Semarang',
-            'courier'          => 'jne',
-            'shipping_cost'    => 18000,
-            'payment_method'   => 'cod',
-            'discount_amount'  => 52350,
-            'voucher_code'     => 'FERVENTVIP',
+            'recipient_name'      => 'Budi Santoso',
+            'recipient_phone'     => '081234567890',
+            'shipping_address'    => 'Jl. Senopati No. 42B',
+            'city'                => 'Jakarta Selatan',
+            'destination_city_id' => 151,
+            'courier'             => 'jne',
+            'courier_service'     => 'jne_reg',
+            'shipping_cost'       => 19000,
+            'payment_method'      => 'cod',
+            'discount_amount'     => 52350,
+            'voucher_code'        => 'FERVENTVIP',
         ]);
 
         $response->assertStatus(200)
             ->assertJson(['success' => true]);
 
-        // Total tagihan harus persis 349000 + 18000 - 52350 = 314650 (tanpa biaya tersembunyi)
+        // Total tagihan server: 349000 + ongkir JNE REG Jakarta (19000) + serviceFee (1000) - voucher FERVENTVIP 15% (52350) = 316650
         $this->assertDatabaseHas('pesanan', [
             'user_id'                   => $this->user->id,
-            'total_tagihan'             => 314650,
+            'total_tagihan'             => 316650,
             'metode_pembayaran_dipilih' => 'cod',
             'status_pesanan'            => 'diproses',
         ]);
@@ -95,7 +98,7 @@ class CheckoutPaymentTest extends TestCase
                 $sumItems = collect($itemDetails)->sum(fn ($i) => $i['price'] * $i['quantity']);
                 return $paymentType === 'qris'
                     && $transactionDetails['gross_amount'] === $sumItems
-                    && $transactionDetails['gross_amount'] === 314650;
+                    && $transactionDetails['gross_amount'] === 316650;
             })
             ->andReturn((object) [
                 'transaction_id' => 'trx-qris-001',
@@ -107,7 +110,7 @@ class CheckoutPaymentTest extends TestCase
         $this->app->instance(MidtransService::class, $mock);
 
         $response = $this->actingAs($this->user)->postJson(route('checkout.process'), [
-            'items'            => [[
+            'items'               => [[
                 'id'       => $this->produk->id_produk,
                 'name'     => $this->produk->nama_produk,
                 'price'    => 349000,
@@ -115,13 +118,17 @@ class CheckoutPaymentTest extends TestCase
                 'size'     => 'M',
                 'color'    => '#1B2A4A',
             ]],
-            'recipient_name'   => 'Budi Santoso',
-            'recipient_phone'  => '081234567890',
-            'shipping_address' => 'Jl. Pandanaran No. 58, Semarang',
-            'courier'          => 'jne',
-            'shipping_cost'    => 18000,
-            'payment_method'   => 'qris',
-            'discount_amount'  => 52350.4, // Desimal dibulatkan presisi ke integer
+            'recipient_name'      => 'Budi Santoso',
+            'recipient_phone'     => '081234567890',
+            'shipping_address'    => 'Jl. Senopati No. 42B',
+            'city'                => 'Jakarta Selatan',
+            'destination_city_id' => 151,
+            'courier'             => 'jne',
+            'courier_service'     => 'jne_reg',
+            'shipping_cost'       => 19000,
+            'payment_method'      => 'qris',
+            'voucher_code'        => 'FERVENTVIP',
+            'discount_amount'     => 52350.4, // Desimal diabaikan, dihitung presisi integer di server
         ]);
 
         $response->assertStatus(200)
@@ -130,7 +137,7 @@ class CheckoutPaymentTest extends TestCase
         $this->assertDatabaseHas('pembayaran', [
             'transaction_id' => 'trx-qris-001',
             'qr_code_url'    => 'https://api.sandbox.midtrans.com/v2/qris/mock/qr-code',
-            'jumlah_bayar'   => 314650,
+            'jumlah_bayar'   => 316650,
         ]);
     }
 
@@ -140,8 +147,10 @@ class CheckoutPaymentTest extends TestCase
         $mock->shouldReceive('createSnapTransaction')
             ->once()
             ->withArgs(function ($transactionDetails, $customerDetails, $itemDetails, $enabledPayments) {
+                $sumItems = collect($itemDetails)->sum(fn ($i) => $i['price'] * $i['quantity']);
                 return $enabledPayments === ['credit_card']
-                    && $transactionDetails['gross_amount'] === 367000;
+                    && $transactionDetails['gross_amount'] === $sumItems
+                    && $transactionDetails['gross_amount'] === 369000;
             })
             ->andReturn([
                 'token'        => 'snap-token-mock-123',
@@ -150,18 +159,21 @@ class CheckoutPaymentTest extends TestCase
         $this->app->instance(MidtransService::class, $mock);
 
         $response = $this->actingAs($this->user)->postJson(route('checkout.process'), [
-            'items'            => [[
+            'items'               => [[
                 'id'       => $this->produk->id_produk,
                 'name'     => $this->produk->nama_produk,
                 'price'    => 349000,
                 'quantity' => 1,
             ]],
-            'recipient_name'   => 'Budi Santoso',
-            'recipient_phone'  => '081234567890',
-            'shipping_address' => 'Jl. Pandanaran No. 58, Semarang',
-            'courier'          => 'jne',
-            'shipping_cost'    => 18000,
-            'payment_method'   => 'credit_card_cicilan',
+            'recipient_name'      => 'Budi Santoso',
+            'recipient_phone'     => '081234567890',
+            'shipping_address'    => 'Jl. Senopati No. 42B',
+            'city'                => 'Jakarta Selatan',
+            'destination_city_id' => 151,
+            'courier'             => 'jne',
+            'courier_service'     => 'jne_reg',
+            'shipping_cost'       => 19000,
+            'payment_method'      => 'credit_card_cicilan',
         ]);
 
         $response->assertStatus(200)
