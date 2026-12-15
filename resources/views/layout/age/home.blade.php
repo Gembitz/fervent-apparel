@@ -4,7 +4,7 @@
 
 @push('styles')
 <style>
-    /* ===== Hero Section (Ukuran, Rasio, & Warna Asli + HD) ===== */
+    /* [PRESENTASI - HERO HD] Rasio 1024/571 persis file asli tanpa crop/zoom & tanpa overlay gelap agar warna tetap asli */
     .hero-section {
         position: relative;
         overflow: hidden;
@@ -71,6 +71,45 @@
     .hero-dot.active {
         width: 26px;
         background: #FFFFFF;
+    }
+    @media (max-width: 639px) {
+        .hero-content {
+            bottom: 1.7rem;
+            padding: 0 1rem;
+        }
+        .hero-content .hero-btn {
+            padding: 0.45rem 1.25rem;
+            font-size: 0.625rem;
+            letter-spacing: 0.16em;
+            border-width: 1.5px;
+        }
+        .hero-dots {
+            bottom: 0.55rem;
+            gap: 0.4rem;
+        }
+        .hero-dot {
+            width: 6px;
+            height: 6px;
+        }
+        .hero-dot.active {
+            width: 18px;
+        }
+        .slider-btn {
+            width: 36px;
+            height: 36px;
+        }
+    }
+    @media (min-width: 640px) and (max-width: 1023px) {
+        .hero-content {
+            bottom: 2.15rem;
+        }
+        .hero-content .hero-btn {
+            padding: 0.65rem 1.9rem;
+            font-size: 0.7rem;
+        }
+        .hero-dots {
+            bottom: 0.9rem;
+        }
     }
     .hero-content h1 {
         font-family: 'Playfair Display', serif;
@@ -654,30 +693,14 @@
             <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4 md:gap-5">
                 @if(!empty($newReleaseProducts))
                     @foreach($newReleaseProducts as $nrProduct)
-                        <div class="product-card" x-data="{ wishlisted: false }">
+                        <div class="product-card" x-data="{ get wishlisted() { return Array.isArray(favoriteIds) && favoriteIds.includes({{ (int) $nrProduct['id'] }}); } }">
                             <div class="product-card-img">
-                                <button
-                                    type="button"
-                                    @click.prevent.stop="$dispatch('anywear-tryon', {
-                                        id: {{ (int) $nrProduct['id'] }},
-                                        name: '{{ addslashes($nrProduct['name']) }}',
-                                        image: '{{ $nrProduct['image'] }}',
-                                        brand: '{{ addslashes($nrProduct['brand']) }}',
-                                        price: '{{ number_format($nrProduct['price'], 0, ',', '.') }}',
-                                        url: '{{ route('products.show', $nrProduct['slug']) }}'
-                                    })"
-                                    class="absolute top-3 left-3 z-20 bg-white/95 hover:bg-white text-slate-900 px-2.5 py-1 rounded-full text-[10px] font-bold tracking-tight shadow-md border border-slate-200/90 flex items-center gap-1 transition-all duration-200 hover:scale-105 active:scale-95 cursor-pointer backdrop-blur-xs group"
-                                    title="Coba Baju di Kamera Real-Time"
-                                >
-                                    <span class="text-xs font-bold leading-none text-slate-800 group-hover:rotate-90 transition-transform duration-200">+</span>
-                                    <span>Virtual Try-On</span>
-                                </button>
                                 @if(!empty($nrProduct['discount']))
-                                    <span class="product-badge badge-sale" style="top: 42px;">-{{ $nrProduct['discount'] }}%</span>
+                                    <span class="product-badge badge-sale">-{{ $nrProduct['discount'] }}%</span>
                                 @else
-                                    <span class="product-badge badge-new" style="top: 42px;">{{ $nrProduct['badge'] ?? 'New' }}</span>
+                                    <span class="product-badge badge-new">{{ $nrProduct['badge'] ?? 'New' }}</span>
                                 @endif
-                                <button type="button" @click="wishlisted = !wishlisted" class="wishlist-btn" :class="wishlisted ? '!bg-red-50 !text-[#DC2626]' : ''" title="Tambah ke Favorit">
+                                <button type="button" @click="toggleFavorite({{ (int) $nrProduct['id'] }})" class="wishlist-btn" :class="wishlisted ? '!bg-red-50 !text-[#DC2626]' : ''" title="Tambah ke Favorit">
                                     <svg class="w-4 h-4" :fill="wishlisted ? '#DC2626' : 'none'" :stroke="wishlisted ? '#DC2626' : '#1B2A4A'" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"/></svg>
                                 </button>
                                 <a href="{{ route('products.show', $nrProduct['slug']) }}">
@@ -715,23 +738,7 @@
                 {{-- Product 1 --}}
                 <div class="product-card" x-data="{ wishlisted: false }">
                     <div class="product-card-img">
-                        <button
-                            type="button"
-                            @click.prevent.stop="$dispatch('anywear-tryon', {
-                                id: 1,
-                                name: 'Navy Tailored Blazer Premium',
-                                image: '{{ asset('images/products/blazer-navy.jpg') }}',
-                                brand: 'FERVENT ATELIER',
-                                price: '1.299.000',
-                                url: '{{ route('products.show', 'structured-azure-wrap-blazer-1') }}'
-                            })"
-                            class="absolute top-3 left-3 z-20 bg-white/95 hover:bg-white text-slate-900 px-2.5 py-1 rounded-full text-[10px] font-bold tracking-tight shadow-md border border-slate-200/90 flex items-center gap-1 transition-all duration-200 hover:scale-105 active:scale-95 cursor-pointer backdrop-blur-xs group"
-                            title="Coba Baju di Kamera Real-Time"
-                        >
-                            <span class="text-xs font-bold leading-none text-slate-800 group-hover:rotate-90 transition-transform duration-200">+</span>
-                            <span>Virtual Try-On</span>
-                        </button>
-                        <span class="product-badge badge-new" style="top: 42px;">New</span>
+                        <span class="product-badge badge-new">New</span>
                         <button type="button" @click="wishlisted = !wishlisted" class="wishlist-btn" :class="wishlisted ? '!bg-red-50 !text-[#DC2626]' : ''" title="Tambah ke Favorit">
                             <svg class="w-4 h-4" :fill="wishlisted ? '#DC2626' : 'none'" :stroke="wishlisted ? '#DC2626' : '#1B2A4A'" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"/></svg>
                         </button>
@@ -762,23 +769,7 @@
                 {{-- Product 2 --}}
                 <div class="product-card" x-data="{ wishlisted: false }">
                     <div class="product-card-img">
-                        <button
-                            type="button"
-                            @click.prevent.stop="$dispatch('anywear-tryon', {
-                                id: 2,
-                                name: 'Cream Silk Flowing Dress',
-                                image: '{{ asset('images/products/dress-cream.jpg') }}',
-                                brand: 'STUDIO 94',
-                                price: '1.899.000',
-                                url: '{{ route('products.show', 'draped-poplin-midi-dress-2') }}'
-                            })"
-                            class="absolute top-3 left-3 z-20 bg-white/95 hover:bg-white text-slate-900 px-2.5 py-1 rounded-full text-[10px] font-bold tracking-tight shadow-md border border-slate-200/90 flex items-center gap-1 transition-all duration-200 hover:scale-105 active:scale-95 cursor-pointer backdrop-blur-xs group"
-                            title="Coba Baju di Kamera Real-Time"
-                        >
-                            <span class="text-xs font-bold leading-none text-slate-800 group-hover:rotate-90 transition-transform duration-200">+</span>
-                            <span>Virtual Try-On</span>
-                        </button>
-                        <span class="product-badge badge-new" style="top: 42px;">New</span>
+                        <span class="product-badge badge-new">New</span>
                         <button type="button" @click="wishlisted = !wishlisted" class="wishlist-btn" :class="wishlisted ? '!bg-red-50 !text-[#DC2626]' : ''" title="Tambah ke Favorit">
                             <svg class="w-4 h-4" :fill="wishlisted ? '#DC2626' : 'none'" :stroke="wishlisted ? '#DC2626' : '#1B2A4A'" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"/></svg>
                         </button>
@@ -808,23 +799,7 @@
                 {{-- Product 3 --}}
                 <div class="product-card" x-data="{ wishlisted: false }">
                     <div class="product-card-img">
-                        <button
-                            type="button"
-                            @click.prevent.stop="$dispatch('anywear-tryon', {
-                                id: 7,
-                                name: 'Camel Premium Wool Coat',
-                                image: '{{ asset('images/products/coat-camel.jpg') }}',
-                                brand: 'STUDIO 94',
-                                price: '1.799.000',
-                                url: '{{ route('products.show', 'tailored-wool-trench-coat-7') }}'
-                            })"
-                            class="absolute top-3 left-3 z-20 bg-white/95 hover:bg-white text-slate-900 px-2.5 py-1 rounded-full text-[10px] font-bold tracking-tight shadow-md border border-slate-200/90 flex items-center gap-1 transition-all duration-200 hover:scale-105 active:scale-95 cursor-pointer backdrop-blur-xs group"
-                            title="Coba Baju di Kamera Real-Time"
-                        >
-                            <span class="text-xs font-bold leading-none text-slate-800 group-hover:rotate-90 transition-transform duration-200">+</span>
-                            <span>Virtual Try-On</span>
-                        </button>
-                        <span class="product-badge badge-new" style="top: 42px;">New</span>
+                        <span class="product-badge badge-new">New</span>
                         <button type="button" @click="wishlisted = !wishlisted" class="wishlist-btn" :class="wishlisted ? '!bg-red-50 !text-[#DC2626]' : ''" title="Tambah ke Favorit">
                             <svg class="w-4 h-4" :fill="wishlisted ? '#DC2626' : 'none'" :stroke="wishlisted ? '#DC2626' : '#1B2A4A'" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"/></svg>
                         </button>
@@ -854,23 +829,7 @@
                 {{-- Product 4 --}}
                 <div class="product-card" x-data="{ wishlisted: false }">
                     <div class="product-card-img">
-                        <button
-                            type="button"
-                            @click.prevent.stop="$dispatch('anywear-tryon', {
-                                id: 6,
-                                name: 'Rose Satin Luxe Blouse',
-                                image: '{{ asset('images/products/blouse-rose.jpg') }}',
-                                brand: 'FERVENT BASICS',
-                                price: '524.000',
-                                url: '{{ route('products.show', 'coastal-breeze-knit-top-6') }}'
-                            })"
-                            class="absolute top-3 left-3 z-20 bg-white/95 hover:bg-white text-slate-900 px-2.5 py-1 rounded-full text-[10px] font-bold tracking-tight shadow-md border border-slate-200/90 flex items-center gap-1 transition-all duration-200 hover:scale-105 active:scale-95 cursor-pointer backdrop-blur-xs group"
-                            title="Coba Baju di Kamera Real-Time"
-                        >
-                            <span class="text-xs font-bold leading-none text-slate-800 group-hover:rotate-90 transition-transform duration-200">+</span>
-                            <span>Virtual Try-On</span>
-                        </button>
-                        <span class="product-badge badge-sale" style="top: 42px;">-30%</span>
+                        <span class="product-badge badge-sale">-30%</span>
                         <button type="button" @click="wishlisted = !wishlisted" class="wishlist-btn" :class="wishlisted ? '!bg-red-50 !text-[#DC2626]' : ''" title="Tambah ke Favorit">
                             <svg class="w-4 h-4" :fill="wishlisted ? '#DC2626' : 'none'" :stroke="wishlisted ? '#DC2626' : '#1B2A4A'" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"/></svg>
                         </button>
@@ -920,7 +879,7 @@
 
         <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {{-- Collection 1: Women --}}
-            <a href="{{ route('products.index', ['category' => 'women']) }}" class="collection-card block lg:col-span-2 lg:row-span-2" style="aspect-ratio: auto; min-height: 500px;">
+            <a href="{{ route('products.index', ['category' => 'women']) }}" class="collection-card block lg:col-span-2 lg:row-span-2 min-h-[260px] sm:min-h-[340px] lg:min-h-[500px]" style="aspect-ratio: auto;">
                 <img src="{{ asset('images/products/dress-cream.jpg') }}" alt="Women's Collection">
                 <div class="collection-card-overlay"></div>
                 <div class="collection-card-content">
@@ -963,7 +922,7 @@
         </div>
 
         {{-- Bottom Row: 3 smaller collections --}}
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-6 mt-6">
+        <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4 sm:gap-6 mt-6">
             {{-- Blazers --}}
             <a href="{{ route('products.index', ['q' => 'Blazer']) }}" class="collection-card block" style="aspect-ratio: 1/1;">
                 <img src="{{ asset('images/products/blazer-navy.jpg') }}" alt="Blazers & Suits">
@@ -1030,7 +989,7 @@
 
 @push('scripts')
 <script>
-    // ===== Hero Continuous Auto-Slider Logic =====
+    // [PRESENTASI & LIVE CODING - HERO AUTO-SLIDER] Geser otomatis setiap 3500ms; clone slide ke-1 bikin loop mulus searah
     function heroSlider() {
         return {
             currentSlide: 0,
@@ -1045,6 +1004,7 @@
 
             startAutoSlide() {
                 if (this.timer) clearInterval(this.timer);
+                // [LIVE CODING] Ubah angka 3500 (milidetik) jika diminta mempercepat/memperlambat geser banner
                 this.timer = setInterval(() => {
                     this.next();
                 }, 3500);
@@ -1151,7 +1111,7 @@
         fadeEls.forEach(el => observer.observe(el));
     });
 
-    // ===== Quick Add To Cart & Toast =====
+    // [PRESENTASI - AJAX CART] Tambah produk ke keranjang via fetch + CSRF; redirect ke login jika HTTP 401
     async function quickAddToCart(productId, productName) {
         try {
             const res = await fetch('{{ route('cart.add') }}', {

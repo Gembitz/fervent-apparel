@@ -6,7 +6,9 @@ use App\Models\Kategori;
 use App\Models\Produk;
 use App\Models\User;
 use App\Models\VarianSku;
+use App\Support\VideoUrlResolver;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
 class SaleAndProductConnectivityTest extends TestCase
@@ -108,7 +110,8 @@ class SaleAndProductConnectivityTest extends TestCase
     }
 
     /**
-     * Test halaman Men (/men) dapat diakses dan memiliki tautan detail produk & keranjang.
+     * Test halaman Men (/men) dapat diakses, memiliki tautan langsung ke detail produk,
+     * serta kartu bersih tanpa overlay "Lihat Detail" dan "+ Tambah ke Keranjang".
      */
     public function test_men_page_loads_and_has_product_detail_links(): void
     {
@@ -116,8 +119,9 @@ class SaleAndProductConnectivityTest extends TestCase
 
         $response->assertStatus(200);
         $response->assertSee('Koleksi Pria');
-        $response->assertSee('Lihat Detail');
-        $response->assertSee('addToCartMen');
+        $response->assertSee('/products/');
+        $response->assertDontSee('Lihat Detail');
+        $response->assertDontSee('+ Tambah ke Keranjang');
     }
 
     /**
@@ -242,12 +246,32 @@ class SaleAndProductConnectivityTest extends TestCase
         // 2. User logout
         $this->actingAs($user)->post(route('logout'));
 
-        // 3. Halaman keranjang harus kosong (0 item) dan tidak menyimpan item user sebelumnya
+        // 3. Halaman keranjang guest harus kosong (0 item) dan tidak membocorkan item user sebelumnya
         $this->get(route('cart.index'))
             ->assertStatus(200)
             ->assertSee('Keranjang Anda Kosong')
             ->assertSee('Keranjang Belanja (0)')
             ->assertDontSee($produk->nama_produk);
+
+        // 4. Akun lain yang login tidak melihat keranjang user pertama
+        $otherUser = User::factory()->create();
+        $this->assertSame(0, \App\Models\Keranjang::where('user_id', $otherUser->id)->count());
+        $this->actingAs($otherUser)->get(route('cart.index'))
+            ->assertStatus(200)
+            ->assertSee('Keranjang Anda Kosong')
+            ->assertSee('Keranjang Belanja (0)');
+        $this->actingAs($otherUser)->post(route('logout'));
+
+        // 5. User pertama login kembali -> isi keranjang tetap tersimpan dari database
+        $this->post(route('login'), [
+            'email'    => $user->email,
+            'password' => 'password',
+        ])->assertRedirect(route('home'));
+
+        $this->get(route('cart.index'))
+            ->assertStatus(200)
+            ->assertSee($produk->nama_produk)
+            ->assertSee('Keranjang Belanja (1)');
     }
 
     /**
@@ -310,5 +334,68 @@ class SaleAndProductConnectivityTest extends TestCase
         $response->assertSee('autoplay', false);
         $response->assertSee('loop', false);
         $response->assertDontSee('photo-1515886657613-9f3515b0c78f', false);
+    }
+
+    /**
+     * Test kartu katalog bersih dari tombol Virtual Try-On (hanya tersedia di halaman detail produk)
+     * dan resolver tautan video Pinterest menghasilkan MP4 langsung.
+     */
+    public function test_virtual_tryon_only_appears_on_product_detail_and_pinterest_video_resolves_to_mp4(): void
+    {
+        $this->get(route('home'))
+            ->assertStatus(200)
+            ->assertDontSee('anywear.decart.ai/widget', false)
+            ->assertDontSee('<span>Virtual Try-On</span>', false);
+
+        $this->get('/collections/women')
+            ->assertStatus(200)
+            ->assertDontSee('<span>Virtual Try-On</span>', false);
+
+        $this->get('/men')
+            ->assertStatus(200)
+            ->assertDontSee('<span>Virtual Try-On</span>', false);
+
+        $this->get(route('sale.index'))
+            ->assertStatus(200)
+            ->assertDontSee('<span>Virtual Try-On</span>', false);
+
+        $produk = Produk::where('status', 'active')->firstOrFail();
+        $this->get(route('products.show', $produk->slug))
+            ->assertStatus(200)
+            ->assertSee('<span>Virtual Try-On</span>', false)
+            ->assertDontSee('anywear.decart.ai/widget', false);
+
+        Http::fake([
+            'pin.it/*' => Http::response(
+                '<meta property="og:video" content="https://v1.pinimg.com/videos/iht/expMp4/demo/clip_720w.mp4">',
+                200
+            ),
+        ]);
+
+        $resolved = VideoUrlResolver::resolve('https://pin.it/abc123');
+        $this->assertSame('https://v1.pinimg.com/videos/iht/expMp4/demo/clip_720w.mp4', $resolved);
+    }
+
+    /**
+     * Test drawer menu mobile (#mobile-nav-drawer) berada di luar <header> (agar tidak terpotong backdrop-blur),
+     * menggunakan tinggi header valid Tailwind v3, dan tidak menampilkan badge pesanan hardcoded saat belum ada pesanan.
+     */
+    public function test_mobile_hamburger_drawer_is_outside_header_and_renders_cleanly(): void
+    {
+        $response = $this->get(route('products.index'));
+        $response->assertStatus(200);
+
+        $html = $response->getContent();
+        $headerClosePos = strpos($html, '</header>');
+        $drawerPos = strpos($html, 'id="mobile-nav-drawer"');
+
+        $this->assertNotFalse($headerClosePos);
+        $this->assertNotFalse($drawerPos);
+        $this->assertGreaterThan($headerClosePos, $drawerPos, 'Mobile drawer harus berada di luar </header>');
+
+        $response->assertSee('h-16 sm:h-[72px]', false);
+        $response->assertDontSee('h-18', false);
+        $response->assertSee('overflow-x-clip', false);
+        $response->assertDontSee('Dalam Pengiriman', false);
     }
 }

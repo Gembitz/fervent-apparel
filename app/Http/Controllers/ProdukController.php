@@ -6,6 +6,7 @@ use App\Models\Kategori;
 use App\Models\Produk;
 use App\Models\VarianSku;
 use App\Services\ImageService;
+use App\Support\VideoUrlResolver;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -181,7 +182,7 @@ class ProdukController extends Controller
                 'visibility' => 'public',
             ]);
         } elseif ($request->filled('video_url')) {
-            $videoPath = trim($request->input('video_url'));
+            $videoPath = VideoUrlResolver::resolve($request->input('video_url'));
         }
 
         $produk = DB::transaction(function () use ($validated, $gambarPath, $galeriPaths, $videoPath) {
@@ -392,7 +393,7 @@ class ProdukController extends Controller
                 'visibility' => 'public',
             ]);
         } elseif ($request->filled('video_url')) {
-            $validated['video'] = trim($request->input('video_url'));
+            $validated['video'] = VideoUrlResolver::resolve($request->input('video_url'));
         } elseif ($request->boolean('remove_video')) {
             $this->deleteMediaFile($produk->video);
             $validated['video'] = null;

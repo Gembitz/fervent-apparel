@@ -10,13 +10,69 @@
         'role' => Auth::user()->role ?? 'pelanggan',
         'isAdmin' => method_exists(Auth::user(), 'isAdmin') ? Auth::user()->isAdmin() : (Auth::user()->role === 'admin'),
     ] : null;
+
+    $serverFavoriteIds = [];
+    if (Auth::check()) {
+        try {
+            $serverFavoriteIds = \App\Models\Favorit::where('user_id', Auth::id())
+                ->pluck('produk_id')
+                ->map(fn ($id) => (int) $id)
+                ->values()
+                ->all();
+        } catch (\Throwable $e) {
+            $serverFavoriteIds = [];
+        }
+    }
 @endphp
-<body class="bg-[#FBFBFB] text-slate-800 min-h-screen flex flex-col font-sans antialiased"
+<body class="bg-[#FBFBFB] text-slate-800 min-h-screen flex flex-col font-sans antialiased overflow-x-clip"
+      @keydown.escape.window="mobileMenuOpen = false; searchOpen = false"
+      x-effect="document.body.style.overflowY = mobileMenuOpen ? 'hidden' : ''"
+      {{-- [PRESENTASI - GLOBAL STATE] Data auth, jumlah keranjang, & daftar ID favorit dikirim aman dari Laravel via Js::from --}}
       x-data="{
           mobileMenuOpen: false,
           searchOpen: false,
           isLoggedIn: {{ auth()->check() ? 'true' : 'false' }},
           cartCount: {{ auth()->check() ? (int) \App\Models\Keranjang::where('user_id', auth()->id())->sum('kuantitas') : 0 }},
+          favoriteIds: {{ Js::from($serverFavoriteIds) }},
+          get favoriteCount() {
+              return Array.isArray(this.favoriteIds) ? this.favoriteIds.length : 0;
+          },
+          // [PRESENTASI - ALUR AJAX FAVORIT] Kirim POST fetch + X-CSRF-TOKEN -> update favoriteIds real-time tanpa reload
+          async toggleFavorite(produkId) {
+              const id = Number(produkId);
+              if (!this.isLoggedIn) {
+                  window.location.href = '{{ route('login') }}';
+                  return null;
+              }
+              if (!id) return null;
+              try {
+                  const res = await fetch(`/favorites/toggle/${id}`, {
+                      method: 'POST',
+                      headers: {
+                          'Content-Type': 'application/json',
+                          'X-CSRF-TOKEN': '{{ csrf_token() }}',
+                          'Accept': 'application/json'
+                      }
+                  });
+                  if (res.status === 401) {
+                      window.location.href = '{{ route('login') }}';
+                      return null;
+                  }
+                  const json = await res.json();
+                  if (res.ok && json.success) {
+                      if (json.wishlisted) {
+                          if (!this.favoriteIds.includes(id)) {
+                              this.favoriteIds = [...this.favoriteIds, id];
+                          }
+                      } else {
+                          this.favoriteIds = this.favoriteIds.filter(f => f !== id);
+                      }
+                      window.dispatchEvent(new CustomEvent('favorite-updated', { detail: json }));
+                      return Boolean(json.wishlisted);
+                  }
+              } catch (e) {}
+              return null;
+          },
           updateCartCount(event = null) {
               if (!this.isLoggedIn) {
                   this.cartCount = 0;
@@ -121,8 +177,10 @@
     {{-- Footer --}}
     @include('layout.footer')
 
-    {{-- AI Virtual Fitting Room Modal & Decart AI Anywear Widget --}}
-    @include('components.ai-tryon-modal')
+    {{-- [PRESENTASI - TAMPILAN CLEAN] Modal Virtual Try-On hanya dimuat pada halaman detail produk (products.show) --}}
+    @if(request()->routeIs('products.show'))
+        @include('components.ai-tryon-modal')
+    @endif
 
     @stack('scripts')
 </body>

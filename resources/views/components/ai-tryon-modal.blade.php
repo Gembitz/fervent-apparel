@@ -10,10 +10,10 @@
        drag & drop, serta snapshot unduh hasil fitting.
     ========================================================================= --}}
 
-{{-- External Decart AI Anywear Script --}}
-<script src="https://anywear.decart.ai/widget/latest/anywear.js?domain=yourstore.com" async></script>
+{{-- Widget Virtual Try-On Terintegrasi (hanya aktif di halaman detail produk) --}}
 
 <div
+    id="anywear-local-widget"
     x-data="anywearPipWidget()"
     x-init="init()"
     @anywear-tryon.window="tryOnItem($event.detail)"
@@ -26,7 +26,7 @@
         x-transition:enter="transition ease-out duration-300"
         x-transition:enter-start="opacity-0 translate-y-4 scale-95"
         x-transition:enter-end="opacity-100 translate-y-0 scale-100"
-        class="fixed bottom-6 right-6 z-50 flex items-center gap-2"
+        class="fixed bottom-4 right-4 sm:bottom-6 sm:right-6 z-50 flex items-center gap-2 max-w-[calc(100vw-2rem)]"
     >
         {{-- Queue Count Pill Indicator --}}
         <template x-if="garmentQueue.length > 0">

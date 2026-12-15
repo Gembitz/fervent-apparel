@@ -380,15 +380,15 @@
             </div>
 
             {{-- ================= GRID PRODUK FLASH SALE ================= --}}
-            <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+            <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3.5 sm:gap-6">
                 @foreach($flashSaleCatalog as $product)
                     <div
                         class="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm hover:shadow-xl transition-all duration-300 flex flex-col h-full group"
                         x-show="activeDiscountFilter === 'all' || activeDiscountFilter === '{{ $product['discount_percent'] }}'"
                         x-transition
                     >
-                        {{-- Image & Badges Container (Fixed Height 320px untuk Tampilan Rata & Rapi) --}}
-                        <div class="relative w-full overflow-hidden bg-slate-100" style="height: 320px; min-height: 320px; max-height: 320px;">
+                        {{-- Image & Badges Container (Responsif di HP, Tablet, & Desktop) --}}
+                        <div class="relative w-full aspect-[3/4] sm:aspect-auto sm:h-[300px] overflow-hidden bg-slate-100">
                             <a href="{{ route('products.show', $product['slug']) }}" class="block w-full h-full">
                                 <img
                                     src="{{ $product['image'] }}"
@@ -399,28 +399,8 @@
                                 >
                             </a>
 
-                            {{-- Button "+ Virtual Try-On" persis seperti di Video Anywear --}}
-                            <div class="absolute top-3 left-3 z-20">
-                                <button
-                                    type="button"
-                                    @click.prevent.stop="$dispatch('anywear-tryon', {
-                                        id: {{ $product['id'] }},
-                                        name: '{{ addslashes($product['name']) }}',
-                                        image: '{{ $product['image'] }}',
-                                        brand: '{{ addslashes($product['brand']) }}',
-                                        price: '{{ number_format($product['price'], 0, ',', '.') }}',
-                                        url: '{{ route('products.show', $product['slug']) }}'
-                                    })"
-                                    class="bg-white/95 hover:bg-white text-slate-900 px-3 py-1.5 rounded-full text-[11px] font-bold tracking-tight shadow-md hover:shadow-lg border border-slate-200/90 flex items-center gap-1.5 transition-all duration-200 hover:scale-105 active:scale-95 cursor-pointer backdrop-blur-xs group"
-                                    title="Coba Baju Ini Langsung di Kamera"
-                                >
-                                    <span class="text-xs font-bold leading-none text-slate-800 group-hover:rotate-90 transition-transform duration-200">+</span>
-                                    <span>Virtual Try-On</span>
-                                </button>
-                            </div>
-
                             {{-- Diskon Badge Utama --}}
-                            <div class="absolute top-12 left-3 flex flex-col gap-1 items-start z-10">
+                            <div class="absolute top-3 left-3 flex flex-col gap-1 items-start z-10">
                                 <span class="bg-[#DC2626] text-white text-[10px] font-black px-2 py-0.5 rounded-md uppercase tracking-wider shadow-md">
                                     -{{ $product['discount_percent'] }}%
                                 </span>

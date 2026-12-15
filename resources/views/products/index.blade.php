@@ -98,7 +98,7 @@
     </x-hero-section>
 
     {{-- ===== MAIN CONTENT AREA (Sidebar + Product Grid) ===== --}}
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8" x-data="{ drawerOpen: false }">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8" x-data="instantCatalogFilter()">
         <div class="flex flex-col lg:flex-row gap-8">
 
             {{-- ===== SIDEBAR FILTER ===== --}}
@@ -116,11 +116,13 @@
                     <svg class="w-4 h-4 transition-transform" :class="drawerOpen ? 'rotate-180' : ''" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
                 </button>
 
-                {{-- Filter Form --}}
+                {{-- [PRESENTASI - AUTO FILTER WOMEN] Tiap checkbox & input langsung memanggil applyFilter() tanpa tombol Terapkan --}}
                 <form
                     id="filterForm"
+                    x-ref="filterForm"
                     action="{{ $filterBaseUrl }}"
                     method="GET"
+                    @submit.prevent="applyFilter()"
                     class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden transition-all duration-500"
                     :class="drawerOpen ? 'max-h-[3000px] opacity-100' : 'max-h-0 opacity-0 lg:max-h-[3000px] lg:opacity-100'"
                 >
@@ -150,6 +152,7 @@
                                     type="text"
                                     name="q"
                                     value="{{ request('q') }}"
+                                    @input.debounce.350ms="applyFilter()"
                                     placeholder="Cari pakaian, blazer..."
                                     class="w-full text-xs pl-8 pr-3 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-[#1B2A4A]/20 focus:outline-none"
                                 >
@@ -176,6 +179,7 @@
                                                 name="categories[]"
                                                 value="{{ $cat['name'] }}"
                                                 {{ $isChecked ? 'checked' : '' }}
+                                                @change="applyFilter()"
                                                 class="w-4 h-4 rounded border-slate-300 text-[#1B2A4A] focus:ring-[#2563EB] focus:ring-offset-0 transition"
                                             >
                                             <span class="text-xs text-slate-700 group-hover:text-[#1B2A4A] transition {{ $isChecked ? 'font-bold text-[#1B2A4A]' : '' }}">{{ $cat['name'] }}</span>
@@ -203,6 +207,7 @@
                                                 name="trend_style[]"
                                                 value="{{ $trend }}"
                                                 {{ $isTrendChecked ? 'checked' : '' }}
+                                                @change="applyFilter()"
                                                 class="w-4 h-4 rounded border-slate-300 text-[#1B2A4A] focus:ring-[#2563EB] focus:ring-offset-0 transition"
                                             >
                                             <span class="text-xs text-slate-700 group-hover:text-[#1B2A4A] transition {{ $isTrendChecked ? 'font-bold text-[#1B2A4A]' : '' }}">{{ $trend }}</span>
@@ -229,6 +234,7 @@
                                                 name="bahan[]"
                                                 value="{{ $mat }}"
                                                 {{ $isMatChecked ? 'checked' : '' }}
+                                                @change="applyFilter()"
                                                 class="w-4 h-4 rounded border-slate-300 text-[#1B2A4A] focus:ring-[#2563EB] focus:ring-offset-0 transition"
                                             >
                                             <span class="text-xs text-slate-700 group-hover:text-[#1B2A4A] transition {{ $isMatChecked ? 'font-bold text-[#1B2A4A]' : '' }}">{{ $mat }}</span>
@@ -250,6 +256,8 @@
                                         type="number"
                                         name="price_min"
                                         value="{{ $priceMin ?? '' }}"
+                                        @input.debounce.400ms="applyFilter()"
+                                        @change="applyFilter()"
                                         placeholder="0"
                                         step="10000"
                                         min="0"
@@ -262,6 +270,8 @@
                                         type="number"
                                         name="price_max"
                                         value="{{ $priceMax ?? '' }}"
+                                        @input.debounce.400ms="applyFilter()"
+                                        @change="applyFilter()"
                                         placeholder="2.000.000"
                                         step="50000"
                                         min="0"
@@ -271,22 +281,20 @@
                             </div>
                         </div>
 
-                        <hr class="border-slate-100">
-
-                        {{-- Apply Button --}}
+                        {{-- Mobile Drawer Close Button (Filter langsung aktif tanpa klik tombol) --}}
                         <button
-                            type="submit"
-                            class="w-full bg-[#1B2A4A] text-white text-xs font-bold uppercase tracking-wider py-3 rounded-xl hover:bg-[#243B66] transition shadow-md flex items-center justify-center gap-2"
+                            type="button"
+                            @click="drawerOpen = false"
+                            class="lg:hidden w-full bg-[#1B2A4A] text-white text-xs font-bold uppercase tracking-wider py-3 rounded-xl hover:bg-[#243B66] transition shadow-md"
                         >
-                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z"/></svg>
-                            Terapkan Filter
+                            Lihat Hasil
                         </button>
                     </div>
                 </form>
             </aside>
 
             {{-- ===== PRODUCT GRID & RESULTS ===== --}}
-            <div class="flex-1 min-w-0">
+            <div class="flex-1 min-w-0" id="catalog-results-area" :class="isLoading ? 'opacity-60 transition-opacity' : ''">
                 {{-- Sort Bar --}}
                 <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6 bg-white rounded-xl border border-slate-200/80 px-4 py-3 shadow-sm">
                     <div class="flex items-center gap-2">
@@ -336,7 +344,7 @@
                     </div>
                 @else
                     {{-- Kriteria 1: Menampilkan Grid Katalog Produk beserta Harga Dasarnya --}}
-                    <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-5">
+                    <div class="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-3.5 sm:gap-5">
                         @foreach($products as $product)
                             <x-product-card :product="$product" />
                         @endforeach
@@ -352,9 +360,69 @@
 
 @push('scripts')
 <script>
+    // [PRESENTASI & LIVE CODING - INSTANT FILTER AJAX] Ambil form filter -> fetch HTML -> ganti isi #catalog-results-area tanpa reload
+    function instantCatalogFilter() {
+        return {
+            drawerOpen: false,
+            isLoading: false,
+            async applyFilter() {
+                const form = this.$refs.filterForm;
+                if (!form) return;
+
+                const url = new URL(form.action, window.location.origin);
+                const formData = new FormData(form);
+                url.search = '';
+
+                for (const [key, value] of formData.entries()) {
+                    if (String(value).trim() !== '') {
+                        url.searchParams.append(key, String(value));
+                    }
+                }
+
+                const sortEl = document.getElementById('sortSelect');
+                if (sortEl && sortEl.value) {
+                    url.searchParams.set('sort', sortEl.value);
+                }
+
+                this.isLoading = true;
+                try {
+                    const res = await fetch(url.toString(), {
+                        headers: { 'X-Requested-With': 'XMLHttpRequest' }
+                    });
+                    if (!res.ok) {
+                        window.location.href = url.toString();
+                        return;
+                    }
+                    const html = await res.text();
+                    const doc = new DOMParser().parseFromString(html, 'text/html');
+                    const nextResults = doc.getElementById('catalog-results-area');
+                    const currentResults = document.getElementById('catalog-results-area');
+                    if (nextResults && currentResults) {
+                        currentResults.innerHTML = nextResults.innerHTML;
+                        window.history.replaceState({}, '', url.toString());
+                    } else {
+                        window.location.href = url.toString();
+                    }
+                } catch (e) {
+                    window.location.href = url.toString();
+                } finally {
+                    this.isLoading = false;
+                }
+            }
+        };
+    }
+
     function updateSort(val) {
         const url = new URL(window.location.href);
         url.searchParams.set('sort', val);
+        const form = document.getElementById('filterForm');
+        if (form) {
+            const input = form.closest('[x-data]');
+            if (input && input._x_dataStack && input._x_dataStack[0]?.applyFilter) {
+                input._x_dataStack[0].applyFilter();
+                return;
+            }
+        }
         window.location.href = url.toString();
     }
 </script>

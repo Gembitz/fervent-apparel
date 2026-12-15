@@ -1,9 +1,9 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="id" class="h-full scroll-smooth">
 <head>
     @include('admin.layouts.head')
 </head>
-<body class="bg-slate-50 text-slate-800 min-h-screen font-sans antialiased" x-data="{ sidebarOpen: true, mobileSidebarOpen: false }">
+<body class="bg-slate-50 text-slate-800 min-h-screen font-sans antialiased overflow-x-clip" x-data="{ sidebarOpen: true, mobileSidebarOpen: false }">
 
     <div class="flex min-h-screen">
 

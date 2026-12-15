@@ -3,10 +3,17 @@
     Expects an associative array with keys:
     id, name, slug, brand, price, originalPrice, discount, rating, reviews, colors, badge, image, sizes
 --}}
+{{-- [PRESENTASI - KOMPONEN REUSABLE] Dipakai lintas halaman; state wishlisted sinkron global via favoriteIds --}}
 @props(['product'])
 
 <div
-    x-data="{ hovered: false, wishlisted: false, quickView: false }"
+    x-data="{
+        hovered: false,
+        quickView: false,
+        get wishlisted() {
+            return Array.isArray(favoriteIds) && favoriteIds.includes({{ (int) ($product['id'] ?? 0) }});
+        }
+    }"
     @mouseenter="hovered = true"
     @mouseleave="hovered = false"
     class="group relative bg-white rounded-2xl overflow-hidden shadow-sm hover:shadow-xl transition-all duration-500 flex flex-col border border-slate-100 hover:border-slate-200"
@@ -31,27 +38,9 @@
             ></div>
         </a>
 
-        {{-- + Virtual Try-On Button --}}
-        <button
-            type="button"
-            @click.prevent.stop="$dispatch('anywear-tryon', {
-                id: {{ (int) ($product['id'] ?? 1) }},
-                name: '{{ addslashes($product['name']) }}',
-                image: '{{ $product['image'] }}',
-                brand: '{{ addslashes($product['brand']) }}',
-                price: '{{ number_format($product['price'], 0, ',', '.') }}',
-                url: '{{ route('products.show', $product['slug']) }}'
-            })"
-            class="absolute top-3 left-3 z-20 bg-white/95 hover:bg-white text-slate-900 px-2.5 py-1 rounded-full text-[10px] font-bold tracking-tight shadow-md border border-slate-200/90 flex items-center gap-1 transition-all duration-200 hover:scale-105 active:scale-95 cursor-pointer backdrop-blur-xs group"
-            title="Coba Baju di Kamera Real-Time"
-        >
-            <span class="text-xs font-bold leading-none text-slate-800 group-hover:rotate-90 transition-transform duration-200">+</span>
-            <span>Virtual Try-On</span>
-        </button>
-
-        {{-- Product Badge (NEW / TRENDING / SALE) --}}
+        {{-- [PRESENTASI & LIVE CODING - BADGE KARTU] Posisi top-3 left-3 agar bersih & tidak menumpuk di produk --}}
         @if(!empty($product['badge']))
-            <span class="absolute top-11 left-3 z-10 text-[9px] font-bold tracking-widest uppercase px-2.5 py-0.5 rounded-full shadow-md pointer-events-none {{ strtoupper($product['badge']) === 'SALE' ? 'bg-[#DC2626] text-white' : (strtoupper($product['badge']) === 'NEW' ? 'bg-[#2563EB] text-white' : 'bg-[#1B2A4A] text-white') }}">
+            <span class="absolute top-3 left-3 z-10 text-[9px] font-bold tracking-widest uppercase px-2.5 py-0.5 rounded-full shadow-md pointer-events-none {{ strtoupper($product['badge']) === 'SALE' ? 'bg-[#DC2626] text-white' : (strtoupper($product['badge']) === 'NEW' ? 'bg-[#2563EB] text-white' : 'bg-[#1B2A4A] text-white') }}">
                 {{ $product['badge'] }}
             </span>
         @endif
@@ -66,13 +55,13 @@
         {{-- ===== Wishlist Button (floating) ===== --}}
         <button
             type="button"
-            @click.prevent.stop="wishlisted = !wishlisted"
-            class="absolute top-3 z-20 p-2 rounded-full backdrop-blur-sm transition-all duration-300 focus:outline-none"
+            @click.prevent.stop="toggleFavorite({{ (int) ($product['id'] ?? 0) }})"
+            class="absolute top-3 z-20 p-2 rounded-full backdrop-blur-sm transition-all duration-300 focus:outline-none cursor-pointer"
             :class="wishlisted
                 ? 'bg-red-50 text-[#DC2626] shadow-md right-3'
                 : 'bg-white/80 text-slate-400 hover:text-[#DC2626] hover:bg-white shadow-sm right-3'"
             :style="{{ !empty($product['discount']) ? "'top: 3.5rem'" : "''" }}"
-            title="Tambah ke Favorit"
+            title="Simpan ke Favorit"
         >
             <svg class="w-5 h-5 transition-transform duration-300" :class="wishlisted ? 'scale-110' : 'scale-100'" :fill="wishlisted ? 'currentColor' : 'none'" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"/>
