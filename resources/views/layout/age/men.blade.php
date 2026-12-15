@@ -5,138 +5,189 @@
 @section('content')
 
 @php
-// ===== DATA PRODUK PRIA (Static / No Database) =====
-$menProducts = [
-    [
-        'id'            => 1,
-        'name'          => 'Kemeja Oxford Premium Slim Fit',
-        'slug'          => 'kemeja-oxford-premium-slim-fit',
-        'brand'         => 'FERVENT',
-        'price'         => 349000,
-        'originalPrice' => 499000,
-        'discount'      => 30,
-        'rating'        => 4.8,
-        'reviews'       => 312,
-        'colors'        => ['#1B2A4A', '#FFFFFF', '#94A3B8', '#374151'],
-        'badge'         => 'SALE',
-        'sizes'         => ['S', 'M', 'L', 'XL', 'XXL'],
-        'image'         => 'https://images.unsplash.com/photo-1603252109303-2751441dd157?auto=format&fit=crop&w=600&q=80',
-    ],
-    [
-        'id'            => 2,
-        'name'          => 'Blazer Structured Modern Fit',
-        'slug'          => 'blazer-structured-modern-fit',
-        'brand'         => 'FERVENT',
-        'price'         => 879000,
-        'originalPrice' => null,
-        'discount'      => null,
-        'rating'        => 4.9,
-        'reviews'       => 187,
-        'colors'        => ['#1E1E1E', '#1B2A4A', '#4B5563'],
-        'badge'         => 'TRENDING',
-        'sizes'         => ['S', 'M', 'L', 'XL'],
-        'image'         => 'https://images.unsplash.com/photo-1593030761757-71fae45fa0e7?auto=format&fit=crop&w=600&q=80',
-    ],
-    [
-        'id'            => 3,
-        'name'          => 'Celana Chino Tapered Fit',
-        'slug'          => 'celana-chino-tapered-fit',
-        'brand'         => 'FERVENT',
-        'price'         => 429000,
-        'originalPrice' => null,
-        'discount'      => null,
-        'rating'        => 4.7,
-        'reviews'       => 254,
-        'colors'        => ['#78716C', '#1E1E1E', '#F5F5DC', '#374151'],
-        'badge'         => 'NEW',
-        'sizes'         => ['28', '30', '32', '34', '36'],
-        'image'         => 'https://images.unsplash.com/photo-1624378439575-d8705ad7ae80?auto=format&fit=crop&w=600&q=80',
-    ],
-    [
-        'id'            => 4,
-        'name'          => 'Polo Shirt Pique Essential',
-        'slug'          => 'polo-shirt-pique-essential',
-        'brand'         => 'FERVENT SPORT',
-        'price'         => 259000,
-        'originalPrice' => 329000,
-        'discount'      => 21,
-        'rating'        => 4.6,
-        'reviews'       => 421,
-        'colors'        => ['#1B2A4A', '#DC2626', '#059669', '#FFFFFF'],
-        'badge'         => 'SALE',
-        'sizes'         => ['S', 'M', 'L', 'XL', 'XXL'],
-        'image'         => 'https://images.unsplash.com/photo-1581655353564-df123a1eb820?auto=format&fit=crop&w=600&q=80',
-    ],
-    [
-        'id'            => 5,
-        'name'          => 'Jaket Bomber Utility Reversible',
-        'slug'          => 'jaket-bomber-utility-reversible',
-        'brand'         => 'FERVENT OUTERWEAR',
-        'price'         => 749000,
-        'originalPrice' => null,
-        'discount'      => null,
-        'rating'        => 4.8,
-        'reviews'       => 98,
-        'colors'        => ['#1E1E1E', '#78350F', '#1B2A4A'],
-        'badge'         => 'NEW',
-        'sizes'         => ['S', 'M', 'L', 'XL'],
-        'image'         => 'https://images.unsplash.com/photo-1520975916090-3105956dac38?auto=format&fit=crop&w=600&q=80',
-    ],
-    [
-        'id'            => 6,
-        'name'          => 'Kaos Oversize Editorial Print',
-        'slug'          => 'kaos-oversize-editorial-print',
-        'brand'         => 'FERVENT STUDIO',
-        'price'         => 199000,
-        'originalPrice' => null,
-        'discount'      => null,
-        'rating'        => 4.5,
-        'reviews'       => 567,
-        'colors'        => ['#FFFFFF', '#1E1E1E', '#94A3B8'],
-        'badge'         => 'FAST DELIVERY',
-        'sizes'         => ['S', 'M', 'L', 'XL', 'XXL'],
-        'image'         => 'https://images.unsplash.com/photo-1576566588028-4147f3842f27?auto=format&fit=crop&w=600&q=80',
-    ],
-    [
-        'id'            => 7,
-        'name'          => 'Kemeja Flannel Lumber Premium',
-        'slug'          => 'kemeja-flannel-lumber-premium',
-        'brand'         => 'FERVENT',
-        'price'         => 389000,
-        'originalPrice' => 519000,
-        'discount'      => 25,
-        'rating'        => 4.7,
-        'reviews'       => 143,
-        'colors'        => ['#DC2626', '#1B2A4A', '#78350F'],
-        'badge'         => 'SALE',
-        'sizes'         => ['S', 'M', 'L', 'XL', 'XXL'],
-        'image'         => 'https://images.unsplash.com/photo-1608234807905-4466023792f5?auto=format&fit=crop&w=600&q=80',
-    ],
-    [
-        'id'            => 8,
-        'name'          => 'Celana Denim Slim Raw Edge',
-        'slug'          => 'celana-denim-slim-raw-edge',
-        'brand'         => 'FERVENT DENIM',
-        'price'         => 499000,
-        'originalPrice' => null,
-        'discount'      => null,
-        'rating'        => 4.9,
-        'reviews'       => 332,
-        'colors'        => ['#1B2A4A', '#374151', '#9CA3AF'],
-        'badge'         => 'TRENDING',
-        'sizes'         => ['28', '30', '32', '34', '36', '38'],
-        'image'         => 'https://images.unsplash.com/photo-1542272604-787c3835535d?auto=format&fit=crop&w=600&q=80',
-    ],
-];
+<<<<<<< HEAD
+$menProducts = $menProducts ?? [];
+$menCategories = $menCategories ?? [];
+$menSizes = $menSizes ?? [];
+$menColorPalette = $menColorPalette ?? [];
+=======
+// ===== AMBIL PRODUK PRIA DARI DATABASE (Hanya Kategori Khusus Men: gender = 'men') =====
+$dbMenList = \App\Models\Produk::with(['kategori', 'varianSkus'])
+    ->whereHas('kategori', function ($q) {
+        $q->where('gender', 'men');
+    })
+    ->where('status', 'active')
+    ->orderByDesc('created_at')
+    ->orderByDesc('id_produk')
+    ->get();
 
-$menCategories = [
-    ['name' => 'Kemeja & Shirt',    'count' => 42],
-    ['name' => 'Celana & Trouser',  'count' => 38],
-    ['name' => 'Blazer & Jas',      'count' => 19],
-    ['name' => 'Kaos & T-Shirt',    'count' => 61],
-    ['name' => 'Jaket & Outerwear', 'count' => 27],
-    ['name' => 'Aksesoris',         'count' => 15],
-];
+if ($dbMenList->isNotEmpty()) {
+    $menProducts = $dbMenList->map(function ($p) {
+        $colors = $p->varianSkus->pluck('warna')->filter()->unique()->values()->all();
+        $sizes = $p->varianSkus->pluck('ukuran')->filter()->unique()->values()->all();
+        $orig = ($p->harga_coret && $p->harga_coret > 0) ? (int) round($p->harga_coret) : null;
+        $disc = ($p->diskon && $p->diskon > 0) ? (int) $p->diskon : null;
+
+        return [
+            'id'            => $p->id_produk,
+            'name'          => $p->nama_produk,
+            'slug'          => \Illuminate\Support\Str::slug($p->nama_produk) . '-' . $p->id_produk,
+            'brand'         => $p->brand ?: 'FERVENT MEN',
+            'category'      => $p->kategori?->nama_kategori ?? 'Kemeja Men',
+            'price'         => (int) round($p->harga_dasar),
+            'originalPrice' => $orig,
+            'discount'      => $disc,
+            'rating'        => $p->rating > 0 ? round($p->rating, 1) : 4.8,
+            'reviews'       => 150 + ($p->id_produk * 13),
+            'colors'        => !empty($colors) ? $colors : ['#1B2A4A', '#1E1E1E'],
+            'badge'         => $p->badge,
+            'sizes'         => !empty($sizes) ? $sizes : ['S', 'M', 'L', 'XL'],
+            'image'         => $p->gambar_url ?: $p->gambar,
+        ];
+    })->all();
+} else {
+    // Fallback jika belum ada data di database
+    $menProducts = [
+        [
+            'id'            => 11,
+            'name'          => 'Kemeja Oxford Premium Slim Fit',
+            'slug'          => 'kemeja-oxford-premium-slim-fit-11',
+            'brand'         => 'FERVENT MEN',
+            'price'         => 349000,
+            'originalPrice' => 499000,
+            'discount'      => 30,
+            'rating'        => 4.8,
+            'reviews'       => 312,
+            'colors'        => ['#1B2A4A', '#FFFFFF', '#94A3B8', '#374151'],
+            'badge'         => 'SALE',
+            'sizes'         => ['S', 'M', 'L', 'XL', 'XXL'],
+            'image'         => 'https://images.unsplash.com/photo-1603252109303-2751441dd157?auto=format&fit=crop&w=600&q=80',
+        ],
+        [
+            'id'            => 12,
+            'name'          => 'Blazer Structured Modern Fit',
+            'slug'          => 'blazer-structured-modern-fit-12',
+            'brand'         => 'FERVENT MEN',
+            'price'         => 879000,
+            'originalPrice' => 1299000,
+            'discount'      => 32,
+            'rating'        => 4.9,
+            'reviews'       => 187,
+            'colors'        => ['#1E1E1E', '#1B2A4A', '#4B5563'],
+            'badge'         => 'TRENDING',
+            'sizes'         => ['S', 'M', 'L', 'XL'],
+            'image'         => 'https://images.unsplash.com/photo-1593030761757-71fae45fa0e7?auto=format&fit=crop&w=600&q=80',
+        ],
+        [
+            'id'            => 13,
+            'name'          => 'Celana Chino Tapered Fit',
+            'slug'          => 'celana-chino-tapered-fit-13',
+            'brand'         => 'FERVENT MEN',
+            'price'         => 429000,
+            'originalPrice' => null,
+            'discount'      => null,
+            'rating'        => 4.7,
+            'reviews'       => 254,
+            'colors'        => ['#78716C', '#1E1E1E', '#F5F5DC', '#374151'],
+            'badge'         => 'NEW',
+            'sizes'         => ['28', '30', '32', '34', '36'],
+            'image'         => 'https://images.unsplash.com/photo-1624378439575-d8705ad7ae80?auto=format&fit=crop&w=600&q=80',
+        ],
+        [
+            'id'            => 14,
+            'name'          => 'Polo Shirt Pique Essential',
+            'slug'          => 'polo-shirt-pique-essential-14',
+            'brand'         => 'FERVENT SPORT',
+            'price'         => 259000,
+            'originalPrice' => 329000,
+            'discount'      => 21,
+            'rating'        => 4.6,
+            'reviews'       => 421,
+            'colors'        => ['#1B2A4A', '#DC2626', '#059669', '#FFFFFF'],
+            'badge'         => 'SALE',
+            'sizes'         => ['S', 'M', 'L', 'XL', 'XXL'],
+            'image'         => 'https://images.unsplash.com/photo-1581655353564-df123a1eb820?auto=format&fit=crop&w=600&q=80',
+        ],
+        [
+            'id'            => 15,
+            'name'          => 'Jaket Bomber Utility Reversible',
+            'slug'          => 'jaket-bomber-utility-reversible-15',
+            'brand'         => 'FERVENT OUTERWEAR',
+            'price'         => 749000,
+            'originalPrice' => null,
+            'discount'      => null,
+            'rating'        => 4.8,
+            'reviews'       => 98,
+            'colors'        => ['#1E1E1E', '#78350F', '#1B2A4A'],
+            'badge'         => 'NEW',
+            'sizes'         => ['S', 'M', 'L', 'XL'],
+            'image'         => 'https://images.unsplash.com/photo-1520975916090-3105956dac38?auto=format&fit=crop&w=600&q=80',
+        ],
+        [
+            'id'            => 16,
+            'name'          => 'Kaos Oversize Editorial Print',
+            'slug'          => 'kaos-oversize-editorial-print-16',
+            'brand'         => 'FERVENT STUDIO',
+            'price'         => 199000,
+            'originalPrice' => null,
+            'discount'      => null,
+            'rating'        => 4.5,
+            'reviews'       => 567,
+            'colors'        => ['#FFFFFF', '#1E1E1E', '#94A3B8'],
+            'badge'         => 'FAST DELIVERY',
+            'sizes'         => ['S', 'M', 'L', 'XL', 'XXL'],
+            'image'         => 'https://images.unsplash.com/photo-1576566588028-4147f3842f27?auto=format&fit=crop&w=600&q=80',
+        ],
+        [
+            'id'            => 17,
+            'name'          => 'Kemeja Flannel Lumber Premium',
+            'slug'          => 'kemeja-flannel-lumber-premium-17',
+            'brand'         => 'FERVENT MEN',
+            'price'         => 389000,
+            'originalPrice' => 519000,
+            'discount'      => 25,
+            'rating'        => 4.7,
+            'reviews'          => 143,
+            'colors'        => ['#DC2626', '#1B2A4A', '#78350F'],
+            'badge'         => 'SALE',
+            'sizes'         => ['S', 'M', 'L', 'XL', 'XXL'],
+            'image'         => 'https://images.unsplash.com/photo-1608234807905-4466023792f5?auto=format&fit=crop&w=600&q=80',
+        ],
+        [
+            'id'            => 18,
+            'name'          => 'Celana Denim Slim Raw Edge',
+            'slug'          => 'celana-denim-slim-raw-edge-18',
+            'brand'         => 'FERVENT DENIM',
+            'price'         => 499000,
+            'originalPrice' => null,
+            'discount'      => null,
+            'rating'        => 4.9,
+            'reviews'       => 332,
+            'colors'        => ['#1B2A4A', '#374151', '#9CA3AF'],
+            'badge'         => 'TRENDING',
+            'sizes'         => ['28', '30', '32', '34', '36', '38'],
+            'image'         => 'https://images.unsplash.com/photo-1542272604-787c3835535d?auto=format&fit=crop&w=600&q=80',
+        ],
+    ];
+}
+
+$dbMenCategories = \App\Models\Kategori::where('gender', 'men')
+    ->withCount(['produks' => fn ($q) => $q->where('status', 'active')])
+    ->orderBy('nama_kategori')
+    ->get();
+
+$menCategories = $dbMenCategories->isNotEmpty()
+    ? $dbMenCategories->map(fn ($k) => [
+        'name'  => $k->nama_kategori,
+        'count' => $k->produks_count,
+    ])->all()
+    : [
+        ['name' => 'Kemeja Men',      'count' => 2],
+        ['name' => 'Blazer Men',      'count' => 1],
+        ['name' => 'Celana Men',      'count' => 2],
+        ['name' => 'Kaos & Polo Men', 'count' => 2],
+        ['name' => 'Outerwear Men',   'count' => 1],
+    ];
 
 $menSizes = ['S', 'M', 'L', 'XL', 'XXL', '28', '30', '32', '34', '36'];
 
@@ -152,6 +203,7 @@ $menColorPalette = [
     ['name' => 'Cokelat Tua', 'hex' => '#78350F'],
     ['name' => 'Hijau',       'hex' => '#059669'],
 ];
+>>>>>>> 71a9c440aa3728717a19a681ca6e72de89f2171e
 
 $badgeColors = [
     'TRENDING'      => 'bg-[#1B2A4A] text-white',
@@ -402,19 +454,26 @@ $badgeColors = [
                 </div>
 
                 {{-- Grid Produk --}}
-                <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-5">
+                <div class="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-3.5 sm:gap-5">
                     @foreach($menProducts as $product)
                         @php $badgeClass = $badgeColors[$product['badge']] ?? 'bg-slate-700 text-white'; @endphp
 
+                        {{-- [PRESENTASI - FILTER INSTAN MEN] x-show memfilter kartu langsung di browser lewat matchesFilter() --}}
                         <div
-                            x-data="{ hovered: false, wishlisted: false }"
+                            x-data="{
+                                hovered: false,
+                                get wishlisted() {
+                                    return Array.isArray(favoriteIds) && favoriteIds.includes({{ (int) $product['id'] }});
+                                }
+                            }"
+                            x-show="matchesFilter(@js($product['category'] ?? ''), {{ (int) ($product['price'] ?? 0) }}, @js($product['sizes'] ?? []), @js($product['colors'] ?? []))"
                             @mouseenter="hovered = true"
                             @mouseleave="hovered = false"
                             class="group relative bg-white rounded-2xl overflow-hidden shadow-sm hover:shadow-xl transition-all duration-500 flex flex-col border border-slate-100 hover:border-slate-200"
                         >
                             {{-- Image Container --}}
                             <div class="relative block overflow-hidden aspect-[3/4] bg-slate-50">
-                                <a href="#" class="absolute inset-0 block">
+                                <a href="{{ route('products.show', $product['slug']) }}" class="absolute inset-0 block">
                                     <img
                                         src="{{ $product['image'] }}"
                                         alt="{{ $product['name'] }}"
@@ -430,7 +489,7 @@ $badgeColors = [
 
                                 {{-- Badge --}}
                                 @if(!empty($product['badge']))
-                                    <span class="absolute top-3 left-3 {{ $badgeClass }} text-[10px] font-bold tracking-widest uppercase px-3 py-1 rounded-full shadow-md z-10">
+                                    <span class="absolute top-3 left-3 {{ $badgeClass }} text-[9px] font-bold tracking-widest uppercase px-2.5 py-0.5 rounded-full shadow-md z-10">
                                         {{ $product['badge'] }}
                                     </span>
                                 @endif
@@ -445,8 +504,8 @@ $badgeColors = [
                                 {{-- Wishlist Button --}}
                                 <button
                                     type="button"
-                                    @click.prevent.stop="wishlisted = !wishlisted"
-                                    class="absolute right-3 top-3 z-20 p-2 rounded-full backdrop-blur-sm transition-all duration-300 focus:outline-none"
+                                    @click.prevent.stop="toggleFavorite({{ (int) $product['id'] }})"
+                                    class="absolute right-3 top-3 z-20 p-2 rounded-full backdrop-blur-sm transition-all duration-300 focus:outline-none cursor-pointer"
                                     :class="wishlisted ? 'bg-red-50 text-[#DC2626] shadow-md' : 'bg-white/80 text-slate-400 hover:text-[#DC2626] hover:bg-white shadow-sm'"
                                     style="{{ !empty($product['discount']) ? 'top: 3.5rem;' : '' }}"
                                     title="Tambah ke Favorit"
@@ -456,18 +515,7 @@ $badgeColors = [
                                     </svg>
                                 </button>
 
-                                {{-- Quick Actions Overlay --}}
-                                <div
-                                    class="absolute bottom-[calc(35%)] left-0 right-0 px-4 flex flex-col items-center gap-2 transition-all duration-500 z-10"
-                                    :class="hovered ? 'opacity-100 translate-y-0 pointer-events-auto' : 'opacity-0 translate-y-4 pointer-events-none'"
-                                >
-                                    <a href="#" class="w-full bg-white/95 backdrop-blur-sm text-[#1B2A4A] text-xs font-bold uppercase tracking-wider text-center py-2.5 rounded-lg hover:bg-[#1B2A4A] hover:text-white transition-all duration-300 shadow-lg">
-                                        Lihat Detail
-                                    </a>
-                                    <a href="#" class="w-full bg-[#1B2A4A]/90 backdrop-blur-sm text-white text-xs font-bold uppercase tracking-wider text-center py-2.5 rounded-lg hover:bg-[#2563EB] transition-all duration-300 shadow-lg">
-                                        + Tambah ke Keranjang
-                                    </a>
-                                </div>
+                                {{-- [PRESENTASI - KARTU BERSIH MEN] Tanpa overlay Lihat Detail / Tambah Keranjang, selaras dengan Women & New Release --}}
                             </div>
 
                             {{-- Card Info Body --}}
@@ -476,7 +524,7 @@ $badgeColors = [
                                     {{ $product['brand'] }}
                                 </span>
 
-                                <a href="#" class="text-sm font-semibold text-[#1B2A4A] leading-snug hover:text-[#2563EB] transition line-clamp-2 mb-2">
+                                <a href="{{ route('products.show', $product['slug']) }}" class="text-sm font-semibold text-[#1B2A4A] leading-snug hover:text-[#2563EB] transition line-clamp-2 mb-2">
                                     {{ $product['name'] }}
                                 </a>
 
@@ -587,12 +635,28 @@ $badgeColors = [
                 </div>
             </div>
         </div>
+        <div
+            x-show="showToast"
+            x-cloak
+            x-transition:enter="transition ease-out duration-300"
+            x-transition:enter-start="opacity-0 translate-y-4"
+            x-transition:enter-end="opacity-100 translate-y-0"
+            x-transition:leave="transition ease-in duration-200"
+            x-transition:leave-start="opacity-100 translate-y-0"
+            x-transition:leave-end="opacity-0 translate-y-4"
+            class="fixed bottom-20 md:bottom-8 right-4 md:right-8 z-50 bg-[#1B2A4A] text-white px-5 py-3.5 rounded-2xl shadow-2xl flex items-center gap-3 border border-slate-700 max-w-md"
+        >
+            <span class="w-6 h-6 rounded-full bg-emerald-500/20 text-emerald-400 flex items-center justify-center font-bold text-xs shrink-0">✓</span>
+            <span class="text-xs md:text-sm font-semibold tracking-wide flex-1" x-text="toastMessage"></span>
+            <button type="button" @click="showToast = false" class="text-slate-400 hover:text-white ml-2 text-xs">&times;</button>
+        </div>
     </section>
 </div>
 @endsection
 
 @push('scripts')
 <script>
+    // [PRESENTASI - STATE FILTER MEN] Filter kategori, harga, ukuran, dan warna bekerja reaktif secara client-side
     function catalogFiltersMen() {
         return {
             drawerOpen: false,
@@ -602,7 +666,76 @@ $badgeColors = [
             selectedSizes: [],
             selectedColors: [],
             sortBy: 'newest',
+            showToast: false,
+            toastMessage: '',
 
+            async addToCartMen(product, redirect = false) {
+                try {
+                    const res = await fetch('{{ route('cart.add') }}', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'X-CSRF-TOKEN': '{{ csrf_token() }}',
+                            'Accept': 'application/json'
+                        },
+                        body: JSON.stringify({
+                            produk_id: product.id || 1,
+                            quantity: 1
+                        })
+                    });
+
+                    if (res.status === 401) {
+                        window.location.href = '{{ route('login') }}';
+                        return;
+                    }
+
+                    const json = await res.json();
+
+                    if (res.ok && json.status === 'success') {
+                        window.dispatchEvent(new CustomEvent('cart-updated'));
+                        if (redirect) {
+                            window.location.href = '{{ route('cart.index') }}';
+                        } else {
+                            this.toastMessage = '✓ ' + (json.message || `'${product.name}' berhasil ditambahkan ke keranjang belanja!`);
+                            this.showToast = true;
+                            setTimeout(() => { this.showToast = false; }, 3500);
+                            const badge = document.querySelector('header [x-text="cartCount"]');
+                            if (badge && json.cart_count) {
+                                badge.textContent = json.cart_count;
+                                badge.style.display = 'flex';
+                            }
+                        }
+                    } else {
+                        this.toastMessage = json.message || 'Gagal menambahkan produk ke keranjang.';
+                        this.showToast = true;
+                        setTimeout(() => { this.showToast = false; }, 3500);
+                    }
+                } catch (err) {
+                    if (redirect) {
+                        window.location.href = '{{ route('cart.index') }}';
+                    } else {
+                        this.toastMessage = 'Terjadi kendala jaringan.';
+                        this.showToast = true;
+                        setTimeout(() => { this.showToast = false; }, 3500);
+                    }
+                }
+            },
+
+            matchesFilter(category, price, sizes, colors) {
+                if (this.selectedCategories.length > 0 && !this.selectedCategories.includes(category)) {
+                    return false;
+                }
+                if (price < this.priceMin || price > this.priceMax) {
+                    return false;
+                }
+                if (this.selectedSizes.length > 0 && !sizes.some(s => this.selectedSizes.includes(s))) {
+                    return false;
+                }
+                if (this.selectedColors.length > 0 && !colors.some(c => this.selectedColors.includes(c))) {
+                    return false;
+                }
+                return true;
+            },
             toggleSize(size) {
                 const idx = this.selectedSizes.indexOf(size);
                 if (idx > -1) {

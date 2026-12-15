@@ -2,7 +2,6 @@
 
 namespace App\Models;
 
-<<<<<<< HEAD
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -22,23 +21,27 @@ class VarianSku extends Model
         'stok_fisik',
     ];
 
-    // Relasi balik ke Produk
+    protected function casts(): array
+    {
+        return [
+            'stok_fisik' => 'integer',
+        ];
+    }
+
+    /**
+     * Relasi ke Produk
+     */
     public function produk(): BelongsTo
     {
         return $this->belongsTo(Produk::class, 'produk_id', 'id_produk');
     }
 
-    // Relasi ke Detail Pesanan
+    /**
+     * Relasi ke Detail Pesanan
+     */
     public function detailPesanan(): HasMany
     {
         return $this->hasMany(DetailPesanan::class, 'varian_sku_id', 'id_varian');
     }
 }
-=======
-use Illuminate\Database\Eloquent\Model;
 
-class VarianSku extends Model
-{
-    //
-}
->>>>>>> 04fea4413a363220b9a4b1339c3d3e3be8166490

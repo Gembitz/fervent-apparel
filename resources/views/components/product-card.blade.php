@@ -3,20 +3,17 @@
     Expects an associative array with keys:
     id, name, slug, brand, price, originalPrice, discount, rating, reviews, colors, badge, image, sizes
 --}}
+{{-- [PRESENTASI - KOMPONEN REUSABLE] Dipakai lintas halaman; state wishlisted sinkron global via favoriteIds --}}
 @props(['product'])
 
-@php
-    $badgeColors = [
-        'TRENDING'      => 'bg-[#1B2A4A] text-white',
-        'NEW'           => 'bg-[#2563EB] text-white',
-        'SALE'          => 'bg-[#DC2626] text-white',
-        'FAST DELIVERY' => 'bg-[#059669] text-white',
-    ];
-    $badgeClass = $badgeColors[$product['badge']] ?? 'bg-slate-700 text-white';
-@endphp
-
 <div
-    x-data="{ hovered: false, wishlisted: false, quickView: false }"
+    x-data="{
+        hovered: false,
+        quickView: false,
+        get wishlisted() {
+            return Array.isArray(favoriteIds) && favoriteIds.includes({{ (int) ($product['id'] ?? 0) }});
+        }
+    }"
     @mouseenter="hovered = true"
     @mouseleave="hovered = false"
     class="group relative bg-white rounded-2xl overflow-hidden shadow-sm hover:shadow-xl transition-all duration-500 flex flex-col border border-slate-100 hover:border-slate-200"
@@ -36,21 +33,21 @@
 
             {{-- Overlay gradient on hover --}}
             <div
-                class="absolute inset-0 bg-gradient-to-t from-black/30 via-transparent to-transparent transition-opacity duration-500"
+                class="absolute inset-0 bg-gradient-to-t from-black/20 via-transparent to-transparent transition-opacity duration-500"
                 :class="hovered ? 'opacity-100' : 'opacity-0'"
             ></div>
         </a>
 
-        {{-- Badge --}}
+        {{-- [PRESENTASI & LIVE CODING - BADGE KARTU] Posisi top-3 left-3 agar bersih & tidak menumpuk di produk --}}
         @if(!empty($product['badge']))
-            <span class="absolute top-3 left-3 {{ $badgeClass }} text-[10px] font-bold tracking-widest uppercase px-3 py-1 rounded-full shadow-md z-10">
+            <span class="absolute top-3 left-3 z-10 text-[9px] font-bold tracking-widest uppercase px-2.5 py-0.5 rounded-full shadow-md pointer-events-none {{ strtoupper($product['badge']) === 'SALE' ? 'bg-[#DC2626] text-white' : (strtoupper($product['badge']) === 'NEW' ? 'bg-[#2563EB] text-white' : 'bg-[#1B2A4A] text-white') }}">
                 {{ $product['badge'] }}
             </span>
         @endif
 
         {{-- Discount Percentage --}}
         @if(!empty($product['discount']))
-            <span class="absolute top-3 right-3 bg-[#DC2626] text-white text-[10px] font-extrabold w-10 h-10 rounded-full flex items-center justify-center shadow-lg z-10">
+            <span class="absolute top-3 right-3 bg-[#DC2626] text-white text-[10px] font-extrabold w-10 h-10 rounded-full flex items-center justify-center shadow-lg z-10 pointer-events-none">
                 -{{ $product['discount'] }}%
             </span>
         @endif
@@ -58,37 +55,18 @@
         {{-- ===== Wishlist Button (floating) ===== --}}
         <button
             type="button"
-            @click.prevent.stop="wishlisted = !wishlisted"
-            class="absolute top-3 z-20 p-2 rounded-full backdrop-blur-sm transition-all duration-300 focus:outline-none"
+            @click.prevent.stop="toggleFavorite({{ (int) ($product['id'] ?? 0) }})"
+            class="absolute top-3 z-20 p-2 rounded-full backdrop-blur-sm transition-all duration-300 focus:outline-none cursor-pointer"
             :class="wishlisted
                 ? 'bg-red-50 text-[#DC2626] shadow-md right-3'
                 : 'bg-white/80 text-slate-400 hover:text-[#DC2626] hover:bg-white shadow-sm right-3'"
             :style="{{ !empty($product['discount']) ? "'top: 3.5rem'" : "''" }}"
-            title="Tambah ke Favorit"
+            title="Simpan ke Favorit"
         >
             <svg class="w-5 h-5 transition-transform duration-300" :class="wishlisted ? 'scale-110' : 'scale-100'" :fill="wishlisted ? 'currentColor' : 'none'" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"/>
             </svg>
         </button>
-
-        {{-- ===== Quick Actions Overlay (visible on hover) ===== --}}
-        <div
-            class="absolute bottom-[calc(35%)] left-0 right-0 px-4 flex flex-col items-center gap-2 transition-all duration-500 z-10 pointer-events-none"
-            :class="hovered ? 'opacity-100 translate-y-0 pointer-events-auto' : 'opacity-0 translate-y-4 pointer-events-none'"
-        >
-            <a
-                href="{{ route('products.show', $product['slug']) }}"
-                class="w-full bg-white/95 backdrop-blur-sm text-[#1B2A4A] text-xs font-bold uppercase tracking-wider text-center py-2.5 rounded-lg hover:bg-[#1B2A4A] hover:text-white transition-all duration-300 shadow-lg"
-            >
-                Lihat Detail
-            </a>
-            <a
-                href="{{ route('cart.index') }}"
-                class="w-full bg-[#1B2A4A]/90 backdrop-blur-sm text-white text-xs font-bold uppercase tracking-wider text-center py-2.5 rounded-lg hover:bg-[#2563EB] transition-all duration-300 shadow-lg text-center"
-            >
-                + Tambah ke Keranjang
-            </a>
-        </div>
     </div>
 
     {{-- ===== Card Info Body ===== --}}

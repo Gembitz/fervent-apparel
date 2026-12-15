@@ -2,7 +2,6 @@
 
 namespace App\Models;
 
-<<<<<<< HEAD
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -17,15 +16,41 @@ class Pesanan extends Model
     protected $primaryKey = 'id_pesanan';
 
     protected $fillable = [
-        'pelanggan_id',
+        'user_id',
+        'alamat_pengiriman_id',
+        'kode_pesanan',
         'tanggal_pesan',
         'status_pesanan',
         'total_tagihan',
+        'poin_diperoleh',
+        'poin_diberikan_at',
+        'poin_digunakan',
+        'potongan_poin',
+        'snap_token',
+        'metode_pembayaran_dipilih',
+        'catatan_pesanan',
     ];
+
+    protected $casts = [
+        'poin_diperoleh'    => 'integer',
+        'poin_diberikan_at' => 'datetime',
+        'poin_digunakan'    => 'integer',
+        'potongan_poin'     => 'decimal:2',
+    ];
+
+    public function alamatPengiriman(): BelongsTo
+    {
+        return $this->belongsTo(AlamatPengiriman::class, 'alamat_pengiriman_id', 'id_alamat');
+    }
+
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'user_id', 'id');
+    }
 
     public function pelanggan(): BelongsTo
     {
-        return $this->belongsTo(Pelanggan::class, 'pelanggan_id', 'id_pelanggan');
+        return $this->belongsTo(User::class, 'user_id', 'id');
     }
 
     public function detailPesanan(): HasMany
@@ -40,14 +65,16 @@ class Pesanan extends Model
 
     public function pengiriman(): HasOne
     {
-        return $this->hasOne(Pengiriman::class, 'pesanan_id', 'id_pesanan');
+        return $this->hasOne(Pengiriman::class, 'id_pesanan', 'id_pesanan');
+    }
+
+    public function returPesanans(): HasMany
+    {
+        return $this->hasMany(ReturPesanan::class, 'pesanan_id', 'id_pesanan')->latest('id_retur');
+    }
+
+    public function returAktif(): HasOne
+    {
+        return $this->hasOne(ReturPesanan::class, 'pesanan_id', 'id_pesanan')->latestOfMany('id_retur');
     }
 }
-=======
-use Illuminate\Database\Eloquent\Model;
-
-class Pesanan extends Model
-{
-    //
-}
->>>>>>> 04fea4413a363220b9a4b1339c3d3e3be8166490

@@ -4,41 +4,112 @@
 
 @push('styles')
 <style>
-    /* ===== Hero Section ===== */
+    /* [PRESENTASI - HERO HD] Rasio 1024/571 persis file asli tanpa crop/zoom & tanpa overlay gelap agar warna tetap asli */
     .hero-section {
         position: relative;
         overflow: hidden;
-        height: 85vh;
-        min-height: 500px;
-        max-height: 800px;
+        width: 100%;
+        aspect-ratio: 1024 / 571;
+        height: auto;
+        background: transparent;
     }
-    .hero-section img {
+    .hero-slider-track {
+        display: flex;
+        width: 400%;
+        height: 100%;
+        will-change: transform;
+    }
+    .hero-slide {
+        flex: 0 0 25%;
+        width: 25%;
+        height: 100%;
+    }
+    .hero-slide img {
         width: 100%;
         height: 100%;
-        object-fit: cover;
-        transition: transform 8s ease-out;
-    }
-    .hero-section:hover img {
-        transform: scale(1.04);
-    }
-    .hero-overlay {
-        position: absolute;
-        inset: 0;
-        background: linear-gradient(
-            to bottom,
-            rgba(27, 42, 74, 0.15) 0%,
-            rgba(27, 42, 74, 0.55) 60%,
-            rgba(16, 27, 48, 0.85) 100%
-        );
+        object-fit: contain;
+        object-position: center;
+        display: block;
+        image-rendering: auto;
     }
     .hero-content {
         position: absolute;
-        bottom: 0;
+        bottom: 2.5rem;
         left: 0;
         right: 0;
-        padding: 3rem 1.5rem 4rem;
+        z-index: 3;
+        padding: 0 1.5rem;
         text-align: center;
         color: white;
+        pointer-events: none;
+    }
+    .hero-content .hero-btn {
+        pointer-events: auto;
+        background: rgba(16, 27, 48, 0.72);
+        backdrop-filter: blur(6px);
+    }
+    .hero-dots {
+        position: absolute;
+        bottom: 1.35rem;
+        left: 50%;
+        transform: translateX(-50%);
+        z-index: 4;
+        display: flex;
+        align-items: center;
+        gap: 0.55rem;
+    }
+    .hero-dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 9999px;
+        background: rgba(255, 255, 255, 0.45);
+        border: none;
+        padding: 0;
+        cursor: pointer;
+        transition: all 0.3s ease;
+    }
+    .hero-dot.active {
+        width: 26px;
+        background: #FFFFFF;
+    }
+    @media (max-width: 639px) {
+        .hero-content {
+            bottom: 1.7rem;
+            padding: 0 1rem;
+        }
+        .hero-content .hero-btn {
+            padding: 0.45rem 1.25rem;
+            font-size: 0.625rem;
+            letter-spacing: 0.16em;
+            border-width: 1.5px;
+        }
+        .hero-dots {
+            bottom: 0.55rem;
+            gap: 0.4rem;
+        }
+        .hero-dot {
+            width: 6px;
+            height: 6px;
+        }
+        .hero-dot.active {
+            width: 18px;
+        }
+        .slider-btn {
+            width: 36px;
+            height: 36px;
+        }
+    }
+    @media (min-width: 640px) and (max-width: 1023px) {
+        .hero-content {
+            bottom: 2.15rem;
+        }
+        .hero-content .hero-btn {
+            padding: 0.65rem 1.9rem;
+            font-size: 0.7rem;
+        }
+        .hero-dots {
+            bottom: 0.9rem;
+        }
     }
     .hero-content h1 {
         font-family: 'Playfair Display', serif;
@@ -433,16 +504,43 @@
 
 @section('content')
 
-    {{-- ===== HERO BANNER SECTION ===== --}}
-    <section class="hero-section" id="hero-banner">
-        <img src="{{ asset('images/banners/hero-1.jpg') }}" alt="Fervent Apparel - Contemporary Luxury Fashion" loading="eager">
-        <div class="hero-overlay"></div>
+    {{-- ===== HERO BANNER SECTION (Auto-Sliding 3 Thumbnail Berulang Tanpa Henti) ===== --}}
+    <section class="hero-section" id="hero-banner" x-data="heroSlider()">
+        <div
+            class="hero-slider-track"
+            :style="`transform: translateX(-${currentSlide * 25}%); transition: ${useTransition ? 'transform 0.9s cubic-bezier(0.25, 0.46, 0.45, 0.94)' : 'none'};`"
+        >
+            <div class="hero-slide">
+                <img src="{{ asset('images/banners/hero-slide-1.jpg') }}?v=hd" alt="Fervent Apparel - Editorial Collection 1" loading="eager" decoding="sync">
+            </div>
+            <div class="hero-slide">
+                <img src="{{ asset('images/banners/hero-slide-2.jpg') }}?v=hd" alt="Fervent Apparel - Winter Collection 2" loading="eager" decoding="sync">
+            </div>
+            <div class="hero-slide">
+                <img src="{{ asset('images/banners/hero-slide-3.jpg') }}?v=hd" alt="Fervent Apparel - Urban Newsstand Editorial 3" loading="eager" decoding="sync">
+            </div>
+            {{-- Clone slide pertama untuk transisi berputar mulus tanpa mundur --}}
+            <div class="hero-slide" aria-hidden="true">
+                <img src="{{ asset('images/banners/hero-slide-1.jpg') }}?v=hd" alt="" loading="lazy" decoding="sync">
+            </div>
+        </div>
+
         <div class="hero-content">
-            <p>Autumn / Winter 2025 Collection</p>
-            <h1>Redefine Your Elegance</h1>
             <a href="#new-release" class="hero-btn">
                 <span>Discover Now</span>
             </a>
+        </div>
+
+        <div class="hero-dots" aria-label="Navigasi Slide Banner">
+            <template x-for="dotIdx in [0, 1, 2]" :key="dotIdx">
+                <button
+                    type="button"
+                    class="hero-dot"
+                    :class="{ 'active': (currentSlide % 3) === dotIdx }"
+                    @click="goTo(dotIdx)"
+                    :aria-label="'Slide ' + (dotIdx + 1)"
+                ></button>
+            </template>
         </div>
     </section>
 
@@ -482,7 +580,7 @@
 
             <div class="brand-slider-track" :style="'transform: translateX(-' + (currentIndex * slideWidth) + 'px)'">
                 {{-- Slide 1 --}}
-                <div class="brand-slide">
+                <a href="{{ route('products.show', 'structured-azure-wrap-blazer-1') }}" class="brand-slide block">
                     <img src="{{ asset('images/products/blazer-navy.jpg') }}" alt="Navy Tailored Blazer" loading="lazy">
                     <div class="brand-slide-overlay"></div>
                     <div class="brand-slide-info">
@@ -490,10 +588,10 @@
                         <h3 class="text-lg font-bold">Navy Tailored Blazer</h3>
                         <p class="text-sm mt-1 opacity-80">Rp 1.299.000</p>
                     </div>
-                </div>
+                </a>
 
                 {{-- Slide 2 --}}
-                <div class="brand-slide">
+                <a href="{{ route('products.show', 'draped-poplin-midi-dress-2') }}" class="brand-slide block">
                     <img src="{{ asset('images/products/dress-cream.jpg') }}" alt="Cream Silk Maxi Dress" loading="lazy">
                     <div class="brand-slide-overlay"></div>
                     <div class="brand-slide-info">
@@ -501,10 +599,10 @@
                         <h3 class="text-lg font-bold">Cream Silk Maxi Dress</h3>
                         <p class="text-sm mt-1 opacity-80">Rp 1.899.000</p>
                     </div>
-                </div>
+                </a>
 
                 {{-- Slide 3 --}}
-                <div class="brand-slide">
+                <a href="{{ route('products.show', 'blazer-structured-modern-fit-12') }}" class="brand-slide block">
                     <img src="{{ asset('images/products/suit-charcoal.jpg') }}" alt="Charcoal Modern Suit" loading="lazy">
                     <div class="brand-slide-overlay"></div>
                     <div class="brand-slide-info">
@@ -512,10 +610,10 @@
                         <h3 class="text-lg font-bold">Charcoal Modern Suit</h3>
                         <p class="text-sm mt-1 opacity-80">Rp 2.499.000</p>
                     </div>
-                </div>
+                </a>
 
                 {{-- Slide 4 --}}
-                <div class="brand-slide">
+                <a href="{{ route('products.show', 'tailored-wool-trench-coat-7') }}" class="brand-slide block">
                     <img src="{{ asset('images/products/coat-camel.jpg') }}" alt="Camel Wool Overcoat" loading="lazy">
                     <div class="brand-slide-overlay"></div>
                     <div class="brand-slide-info">
@@ -523,10 +621,10 @@
                         <h3 class="text-lg font-bold">Camel Wool Overcoat</h3>
                         <p class="text-sm mt-1 opacity-80">Rp 1.799.000</p>
                     </div>
-                </div>
+                </a>
 
                 {{-- Slide 5 --}}
-                <div class="brand-slide">
+                <a href="{{ route('products.show', 'coastal-breeze-knit-top-6') }}" class="brand-slide block">
                     <img src="{{ asset('images/products/blouse-rose.jpg') }}" alt="Rose Satin Blouse" loading="lazy">
                     <div class="brand-slide-overlay"></div>
                     <div class="brand-slide-info">
@@ -534,10 +632,10 @@
                         <h3 class="text-lg font-bold">Rose Satin Blouse</h3>
                         <p class="text-sm mt-1 opacity-80">Rp 749.000</p>
                     </div>
-                </div>
+                </a>
 
                 {{-- Slide 6 (repeat untuk continuous feel) --}}
-                <div class="brand-slide">
+                <a href="{{ route('products.show', 'structured-azure-wrap-blazer-1') }}" class="brand-slide block">
                     <img src="{{ asset('images/products/blazer-navy.jpg') }}" alt="Structured Power Blazer" loading="lazy">
                     <div class="brand-slide-overlay"></div>
                     <div class="brand-slide-info">
@@ -545,10 +643,10 @@
                         <h3 class="text-lg font-bold">Structured Power Blazer</h3>
                         <p class="text-sm mt-1 opacity-80">Rp 1.499.000</p>
                     </div>
-                </div>
+                </a>
 
                 {{-- Slide 7 --}}
-                <div class="brand-slide">
+                <a href="{{ route('products.show', 'midnight-velvet-evening-gown-5') }}" class="brand-slide block">
                     <img src="{{ asset('images/products/dress-cream.jpg') }}" alt="Ivory Evening Gown" loading="lazy">
                     <div class="brand-slide-overlay"></div>
                     <div class="brand-slide-info">
@@ -556,10 +654,10 @@
                         <h3 class="text-lg font-bold">Ivory Evening Gown</h3>
                         <p class="text-sm mt-1 opacity-80">Rp 2.299.000</p>
                     </div>
-                </div>
+                </a>
 
                 {{-- Slide 8 --}}
-                <div class="brand-slide">
+                <a href="{{ route('products.show', 'blazer-structured-modern-fit-12') }}" class="brand-slide block">
                     <img src="{{ asset('images/products/suit-charcoal.jpg') }}" alt="Slim Fit Tuxedo" loading="lazy">
                     <div class="brand-slide-overlay"></div>
                     <div class="brand-slide-info">
@@ -567,7 +665,7 @@
                         <h3 class="text-lg font-bold">Slim Fit Tuxedo Set</h3>
                         <p class="text-sm mt-1 opacity-80">Rp 3.199.000</p>
                     </div>
-                </div>
+                </a>
             </div>
 
             {{-- Dot Indicators --}}
@@ -583,32 +681,80 @@
         </div>
     </section>
 
-    {{-- ===== NEW RELEASE SECTION ===== --}}
+    {{-- ===== NEW RELEASE SECTION (10 PRODUK PALING BARU DITAMBAHKAN) ===== --}}
     <section class="bg-slate-50 py-16 px-4 sm:px-6 lg:px-8 fade-in-up" id="new-release">
         <div class="max-w-7xl mx-auto">
             <div class="section-heading">
-                <p>Just Dropped</p>
+                <p>Just Dropped • 10 Produk Terbaru</p>
                 <h2>New Release</h2>
                 <div class="divider"></div>
             </div>
 
-            <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 md:gap-6">
+            <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4 md:gap-5">
+                @if(!empty($newReleaseProducts))
+                    @foreach($newReleaseProducts as $nrProduct)
+                        <div class="product-card" x-data="{ get wishlisted() { return Array.isArray(favoriteIds) && favoriteIds.includes({{ (int) $nrProduct['id'] }}); } }">
+                            <div class="product-card-img">
+                                @if(!empty($nrProduct['discount']))
+                                    <span class="product-badge badge-sale">-{{ $nrProduct['discount'] }}%</span>
+                                @else
+                                    <span class="product-badge badge-new">{{ $nrProduct['badge'] ?? 'New' }}</span>
+                                @endif
+                                <button type="button" @click="toggleFavorite({{ (int) $nrProduct['id'] }})" class="wishlist-btn" :class="wishlisted ? '!bg-red-50 !text-[#DC2626]' : ''" title="Tambah ke Favorit">
+                                    <svg class="w-4 h-4" :fill="wishlisted ? '#DC2626' : 'none'" :stroke="wishlisted ? '#DC2626' : '#1B2A4A'" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"/></svg>
+                                </button>
+                                <a href="{{ route('products.show', $nrProduct['slug']) }}">
+                                    <img src="{{ $nrProduct['image'] }}" alt="{{ $nrProduct['name'] }}" loading="lazy">
+                                </a>
+                                <div class="quick-actions">
+                                    <button type="button" onclick="quickAddToCart({{ (int) $nrProduct['id'] }}, '{{ addslashes($nrProduct['name']) }}')" class="quick-action-btn">+ Keranjang</button>
+                                    <a href="{{ route('products.show', $nrProduct['slug']) }}" class="quick-action-btn text-center leading-normal">Lihat</a>
+                                </div>
+                            </div>
+                            <div class="product-card-body">
+                                <p class="text-xs text-slate-400 font-semibold tracking-wider uppercase mb-1 truncate">{{ $nrProduct['category'] }}</p>
+                                <a href="{{ route('products.show', $nrProduct['slug']) }}" class="hover:text-[#2563EB] transition">
+                                    <h3 class="text-sm font-bold text-[#1B2A4A] leading-snug mb-1 line-clamp-1">{{ $nrProduct['name'] }}</h3>
+                                </a>
+                                <div class="flex items-center gap-2">
+                                    <span class="text-sm font-bold {{ !empty($nrProduct['discount']) ? 'text-[#DC2626]' : 'text-[#1B2A4A]' }}">
+                                        Rp {{ number_format($nrProduct['price'], 0, ',', '.') }}
+                                    </span>
+                                    @if(!empty($nrProduct['originalPrice']))
+                                        <span class="text-xs text-slate-400 line-through">
+                                            Rp {{ number_format($nrProduct['originalPrice'], 0, ',', '.') }}
+                                        </span>
+                                    @endif
+                                </div>
+                                <div class="flex items-center gap-1 mt-2">
+                                    @foreach(array_slice($nrProduct['colors'] ?? ['#1B2A4A'], 0, 4) as $hex)
+                                        <div class="w-4 h-4 rounded-full border-2 border-slate-200 cursor-pointer" style="background-color: {{ $hex }};" title="{{ $hex }}"></div>
+                                    @endforeach
+                                </div>
+                            </div>
+                        </div>
+                    @endforeach
+                @else
                 {{-- Product 1 --}}
-                <div class="product-card">
+                <div class="product-card" x-data="{ wishlisted: false }">
                     <div class="product-card-img">
                         <span class="product-badge badge-new">New</span>
-                        <button class="wishlist-btn" title="Tambah ke Favorit">
-                            <svg class="w-4 h-4" fill="none" stroke="#1B2A4A" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"/></svg>
+                        <button type="button" @click="wishlisted = !wishlisted" class="wishlist-btn" :class="wishlisted ? '!bg-red-50 !text-[#DC2626]' : ''" title="Tambah ke Favorit">
+                            <svg class="w-4 h-4" :fill="wishlisted ? '#DC2626' : 'none'" :stroke="wishlisted ? '#DC2626' : '#1B2A4A'" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"/></svg>
                         </button>
-                        <img src="{{ asset('images/products/blazer-navy.jpg') }}" alt="Navy Tailored Blazer" loading="lazy">
+                        <a href="{{ route('products.show', 'structured-azure-wrap-blazer-1') }}">
+                            <img src="{{ asset('images/products/blazer-navy.jpg') }}" alt="Navy Tailored Blazer" loading="lazy">
+                        </a>
                         <div class="quick-actions">
-                            <button class="quick-action-btn">+ Keranjang</button>
-                            <button class="quick-action-btn">Lihat</button>
+                            <button type="button" onclick="quickAddToCart(1, 'Navy Tailored Blazer Premium')" class="quick-action-btn">+ Keranjang</button>
+                            <a href="{{ route('products.show', 'structured-azure-wrap-blazer-1') }}" class="quick-action-btn text-center leading-normal">Lihat</a>
                         </div>
                     </div>
                     <div class="product-card-body">
                         <p class="text-xs text-slate-400 font-semibold tracking-wider uppercase mb-1">Women's Blazer</p>
-                        <h3 class="text-sm font-bold text-[#1B2A4A] leading-snug mb-1">Navy Tailored Blazer Premium</h3>
+                        <a href="{{ route('products.show', 'structured-azure-wrap-blazer-1') }}" class="hover:text-[#2563EB] transition">
+                            <h3 class="text-sm font-bold text-[#1B2A4A] leading-snug mb-1">Navy Tailored Blazer Premium</h3>
+                        </a>
                         <div class="flex items-center gap-2">
                             <span class="text-sm font-bold text-[#1B2A4A]">Rp 1.299.000</span>
                         </div>
@@ -621,21 +767,25 @@
                 </div>
 
                 {{-- Product 2 --}}
-                <div class="product-card">
+                <div class="product-card" x-data="{ wishlisted: false }">
                     <div class="product-card-img">
                         <span class="product-badge badge-new">New</span>
-                        <button class="wishlist-btn" title="Tambah ke Favorit">
-                            <svg class="w-4 h-4" fill="none" stroke="#1B2A4A" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"/></svg>
+                        <button type="button" @click="wishlisted = !wishlisted" class="wishlist-btn" :class="wishlisted ? '!bg-red-50 !text-[#DC2626]' : ''" title="Tambah ke Favorit">
+                            <svg class="w-4 h-4" :fill="wishlisted ? '#DC2626' : 'none'" :stroke="wishlisted ? '#DC2626' : '#1B2A4A'" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"/></svg>
                         </button>
-                        <img src="{{ asset('images/products/dress-cream.jpg') }}" alt="Cream Silk Maxi Dress" loading="lazy">
+                        <a href="{{ route('products.show', 'draped-poplin-midi-dress-2') }}">
+                            <img src="{{ asset('images/products/dress-cream.jpg') }}" alt="Cream Silk Maxi Dress" loading="lazy">
+                        </a>
                         <div class="quick-actions">
-                            <button class="quick-action-btn">+ Keranjang</button>
-                            <button class="quick-action-btn">Lihat</button>
+                            <button type="button" onclick="quickAddToCart(2, 'Cream Silk Flowing Dress')" class="quick-action-btn">+ Keranjang</button>
+                            <a href="{{ route('products.show', 'draped-poplin-midi-dress-2') }}" class="quick-action-btn text-center leading-normal">Lihat</a>
                         </div>
                     </div>
                     <div class="product-card-body">
                         <p class="text-xs text-slate-400 font-semibold tracking-wider uppercase mb-1">Dresses</p>
-                        <h3 class="text-sm font-bold text-[#1B2A4A] leading-snug mb-1">Cream Silk Flowing Dress</h3>
+                        <a href="{{ route('products.show', 'draped-poplin-midi-dress-2') }}" class="hover:text-[#2563EB] transition">
+                            <h3 class="text-sm font-bold text-[#1B2A4A] leading-snug mb-1">Cream Silk Flowing Dress</h3>
+                        </a>
                         <div class="flex items-center gap-2">
                             <span class="text-sm font-bold text-[#1B2A4A]">Rp 1.899.000</span>
                         </div>
@@ -647,21 +797,25 @@
                 </div>
 
                 {{-- Product 3 --}}
-                <div class="product-card">
+                <div class="product-card" x-data="{ wishlisted: false }">
                     <div class="product-card-img">
                         <span class="product-badge badge-new">New</span>
-                        <button class="wishlist-btn" title="Tambah ke Favorit">
-                            <svg class="w-4 h-4" fill="none" stroke="#1B2A4A" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"/></svg>
+                        <button type="button" @click="wishlisted = !wishlisted" class="wishlist-btn" :class="wishlisted ? '!bg-red-50 !text-[#DC2626]' : ''" title="Tambah ke Favorit">
+                            <svg class="w-4 h-4" :fill="wishlisted ? '#DC2626' : 'none'" :stroke="wishlisted ? '#DC2626' : '#1B2A4A'" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"/></svg>
                         </button>
-                        <img src="{{ asset('images/products/coat-camel.jpg') }}" alt="Camel Wool Overcoat" loading="lazy">
+                        <a href="{{ route('products.show', 'tailored-wool-trench-coat-7') }}">
+                            <img src="{{ asset('images/products/coat-camel.jpg') }}" alt="Camel Wool Overcoat" loading="lazy">
+                        </a>
                         <div class="quick-actions">
-                            <button class="quick-action-btn">+ Keranjang</button>
-                            <button class="quick-action-btn">Lihat</button>
+                            <button type="button" onclick="quickAddToCart(7, 'Camel Premium Wool Coat')" class="quick-action-btn">+ Keranjang</button>
+                            <a href="{{ route('products.show', 'tailored-wool-trench-coat-7') }}" class="quick-action-btn text-center leading-normal">Lihat</a>
                         </div>
                     </div>
                     <div class="product-card-body">
                         <p class="text-xs text-slate-400 font-semibold tracking-wider uppercase mb-1">Outerwear</p>
-                        <h3 class="text-sm font-bold text-[#1B2A4A] leading-snug mb-1">Camel Premium Wool Coat</h3>
+                        <a href="{{ route('products.show', 'tailored-wool-trench-coat-7') }}" class="hover:text-[#2563EB] transition">
+                            <h3 class="text-sm font-bold text-[#1B2A4A] leading-snug mb-1">Camel Premium Wool Coat</h3>
+                        </a>
                         <div class="flex items-center gap-2">
                             <span class="text-sm font-bold text-[#1B2A4A]">Rp 1.799.000</span>
                         </div>
@@ -673,21 +827,25 @@
                 </div>
 
                 {{-- Product 4 --}}
-                <div class="product-card">
+                <div class="product-card" x-data="{ wishlisted: false }">
                     <div class="product-card-img">
                         <span class="product-badge badge-sale">-30%</span>
-                        <button class="wishlist-btn" title="Tambah ke Favorit">
-                            <svg class="w-4 h-4" fill="none" stroke="#1B2A4A" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"/></svg>
+                        <button type="button" @click="wishlisted = !wishlisted" class="wishlist-btn" :class="wishlisted ? '!bg-red-50 !text-[#DC2626]' : ''" title="Tambah ke Favorit">
+                            <svg class="w-4 h-4" :fill="wishlisted ? '#DC2626' : 'none'" :stroke="wishlisted ? '#DC2626' : '#1B2A4A'" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"/></svg>
                         </button>
-                        <img src="{{ asset('images/products/blouse-rose.jpg') }}" alt="Rose Satin Blouse" loading="lazy">
+                        <a href="{{ route('products.show', 'coastal-breeze-knit-top-6') }}">
+                            <img src="{{ asset('images/products/blouse-rose.jpg') }}" alt="Rose Satin Blouse" loading="lazy">
+                        </a>
                         <div class="quick-actions">
-                            <button class="quick-action-btn">+ Keranjang</button>
-                            <button class="quick-action-btn">Lihat</button>
+                            <button type="button" onclick="quickAddToCart(6, 'Rose Satin Luxe Blouse')" class="quick-action-btn">+ Keranjang</button>
+                            <a href="{{ route('products.show', 'coastal-breeze-knit-top-6') }}" class="quick-action-btn text-center leading-normal">Lihat</a>
                         </div>
                     </div>
                     <div class="product-card-body">
                         <p class="text-xs text-slate-400 font-semibold tracking-wider uppercase mb-1">Tops & Blouses</p>
-                        <h3 class="text-sm font-bold text-[#1B2A4A] leading-snug mb-1">Rose Satin Luxe Blouse</h3>
+                        <a href="{{ route('products.show', 'coastal-breeze-knit-top-6') }}" class="hover:text-[#2563EB] transition">
+                            <h3 class="text-sm font-bold text-[#1B2A4A] leading-snug mb-1">Rose Satin Luxe Blouse</h3>
+                        </a>
                         <div class="flex items-center gap-2">
                             <span class="text-sm font-bold text-[#DC2626]">Rp 524.000</span>
                             <span class="text-xs text-slate-400 line-through">Rp 749.000</span>
@@ -699,12 +857,13 @@
                         </div>
                     </div>
                 </div>
+                @endif
             </div>
 
             {{-- View All Button --}}
             <div class="text-center mt-10">
-                <a href="{{ route('products.index') }}" class="inline-block px-10 py-3.5 bg-[#1B2A4A] text-white text-xs font-bold tracking-[0.2em] uppercase rounded-lg hover:bg-[#243B66] transition-all duration-300 hover:shadow-lg hover:shadow-navy-800/20 hover:-translate-y-0.5">
-                    Lihat Semua Produk Baru
+                <a href="{{ route('new-release.index') }}" class="inline-block px-10 py-3.5 bg-[#1B2A4A] text-white text-xs font-bold tracking-[0.2em] uppercase rounded-lg hover:bg-[#243B66] transition-all duration-300 hover:shadow-lg hover:shadow-navy-800/20 hover:-translate-y-0.5">
+                    Lihat Semua 10 Produk Terbaru
                 </a>
             </div>
         </div>
@@ -720,7 +879,7 @@
 
         <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {{-- Collection 1: Women --}}
-            <div class="collection-card lg:col-span-2 lg:row-span-2" style="aspect-ratio: auto; min-height: 500px;">
+            <a href="{{ route('products.index', ['category' => 'women']) }}" class="collection-card block lg:col-span-2 lg:row-span-2 min-h-[260px] sm:min-h-[340px] lg:min-h-[500px]" style="aspect-ratio: auto;">
                 <img src="{{ asset('images/products/dress-cream.jpg') }}" alt="Women's Collection">
                 <div class="collection-card-overlay"></div>
                 <div class="collection-card-content">
@@ -731,10 +890,10 @@
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 8l4 4m0 0l-4 4m4-4H3"/></svg>
                     </div>
                 </div>
-            </div>
+            </a>
 
             {{-- Collection 2: Men --}}
-            <div class="collection-card">
+            <a href="{{ route('men.index') }}" class="collection-card block">
                 <img src="{{ asset('images/products/suit-charcoal.jpg') }}" alt="Men's Collection">
                 <div class="collection-card-overlay"></div>
                 <div class="collection-card-content">
@@ -745,10 +904,10 @@
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 8l4 4m0 0l-4 4m4-4H3"/></svg>
                     </div>
                 </div>
-            </div>
+            </a>
 
             {{-- Collection 3: Outerwear --}}
-            <div class="collection-card">
+            <a href="{{ route('products.index', ['category' => 'outerwear']) }}" class="collection-card block">
                 <img src="{{ asset('images/products/coat-camel.jpg') }}" alt="Outerwear & Coats">
                 <div class="collection-card-overlay"></div>
                 <div class="collection-card-content">
@@ -759,13 +918,13 @@
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 8l4 4m0 0l-4 4m4-4H3"/></svg>
                     </div>
                 </div>
-            </div>
+            </a>
         </div>
 
         {{-- Bottom Row: 3 smaller collections --}}
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-6 mt-6">
+        <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4 sm:gap-6 mt-6">
             {{-- Blazers --}}
-            <div class="collection-card" style="aspect-ratio: 1/1;">
+            <a href="{{ route('products.index', ['q' => 'Blazer']) }}" class="collection-card block" style="aspect-ratio: 1/1;">
                 <img src="{{ asset('images/products/blazer-navy.jpg') }}" alt="Blazers & Suits">
                 <div class="collection-card-overlay"></div>
                 <div class="collection-card-content">
@@ -776,10 +935,10 @@
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 8l4 4m0 0l-4 4m4-4H3"/></svg>
                     </div>
                 </div>
-            </div>
+            </a>
 
             {{-- Tops & Blouses --}}
-            <div class="collection-card" style="aspect-ratio: 1/1;">
+            <a href="{{ route('products.index', ['category' => 'tops']) }}" class="collection-card block" style="aspect-ratio: 1/1;">
                 <img src="{{ asset('images/products/blouse-rose.jpg') }}" alt="Tops & Blouses">
                 <div class="collection-card-overlay"></div>
                 <div class="collection-card-content">
@@ -790,10 +949,10 @@
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 8l4 4m0 0l-4 4m4-4H3"/></svg>
                     </div>
                 </div>
-            </div>
+            </a>
 
             {{-- Dresses --}}
-            <div class="collection-card" style="aspect-ratio: 1/1;">
+            <a href="{{ route('products.index', ['category' => 'dresses']) }}" class="collection-card block" style="aspect-ratio: 1/1;">
                 <img src="{{ asset('images/products/dress-cream.jpg') }}" alt="Dresses & Gowns">
                 <div class="collection-card-overlay"></div>
                 <div class="collection-card-content">
@@ -804,7 +963,7 @@
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 8l4 4m0 0l-4 4m4-4H3"/></svg>
                     </div>
                 </div>
-            </div>
+            </a>
         </div>
     </section>
 
@@ -830,6 +989,56 @@
 
 @push('scripts')
 <script>
+    // [PRESENTASI & LIVE CODING - HERO AUTO-SLIDER] Geser otomatis setiap 3500ms; clone slide ke-1 bikin loop mulus searah
+    function heroSlider() {
+        return {
+            currentSlide: 0,
+            totalRealSlides: 3,
+            useTransition: true,
+            isResetting: false,
+            timer: null,
+
+            init() {
+                this.startAutoSlide();
+            },
+
+            startAutoSlide() {
+                if (this.timer) clearInterval(this.timer);
+                // [LIVE CODING] Ubah angka 3500 (milidetik) jika diminta mempercepat/memperlambat geser banner
+                this.timer = setInterval(() => {
+                    this.next();
+                }, 3500);
+            },
+
+            next() {
+                if (this.isResetting) return;
+                this.useTransition = true;
+                this.currentSlide++;
+
+                if (this.currentSlide === this.totalRealSlides) {
+                    this.isResetting = true;
+                    setTimeout(() => {
+                        this.useTransition = false;
+                        this.currentSlide = 0;
+                        requestAnimationFrame(() => {
+                            requestAnimationFrame(() => {
+                                this.useTransition = true;
+                                this.isResetting = false;
+                            });
+                        });
+                    }, 920);
+                }
+            },
+
+            goTo(index) {
+                this.isResetting = false;
+                this.useTransition = true;
+                this.currentSlide = index;
+                this.startAutoSlide();
+            }
+        };
+    }
+
     // ===== Brand Slider Logic =====
     function brandSlider() {
         return {
@@ -901,5 +1110,73 @@
 
         fadeEls.forEach(el => observer.observe(el));
     });
+
+    // [PRESENTASI - AJAX CART] Tambah produk ke keranjang via fetch + CSRF; redirect ke login jika HTTP 401
+    async function quickAddToCart(productId, productName) {
+        try {
+            const res = await fetch('{{ route('cart.add') }}', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRF-TOKEN': '{{ csrf_token() }}',
+                    'Accept': 'application/json'
+                },
+                body: JSON.stringify({
+                    produk_id: productId,
+                    quantity: 1
+                })
+            });
+
+            if (res.status === 401) {
+                window.location.href = '{{ route('login') }}';
+                return;
+            }
+
+            const json = await res.json();
+
+            if (res.ok && json.status === 'success') {
+                window.dispatchEvent(new CustomEvent('cart-updated'));
+                showHomeToast('✓ ' + (json.message || `'${productName}' berhasil ditambahkan ke keranjang belanja!`));
+                const badge = document.querySelector('header [x-text="cartCount"]');
+                if (badge && json.cart_count) {
+                    badge.textContent = json.cart_count;
+                    badge.style.display = 'flex';
+                }
+            } else {
+                showHomeToast(json.message || 'Gagal menambahkan produk ke keranjang.');
+            }
+        } catch (err) {
+            showHomeToast('Terjadi kendala jaringan.');
+        }
+    }
+
+    function showHomeToast(msg) {
+        let toast = document.getElementById('home-floating-toast');
+        if (!toast) {
+            toast = document.createElement('div');
+            toast.id = 'home-floating-toast';
+            toast.className = 'fixed bottom-20 md:bottom-8 right-4 md:right-8 z-50 bg-[#1B2A4A] text-white px-5 py-3.5 rounded-2xl shadow-2xl flex items-center gap-3 border border-slate-700 max-w-md transition-all duration-300';
+            document.body.appendChild(toast);
+        }
+        const iconSpan = document.createElement('span');
+        iconSpan.className = 'w-6 h-6 rounded-full bg-emerald-500/20 text-emerald-400 flex items-center justify-center font-bold text-xs shrink-0';
+        iconSpan.textContent = '✓';
+
+        const msgSpan = document.createElement('span');
+        msgSpan.className = 'text-xs md:text-sm font-semibold tracking-wide flex-1';
+        msgSpan.textContent = msg;
+
+        toast.textContent = '';
+        toast.appendChild(iconSpan);
+        toast.appendChild(msgSpan);
+        toast.style.display = 'flex';
+        toast.style.opacity = '1';
+        toast.style.transform = 'translateY(0)';
+        setTimeout(() => {
+            toast.style.opacity = '0';
+            toast.style.transform = 'translateY(10px)';
+            setTimeout(() => { toast.style.display = 'none'; }, 300);
+        }, 3500);
+    }
 </script>
 @endpush

@@ -9,6 +9,10 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
 
+<!-- Leaflet.js (Interactive Maps for Address Pinpoint) -->
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+
 <!-- Alpine.js -->
 <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
 
@@ -45,6 +49,14 @@
                         brandGreen: {
                             DEFAULT: '#059669',
                         }
+                    },
+                    aspectRatio: {
+                        '3/4': '3 / 4',
+                        '4/3': '4 / 3',
+                    },
+                    boxShadow: {
+                        'xs': '0 1px 2px 0 rgba(0, 0, 0, 0.05)',
+                        '2xs': '0 1px 1px 0 rgba(0, 0, 0, 0.05)',
                     }
                 }
             }
@@ -79,5 +91,40 @@
         border: 2px solid #ffffff;
         box-shadow: 0 1px 3px rgba(0,0,0,0.3);
     }
+    /* Cegah tombol ekstensi browser Try-On eksternal menumpuk di kartu katalog */
+    anywear-button,
+    [data-anywear],
+    [class*="anywear-btn"],
+    [class*="anywear-tryon"],
+    [id*="anywear"]:not(#anywear-local-widget):not(#anywear-local-widget *) {
+        display: none !important;
+        visibility: hidden !important;
+        pointer-events: none !important;
+    }
 </style>
+<script>
+    (function () {
+        function hideExtensionTryOnButtons() {
+            document.querySelectorAll('button, a, div, span').forEach(function (el) {
+                if (el.closest('#anywear-local-widget') || el.hasAttribute('data-fervent-tryon')) return;
+                if (el.children.length <= 2) {
+                    const txt = (el.textContent || '').replace(/\s+/g, ' ').trim();
+                    if (txt === 'Try On' || txt === '✨ Try On') {
+                        el.style.setProperty('display', 'none', 'important');
+                    }
+                }
+            });
+        }
+        document.addEventListener('DOMContentLoaded', function () {
+            hideExtensionTryOnButtons();
+            if (typeof MutationObserver !== 'undefined' && document.body) {
+                new MutationObserver(hideExtensionTryOnButtons).observe(document.body, {
+                    childList: true,
+                    subtree: true
+                });
+            }
+        });
+    })();
+</script>
 @stack('styles')
+@stack('head')
