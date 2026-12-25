@@ -136,7 +136,7 @@ Route::middleware(['auth', 'admin'])->group(function () {
 |--------------------------------------------------------------------------
 */
 Route::middleware(['auth', 'admin'])->prefix('admin')->group(function () {
-Route::get('/', [ProdukController::class, 'dashboard']);
+    Route::get('/', [ProdukController::class, 'dashboard'])->name('admin.dashboard');
 
     // Manajemen Produk & Diskon
     Route::resource('products', ProdukController::class)->names([
