@@ -39,17 +39,24 @@
             <div class="relative z-10 flex flex-col lg:flex-row items-center justify-between gap-8">
                 {{-- Left Content --}}
                 <div class="text-center lg:text-left space-y-3 max-w-2xl">
-                    <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-red-600 text-white text-xs font-black tracking-widest uppercase shadow-md animate-pulse">
+                    <div
+                        class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-white text-xs font-black tracking-widest uppercase shadow-md"
+                        :class="{
+                            'bg-red-600 animate-pulse': saleStatus === 'active',
+                            'bg-amber-600': saleStatus === 'upcoming',
+                            'bg-slate-700': saleStatus === 'ended' || saleStatus === 'inactive'
+                        }"
+                    >
                         <svg class="w-4 h-4 fill-current text-white" viewBox="0 0 20 20">
                             <path d="M11.3 1.046A1 1 0 0112 2v5h4a1 1 0 01.82 1.573l-7 10A1 1 0 018 18v-5H4a1 1 0 01-.82-1.573l7-10a1 1 0 011.12-.38z"/>
                         </svg>
-                        <span>SEDANG BERLANGSUNG • FLASH SALE</span>
+                        <span x-text="statusBadgeLabel">{{ ($flashSaleSession['status'] ?? 'active') === 'upcoming' ? 'SEGERA DIMULAI • FLASH SALE' : (($flashSaleSession['status'] ?? 'active') === 'ended' ? 'SESI BERAKHIR • FLASH SALE' : (($flashSaleSession['status'] ?? 'active') === 'inactive' ? 'DIJEDA ADMIN • FLASH SALE' : 'SEDANG BERLANGSUNG • FLASH SALE')) }}</span>
                     </div>
 
                     <h1 class="text-2xl sm:text-4xl lg:text-5xl font-black tracking-tight leading-tight uppercase font-serif text-white">
-                        SUPER FLASH SALE <br class="hidden sm:inline">
+                        {{ $flashSaleSession['title'] ?? 'SUPER FLASH SALE' }} <br class="hidden sm:inline">
                         <span class="block mt-1 font-black text-amber-300" style="color: #FCD34D !important; text-shadow: 0 2px 10px rgba(0,0,0,0.6);">
-                            DISKON 
+                            DISKON HINGGA 60%
                         </span>
                     </h1>
 
@@ -88,23 +95,36 @@
                     </div>
                 </div>
 
-                {{-- Right: REAL-TIME COUNTDOWN TIMER (Jam, Menit, Detik) --}}
+                {{-- Right: REAL-TIME COUNTDOWN TIMER (Hari, Jam, Menit, Detik) --}}
                 <div
                     class="w-full lg:w-auto border border-white/20 rounded-2xl p-5 sm:p-6 text-center shadow-2xl"
                     style="background: rgba(11, 20, 42, 0.95) !important;"
                 >
                     <p class="text-[11px] font-extrabold uppercase tracking-widest text-amber-300 mb-3 flex items-center justify-center gap-1.5" style="color: #FCD34D !important;">
-                        <svg class="w-4 h-4 animate-spin text-amber-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <svg class="w-4 h-4 text-amber-300" :class="saleStatus === 'active' || saleStatus === 'upcoming' ? 'animate-spin' : ''" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
                             <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path>
                         </svg>
-                        BERAKHIR DALAM WAKTU REAL-TIME:
+                        <span x-text="countdownHeading">{{ ($flashSaleSession['status'] ?? 'active') === 'upcoming' ? 'DIMULAI DALAM WAKTU REAL-TIME:' : (($flashSaleSession['status'] ?? 'active') === 'ended' ? 'SESI FLASH SALE TELAH BERAKHIR' : (($flashSaleSession['status'] ?? 'active') === 'inactive' ? 'FLASH SALE SEDANG DIJEDA' : 'BERAKHIR DALAM WAKTU REAL-TIME:')) }}</span>
                     </p>
 
                     <div class="flex items-center justify-center gap-2 sm:gap-3">
+                        {{-- Days (ditampilkan otomatis jika durasi >= 24 jam) --}}
+                        <template x-if="Number(days) > 0">
+                            <div class="flex items-center gap-2 sm:gap-3">
+                                <div class="flex flex-col items-center">
+                                    <div class="w-12 sm:w-16 h-12 sm:h-16 rounded-xl bg-black/70 border border-slate-700/80 flex items-center justify-center text-lg sm:text-2xl font-black text-white shadow-inner font-mono" x-text="days">
+                                        00
+                                    </div>
+                                    <span class="text-[9px] uppercase tracking-wider text-slate-300 mt-1 font-bold">Hari</span>
+                                </div>
+                                <span class="text-xl sm:text-2xl font-bold text-amber-400 -mt-4">:</span>
+                            </div>
+                        </template>
+
                         {{-- Hours --}}
                         <div class="flex flex-col items-center">
-                            <div class="w-14 sm:w-16 h-14 sm:h-16 rounded-xl bg-black/70 border border-slate-700/80 flex items-center justify-center text-xl sm:text-2xl font-black text-white shadow-inner font-mono" x-text="hours">
+                            <div class="w-12 sm:w-16 h-12 sm:h-16 rounded-xl bg-black/70 border border-slate-700/80 flex items-center justify-center text-lg sm:text-2xl font-black text-white shadow-inner font-mono" x-text="hours">
                                 06
                             </div>
                             <span class="text-[9px] uppercase tracking-wider text-slate-300 mt-1 font-bold">Jam</span>
@@ -114,7 +134,7 @@
 
                         {{-- Minutes --}}
                         <div class="flex flex-col items-center">
-                            <div class="w-14 sm:w-16 h-14 sm:h-16 rounded-xl bg-black/70 border border-slate-700/80 flex items-center justify-center text-xl sm:text-2xl font-black text-white shadow-inner font-mono" x-text="minutes">
+                            <div class="w-12 sm:w-16 h-12 sm:h-16 rounded-xl bg-black/70 border border-slate-700/80 flex items-center justify-center text-lg sm:text-2xl font-black text-white shadow-inner font-mono" x-text="minutes">
                                 42
                             </div>
                             <span class="text-[9px] uppercase tracking-wider text-slate-300 mt-1 font-bold">Menit</span>
@@ -124,15 +144,24 @@
 
                         {{-- Seconds --}}
                         <div class="flex flex-col items-center">
-                            <div class="w-14 sm:w-16 h-14 sm:h-16 rounded-xl bg-red-600 border border-red-500 flex items-center justify-center text-xl sm:text-2xl font-black text-white shadow-inner font-mono animate-pulse" x-text="seconds">
+                            <div class="w-12 sm:w-16 h-12 sm:h-16 rounded-xl bg-red-600 border border-red-500 flex items-center justify-center text-lg sm:text-2xl font-black text-white shadow-inner font-mono" :class="saleStatus === 'active' || saleStatus === 'upcoming' ? 'animate-pulse' : 'opacity-70'" x-text="seconds">
                                 18
                             </div>
                             <span class="text-[9px] uppercase tracking-wider text-red-300 mt-1 font-bold">Detik</span>
                         </div>
                     </div>
 
-                    <div class="mt-4 pt-3 border-t border-white/10 text-[10px] text-slate-300 font-medium">
-                        Sesi Flash Sale aktif • Stok otomatis diperbarui
+                    <div class="mt-4 pt-3 border-t border-white/10 text-[10px] text-slate-300 font-medium space-y-0.5">
+                        @if(!empty($flashSaleSession['start_label']) || !empty($flashSaleSession['end_label']))
+                            @if(!empty($flashSaleSession['start_label']))
+                                <p>Mulai: <span class="text-white font-semibold">{{ $flashSaleSession['start_label'] }}</span></p>
+                            @endif
+                            @if(!empty($flashSaleSession['end_label']))
+                                <p>Berakhir: <span class="text-amber-300 font-semibold">{{ $flashSaleSession['end_label'] }}</span></p>
+                            @endif
+                        @else
+                            <p>Sesi Flash Sale aktif • Stok otomatis diperbarui</p>
+                        @endif
                     </div>
                 </div>
             </div>
@@ -733,12 +762,32 @@ function salePage() {
         showToast: false,
         toastMessage: '',
         claimedVouchers: [],
+        saleStatus: @js($flashSaleSession['status'] ?? 'active'),
+        hasCustomSchedule: @js((bool) ($flashSaleSession['has_custom_schedule'] ?? false)),
+        targetTimestampMs: @js($flashSaleSession['target_timestamp_ms'] ?? null),
+        endTimestampMs: @js($flashSaleSession['end_timestamp_ms'] ?? null),
+        serverNowMs: @js($flashSaleSession['server_now_ms'] ?? null),
+        days: '00',
         hours: '06',
         minutes: '42',
         seconds: '18',
         countdownInterval: null,
         showTermsModal: false,
         selectedTermsVoucher: null,
+
+        get statusBadgeLabel() {
+            if (this.saleStatus === 'upcoming') return 'SEGERA DIMULAI • FLASH SALE';
+            if (this.saleStatus === 'ended') return 'SESI BERAKHIR • FLASH SALE';
+            if (this.saleStatus === 'inactive') return 'DIJEDA ADMIN • FLASH SALE';
+            return 'SEDANG BERLANGSUNG • FLASH SALE';
+        },
+
+        get countdownHeading() {
+            if (this.saleStatus === 'upcoming') return 'DIMULAI DALAM WAKTU REAL-TIME:';
+            if (this.saleStatus === 'ended') return 'SESI FLASH SALE TELAH BERAKHIR';
+            if (this.saleStatus === 'inactive') return 'FLASH SALE SEDANG DIJEDA';
+            return 'BERAKHIR DALAM WAKTU REAL-TIME:';
+        },
 
         scrollVouchers(direction) {
             const container = this.$refs.voucherContainer;
@@ -799,22 +848,49 @@ function salePage() {
         },
 
         startCountdown() {
-            // Target timer: 6 jam 42 menit 18 detik dari saat dibuka
-            let totalSeconds = (6 * 3600) + (42 * 60) + 18;
+            const setDigits = (secs) => {
+                const safeSecs = Math.max(0, secs);
+                const d = Math.floor(safeSecs / 86400);
+                const h = Math.floor((safeSecs % 86400) / 3600);
+                const m = Math.floor((safeSecs % 3600) / 60);
+                const s = safeSecs % 60;
 
-            const updateTimer = () => {
-                if (totalSeconds <= 0) {
-                    totalSeconds = 8 * 3600; // Reset ke sesi berikutnya
-                }
-
-                const h = Math.floor(totalSeconds / 3600);
-                const m = Math.floor((totalSeconds % 3600) / 60);
-                const s = totalSeconds % 60;
-
+                this.days = String(d).padStart(2, '0');
                 this.hours = String(h).padStart(2, '0');
                 this.minutes = String(m).padStart(2, '0');
                 this.seconds = String(s).padStart(2, '0');
+            };
 
+            if (this.saleStatus === 'inactive' || this.saleStatus === 'ended') {
+                setDigits(0);
+                return;
+            }
+
+            let totalSeconds = (this.targetTimestampMs && this.serverNowMs)
+                ? Math.max(0, Math.floor((this.targetTimestampMs - this.serverNowMs) / 1000))
+                : ((6 * 3600) + (42 * 60) + 18);
+
+            const updateTimer = () => {
+                if (totalSeconds <= 0) {
+                    if (this.hasCustomSchedule) {
+                        if (this.saleStatus === 'upcoming' && this.endTimestampMs && this.targetTimestampMs && this.endTimestampMs > this.targetTimestampMs) {
+                            this.saleStatus = 'active';
+                            totalSeconds = Math.max(0, Math.floor((this.endTimestampMs - this.targetTimestampMs) / 1000));
+                        } else {
+                            this.saleStatus = 'ended';
+                            setDigits(0);
+                            if (this.countdownInterval) {
+                                clearInterval(this.countdownInterval);
+                                this.countdownInterval = null;
+                            }
+                            return;
+                        }
+                    } else {
+                        totalSeconds = 8 * 3600;
+                    }
+                }
+
+                setDigits(totalSeconds);
                 totalSeconds--;
             };
 

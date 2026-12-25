@@ -21,6 +21,9 @@
             <a href="{{ route('admin.orders.index') }}" class="inline-flex items-center gap-2 bg-white hover:bg-slate-50 border border-slate-200 text-[#1B2A4A] text-xs font-bold uppercase tracking-wider px-4 py-2.5 rounded-xl transition">
                 Kelola Pesanan
             </a>
+            <a href="{{ route('admin.flash-sale.edit') }}" class="inline-flex items-center gap-2 bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-800 text-xs font-bold uppercase tracking-wider px-4 py-2.5 rounded-xl transition">
+                Atur Flash Sale
+            </a>
             <a href="{{ route('admin.settings.index') }}" class="inline-flex items-center gap-2 bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 text-xs font-bold uppercase tracking-wider px-4 py-2.5 rounded-xl transition">
                 Pengaturan Toko
             </a>
