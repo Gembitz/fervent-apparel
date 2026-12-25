@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 550" width="500" height="550">
+  <defs>
+    <filter id="coatShadow" x="-10%" y="-10%" width="125%" height="125%">
+      <feDropShadow dx="0" dy="14" stdDeviation="16" flood-color="#000000" flood-opacity="0.42"/>
+    </filter>
+
+    <linearGradient id="camelCoat" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#D97706"/>
+      <stop offset="50%" stop-color="#B45309"/>
+      <stop offset="100%" stop-color="#92400E"/>
+    </linearGradient>
+  </defs>
+
+  <g filter="url(#coatShadow)">
+    <!-- Main Trench Coat Silhouette -->
+    <path d="
+      M 175,38
+      C 135,45 80,68 45,95
+      L 5,235
+      C 2,248 10,260 23,262
+      L 70,270
+      C 82,272 93,264 96,252
+      L 115,205
+      C 116,220 114,350 105,530
+      C 105,540 115,545 128,545
+      L 372,545
+      C 385,545 395,540 395,530
+      C 386,350 384,220 385,205
+      L 404,252
+      C 407,264 418,272 430,270
+      L 477,262
+      C 490,260 498,248 495,235
+      L 455,95
+      C 420,68 365,45 325,38
+      C 290,58 210,58 175,38
+      Z
+    " fill="url(#camelCoat)" stroke="#78350F" stroke-width="1.5" />
+
+    <!-- Double-Breasted Front Lapels -->
+    <polygon points="175,38 135,140 160,145 250,330 215,330 140,165 175,38" fill="#D97706" stroke="#92400E" stroke-width="1.2"/>
+    <polygon points="325,38 365,140 340,145 250,330 285,330 360,165 325,38" fill="#B45309" stroke="#78350F" stroke-width="1.2"/>
+
+    <!-- Double Breasted Horn Buttons (6 Buttons) -->
+    <circle cx="215" cy="220" r="6" fill="#451A03" stroke="#78350F"/>
+    <circle cx="285" cy="220" r="6" fill="#451A03" stroke="#78350F"/>
+    <circle cx="215" cy="280" r="6" fill="#451A03" stroke="#78350F"/>
+    <circle cx="285" cy="280" r="6" fill="#451A03" stroke="#78350F"/>
+    <circle cx="215" cy="340" r="6" fill="#451A03" stroke="#78350F"/>
+    <circle cx="285" cy="340" r="6" fill="#451A03" stroke="#78350F"/>
+
+    <!-- Trench Waist Belt with Buckle -->
+    <rect x="110" y="380" width="280" height="20" rx="3" fill="#78350F" stroke="#451A03"/>
+    <rect x="235" y="375" width="30" height="30" rx="4" fill="none" stroke="#FDE68A" stroke-width="3"/>
+
+    <!-- Sleeve Cuffs Epaulette Straps -->
+    <rect x="35" y="240" width="35" height="10" rx="2" fill="#78350F"/>
+    <circle cx="62" cy="245" r="2.5" fill="#FDE68A"/>
+    <rect x="430" y="240" width="35" height="10" rx="2" fill="#78350F"/>
+    <circle cx="438" cy="245" r="2.5" fill="#FDE68A"/>
+  </g>
+</svg>

@@ -1,0 +1,66 @@
+# ==============================================================================
+# FERVENT APPAREL - PROJECT ENVIRONMENT & DEPENDENCY REQUIREMENTS
+# ==============================================================================
+# File ini merangkum kebutuhan runtime, library, ekstensi, dan dependensi
+# agar seluruh programmer dalam tim memiliki environment yang konsisten
+# dan tidak mengalami error saat menjalankan 'git pull' branch update.
+# ==============================================================================
+
+[SYSTEM RUNTIME]
+PHP >= 8.3.0 (Disarankan PHP 8.3 / 8.4 / 8.5)
+Node.js >= 20.x (Disarankan LTS v20 atau v22)
+NPM >= 10.x
+Database: PostgreSQL >= 15 (Disarankan PostgreSQL 16 atau 17)
+Web Server: Nginx / Apache / PHP Built-in Server (php artisan serve)
+
+[REQUIRED PHP EXTENSIONS]
+# Pastikan ekstensi berikut diaktifkan pada php.ini masing-masing anggota tim:
+- pdo_pgsql       (Wajib untuk koneksi PostgreSQL)
+- pgsql           (Wajib PostgreSQL client)
+- openssl         (Wajib untuk enkripsi dan HTTPS request Midtrans/RajaOngkir)
+- mbstring        (Wajib untuk penanganan string multi-byte Laravel)
+- curl            (Wajib untuk HTTP client / API calls)
+- fileinfo        (Wajib untuk upload gambar produk & avatar)
+- gd / imagick    (Wajib untuk manipulasi gambar & thumbnail)
+- json            (Wajib untuk parser JSON payload)
+- tokenizer       (Wajib untuk kompilasi Blade Laravel)
+- xml / ctype     (Wajib untuk dependensi framework)
+- zip             (Wajib untuk Composer package download)
+
+[BACKEND DEPENDENCIES (PHP / COMPOSER)]
+# Tertera di composer.json & dikunci di composer.lock:
+- php: ^8.5
+- laravel/framework: ^13.0
+- laravel/sanctum: ^4.0
+- laravel/socialite: ^5.31 (OAuth Google Login)
+- laravel/tinker: ^3.0
+- midtrans/midtrans-php: ^2.6 (Core API Payment Gateway)
+
+[FRONTEND DEPENDENCIES (JAVASCRIPT / NPM)]
+# Tertera di package.json & dikunci di package-lock.json:
+- tailwindcss: ^4.0.0
+- @tailwindcss/vite: ^4.0.0
+- vite: ^7.0.7
+- laravel-vite-plugin: ^2.0.0
+- axios: ^1.11.0
+- concurrently: ^9.0.1
+- alpinejs: Digunakan via CDN / asset bundle
+
+[THIRD-PARTY SERVICES & INTEGRATIONS]
+1. Midtrans Sandbox:
+   - Payment Gateway (QRIS, VA Bank Mandiri, BNI, BRI, Permata, BCA, CC)
+   - Core API Mode (Charge & Transaction Status)
+2. RajaOngkir Starter:
+   - Dynamic Shipping Rate Calculator (JNE, POS, TIKI)
+3. Google Cloud OAuth 2.0:
+   - Social Login Pengguna
+4. SMTP Gmail:
+   - Pengiriman Verifikasi Akun & Kode OTP
+
+[QUICK SETUP CHECKLIST FOR NEW PULL]
+1. Jalankan: composer install
+2. Jalankan: npm install
+3. Jalankan: php artisan migrate
+4. Jalankan: npm run build (atau 'npm run dev' saat develop)
+5. Jalankan: php artisan optimize:clear
+

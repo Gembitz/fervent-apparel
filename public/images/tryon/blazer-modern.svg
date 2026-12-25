@@ -1,0 +1,120 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 550" width="500" height="550">
+  <defs>
+    <filter id="blazerShadow" x="-10%" y="-10%" width="125%" height="125%">
+      <feDropShadow dx="0" dy="14" stdDeviation="16" flood-color="#000000" flood-opacity="0.45"/>
+    </filter>
+
+    <linearGradient id="blazerNavy" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#1E293B"/>
+      <stop offset="50%" stop-color="#0F172A"/>
+      <stop offset="100%" stop-color="#090D16"/>
+    </linearGradient>
+
+    <linearGradient id="lapelGradLeft" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#334155"/>
+      <stop offset="100%" stop-color="#1E293B"/>
+    </linearGradient>
+
+    <linearGradient id="lapelGradRight" x1="100%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#334155"/>
+      <stop offset="100%" stop-color="#1E293B"/>
+    </linearGradient>
+  </defs>
+
+  <g filter="url(#blazerShadow)">
+    <!-- Base Coat Body & Sleeves -->
+    <path d="
+      M 175,40
+      C 135,46 80,68 45,95
+      L 5,230
+      C 2,242 10,254 23,256
+      L 70,264
+      C 82,266 93,258 96,246
+      L 115,200
+      C 116,215 114,340 110,515
+      C 110,526 120,535 132,535
+      L 368,535
+      C 380,535 390,526 390,515
+      C 386,340 384,215 385,200
+      L 404,246
+      C 407,258 418,266 430,264
+      L 477,256
+      C 490,254 498,242 495,230
+      L 455,95
+      C 420,68 365,46 325,40
+      C 290,58 210,58 175,40
+      Z
+    " fill="url(#blazerNavy)" stroke="#334155" stroke-width="1.5" />
+
+    <!-- Left Lapel Panel -->
+    <path d="
+      M 175,40
+      L 155,145
+      L 125,140
+      L 242,350
+      L 242,535
+      L 132,535
+      C 120,535 110,526 110,515
+      L 115,200
+      L 96,246
+      C 93,258 82,266 70,264
+      L 23,256
+      C 10,254 2,242 5,230
+      L 45,95
+      C 80,68 135,46 175,40
+      Z
+    " fill="#1E293B" opacity="0.95"/>
+
+    <!-- Right Lapel Panel -->
+    <path d="
+      M 325,40
+      L 345,145
+      L 375,140
+      L 258,350
+      L 258,535
+      L 368,535
+      C 380,535 390,526 390,515
+      L 385,200
+      L 404,246
+      C 407,258 418,266 430,264
+      L 477,256
+      C 490,254 498,242 495,230
+      L 455,95
+      C 420,68 365,46 325,40
+      Z
+    " fill="#0F172A" opacity="0.95"/>
+
+    <!-- Left Notch Lapel Fold -->
+    <polygon points="175,40 135,140 160,145 250,335 225,335 140,165 175,40" fill="url(#lapelGradLeft)" stroke="#475569" stroke-width="1"/>
+
+    <!-- Right Notch Lapel Fold -->
+    <polygon points="325,40 365,140 340,145 250,335 275,335 360,165 325,40" fill="url(#lapelGradRight)" stroke="#475569" stroke-width="1"/>
+
+    <!-- Chest Pocket Left -->
+    <rect x="145" y="195" width="55" height="12" rx="2" fill="#090D16" stroke="#475569" stroke-width="1"/>
+    <!-- Pocket Square White Silk Peak -->
+    <polygon points="160,195 172,180 184,195" fill="#F8FAFC" opacity="0.9"/>
+
+    <!-- Tailored Waist Pockets (Left & Right Flaps) -->
+    <rect x="125" y="380" width="75" height="18" rx="2" fill="#0F172A" stroke="#334155" stroke-width="1.2"/>
+    <rect x="300" y="380" width="75" height="18" rx="2" fill="#0F172A" stroke="#334155" stroke-width="1.2"/>
+
+    <!-- Horn Buttons -->
+    <circle cx="250" cy="365" r="7" fill="#451A03" stroke="#78350F" stroke-width="1.5"/>
+    <circle cx="250" cy="365" r="3" fill="#1E293B"/>
+    <circle cx="250" cy="425" r="7" fill="#451A03" stroke="#78350F" stroke-width="1.5"/>
+    <circle cx="250" cy="425" r="3" fill="#1E293B"/>
+
+    <!-- Sleeve Cuffs Button Detailing -->
+    <g transform="translate(62, 238) rotate(-12)">
+      <circle cx="0" cy="0" r="3" fill="#78350F"/>
+      <circle cx="0" cy="7" r="3" fill="#78350F"/>
+      <circle cx="0" cy="14" r="3" fill="#78350F"/>
+    </g>
+    <g transform="translate(438, 238) rotate(12)">
+      <circle cx="0" cy="0" r="3" fill="#78350F"/>
+      <circle cx="0" cy="7" r="3" fill="#78350F"/>
+      <circle cx="0" cy="14" r="3" fill="#78350F"/>
+    </g>
+  </g>
+</svg>

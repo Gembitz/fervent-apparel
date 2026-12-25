@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 550" width="500" height="550">
+  <defs>
+    <filter id="bomberShadow" x="-10%" y="-10%" width="125%" height="125%">
+      <feDropShadow dx="0" dy="14" stdDeviation="16" flood-color="#000000" flood-opacity="0.45"/>
+    </filter>
+
+    <linearGradient id="bomberFabric" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#365314"/>
+      <stop offset="50%" stop-color="#1A2E05"/>
+      <stop offset="100%" stop-color="#142304"/>
+    </linearGradient>
+  </defs>
+
+  <g filter="url(#bomberShadow)">
+    <!-- Main Bomber Body with Loose Volume -->
+    <path d="
+      M 185,42
+      C 145,48 90,70 50,98
+      L 12,235
+      C 8,248 16,260 30,262
+      L 78,270
+      C 90,272 102,264 105,252
+      L 120,205
+      C 122,220 115,350 110,485
+      C 110,498 120,510 132,510
+      L 368,510
+      C 380,510 390,498 390,485
+      C 385,350 378,220 380,205
+      L 395,252
+      C 398,264 410,272 422,270
+      L 470,262
+      C 484,260 492,248 488,235
+      L 450,98
+      C 410,70 355,48 315,42
+      C 285,62 215,62 185,42
+      Z
+    " fill="url(#bomberFabric)" stroke="#1A2E05" stroke-width="1.5" />
+
+    <!-- Center Heavy Duty Silver Zipper -->
+    <line x1="250" y1="62" x2="250" y2="510" stroke="#94A3B8" stroke-width="4"/>
+    <rect x="246" y="80" width="8" height="16" rx="2" fill="#E2E8F0" stroke="#475569" stroke-width="1"/>
+
+    <!-- Ribbed Bomber Collar Band -->
+    <path d="
+      M 183,40
+      C 202,60 225,68 250,68
+      C 275,68 298,60 317,40
+      C 302,52 278,60 250,60
+      C 222,60 198,52 183,40
+      Z
+    " fill="#0F172A" stroke="#334155" stroke-width="1"/>
+
+    <!-- Left Sleeve MA-1 Utility Pocket -->
+    <rect x="42" y="160" width="34" height="42" rx="3" fill="#142304" stroke="#4D7C0F" stroke-width="1"/>
+    <line x1="42" y1="172" x2="76" y2="172" stroke="#94A3B8" stroke-width="2"/>
+    <!-- Red "Remove Before Flight" Ribbon Tag -->
+    <polygon points="56,172 56,230 64,222 72,230 72,172" fill="#DC2626"/>
+
+    <!-- Slanted Handwarmer Pockets (Snap Button Flaps) -->
+    <path d="M 140,360 L 195,400" stroke="#0F172A" stroke-width="6" stroke-linecap="round"/>
+    <circle cx="165" cy="380" r="3.5" fill="#CBD5E1"/>
+    <path d="M 360,360 L 305,400" stroke="#0F172A" stroke-width="6" stroke-linecap="round"/>
+    <circle cx="335" cy="380" r="3.5" fill="#CBD5E1"/>
+
+    <!-- Elastic Ribbed Waist Hem -->
+    <rect x="120" y="490" width="260" height="20" rx="3" fill="#0F172A" stroke="#334155" stroke-width="1.2"/>
+  </g>
+</svg>
